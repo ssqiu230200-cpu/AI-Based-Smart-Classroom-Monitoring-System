@@ -675,6 +675,7 @@ def verify_audit_log():
 def vacuum(database_path=None):
     """Rebuilds the database file, so not even freed pages keep old photo bytes.
     Runs after the daily clean-up (VACUUM cannot run inside a transaction, so its own connection)."""
+    db.check_database_allowed(database_path or config.DATABASE_PATH)     # never the real file during tests
     connection = sqlite3.connect(database_path or config.DATABASE_PATH, isolation_level=None)
     try:
         connection.execute("PRAGMA secure_delete = ON")
@@ -688,6 +689,7 @@ def strip_photos(database_path):
     Never use it on the real database - there the photos are removed one by one with their status."""
     if os.path.abspath(database_path) == os.path.abspath(config.REAL_DATABASE_PATH):
         raise ValueError("strip_photos is only for copies of the database")
+    db.check_database_allowed(database_path)                             # never the real file during tests
     connection = sqlite3.connect(database_path, isolation_level=None)
     try:
         connection.execute("PRAGMA secure_delete = ON")

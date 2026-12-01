@@ -50,10 +50,27 @@ DEFAULT_SETTINGS = {
 }
 
 
+class ProductionDatabaseInTests(RuntimeError):
+    """Raised when code running under the automated tests tries to open the real database."""
+
+
+def check_database_allowed(path):
+    """Hard guard (Phase 1): while the automated tests run, the real database files
+    (config.PROTECTED_DATABASE_PATHS) may never be opened - stop with an error instead of writing."""
+    if not (getattr(config, "RUNNING_TESTS", False) or os.environ.get(config.TEST_ENV_FLAG) == "1"):
+        return
+    target = os.path.normcase(os.path.realpath(path))
+    for protected in config.PROTECTED_DATABASE_PATHS:
+        if target == os.path.normcase(os.path.realpath(protected)):
+            raise ProductionDatabaseInTests(
+                f"Test isolation: refused to open the production database ({os.path.basename(path)}) during tests")
+
+
 @contextmanager
 def connect():
     """Use as:  with connect() as db: ...
     Saves the changes at the end (or undoes them if there was an error) and always closes the file."""
+    check_database_allowed(config.DATABASE_PATH)
     connection = sqlite3.connect(config.DATABASE_PATH)
     connection.row_factory = sqlite3.Row          # rows behave like dictionaries: row["email"]
     try:

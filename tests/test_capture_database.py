@@ -35,6 +35,9 @@ class DatabaseTestCase(unittest.TestCase):
         self.folder = tempfile.TemporaryDirectory()
         self.saved = config.DATABASE_PATH
         config.DATABASE_PATH = os.path.join(self.folder.name, "test.db")
+        # Registered FIRST, so it runs LAST: every other clean-up (e.g. engine.stop_session of a subclass,
+        # which saves the lesson) finishes while the test database is still selected (Phase 1 fix).
+        self.addCleanup(self.restore_database)
         # A test key + a test .env: the real .env and its keys are never read or changed by the tests
         from cryptography.fernet import Fernet
         for patch in (mock.patch.dict(os.environ, {"CAPTURE_KEY": Fernet.generate_key().decode()}),
@@ -45,7 +48,7 @@ class DatabaseTestCase(unittest.TestCase):
         self.teacher = db.get_user_by_email(TEACHER["email"])
         self.lesson = db.start_session(time.time(), "DEMO101 · Demo Class", False, self.teacher["id"], 1, True)
 
-    def tearDown(self):
+    def restore_database(self):
         config.DATABASE_PATH = self.saved
         self.folder.cleanup()
 

@@ -448,6 +448,40 @@ DATABASE_PATH = os.path.join(BASE_DIR, "smart_classroom.db")
 DEMO_DATABASE_PATH = os.path.join(BASE_DIR, "demo_classroom.db")
 REAL_DATABASE_PATH = DATABASE_PATH
 
+# ------------------------------------------------------------
+# Test isolation (Phase 1, 1 Dec 2026)
+# While the automated tests run, every database path points to a temporary folder, so a test can
+# never change the real lessons, summaries, settings or captures. As a second, hard guard,
+# web/db.py refuses to open the two files below while tests run (it stops with an error).
+# ------------------------------------------------------------
+PROTECTED_DATABASE_PATHS = (DATABASE_PATH, DEMO_DATABASE_PATH)
+TEST_ENV_FLAG = "SMART_CLASSROOM_TESTS"     # "1" = automated tests are running (also set for child processes)
+
+
+def started_by_test_runner(first_argument):
+    """True when Python was started by unittest / pytest, or a file inside the tests folder is run directly."""
+    first = first_argument or ""
+    tests_folder = os.path.normcase(os.path.join(BASE_DIR, "tests")) + os.sep
+    return ("unittest" in first or "pytest" in first or "py.test" in first
+            or os.path.normcase(os.path.abspath(first)).startswith(tests_folder))
+
+
+def _first_argument():
+    import sys
+    return sys.argv[0] if sys.argv else ""
+
+
+RUNNING_TESTS = os.environ.get(TEST_ENV_FLAG) == "1" or started_by_test_runner(_first_argument())
+if RUNNING_TESTS:
+    import atexit
+    import shutil
+    import tempfile
+    os.environ[TEST_ENV_FLAG] = "1"
+    TEST_DATABASE_FOLDER = tempfile.mkdtemp(prefix="smart_classroom_tests_")
+    DATABASE_PATH = REAL_DATABASE_PATH = os.path.join(TEST_DATABASE_FOLDER, "real_for_tests.db")
+    DEMO_DATABASE_PATH = os.path.join(TEST_DATABASE_FOLDER, "demo_for_tests.db")
+    atexit.register(shutil.rmtree, TEST_DATABASE_FOLDER, True)     # deleted when the test run ends
+
 
 # ------------------------------------------------------------
 # Security (university dashboard)
