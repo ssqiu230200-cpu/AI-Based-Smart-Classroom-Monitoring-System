@@ -447,6 +447,9 @@ DATABASE_PATH = os.path.join(BASE_DIR, "smart_classroom.db")
 # of tools/seed_demo.py are never written to the real database, the weekly report or the results.
 DEMO_DATABASE_PATH = os.path.join(BASE_DIR, "demo_classroom.db")
 REAL_DATABASE_PATH = DATABASE_PATH
+# Phase 1 database safety: how long a write waits when another connection holds the database for a moment
+# (e.g. a capture save or the daily clean-up) before it gives up with "database is locked". Was 5 s (Python default).
+DATABASE_BUSY_TIMEOUT_SECONDS = 10
 
 # ------------------------------------------------------------
 # Test isolation (Phase 1, 1 Dec 2026)

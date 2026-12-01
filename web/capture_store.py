@@ -389,6 +389,7 @@ def delete_image(capture_id, status):
     with connect() as connection:
         connection.execute("UPDATE critical_captures SET image_enc = NULL, image_deleted_at = ?, status = ? "
                            "WHERE id = ? AND image_deleted_at IS NULL", (utc_text(), status, capture_id))
+    db.truncate_wal()             # WAL (Phase 1): no older page with the photo stays in the -wal file
 
 
 def set_review(capture_id, status, user_id):
@@ -676,12 +677,14 @@ def vacuum(database_path=None):
     """Rebuilds the database file, so not even freed pages keep old photo bytes.
     Runs after the daily clean-up (VACUUM cannot run inside a transaction, so its own connection)."""
     db.check_database_allowed(database_path or config.DATABASE_PATH)     # never the real file during tests
-    connection = sqlite3.connect(database_path or config.DATABASE_PATH, isolation_level=None)
+    connection = sqlite3.connect(database_path or config.DATABASE_PATH, isolation_level=None,
+                                 timeout=config.DATABASE_BUSY_TIMEOUT_SECONDS)
     try:
         connection.execute("PRAGMA secure_delete = ON")
         connection.execute("VACUUM")
     finally:
         connection.close()
+    db.truncate_wal(database_path or config.DATABASE_PATH)   # WAL: the rebuilt pages go into the file, -wal emptied
 
 
 def strip_photos(database_path):

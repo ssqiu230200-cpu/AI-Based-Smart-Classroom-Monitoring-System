@@ -19,12 +19,13 @@
 import json
 import os
 import sqlite3
+import time
 from contextlib import contextmanager
 from datetime import datetime
 
 from werkzeug.security import check_password_hash, generate_password_hash   # noqa: F401 (older hashes, tools)
 
-from web import passwords
+from web import migrations, passwords
 
 import config
 
@@ -71,13 +72,34 @@ def connect():
     """Use as:  with connect() as db: ...
     Saves the changes at the end (or undoes them if there was an error) and always closes the file."""
     check_database_allowed(config.DATABASE_PATH)
-    connection = sqlite3.connect(config.DATABASE_PATH)
+    # Phase 1: wait up to DATABASE_BUSY_TIMEOUT_SECONDS for a short lock instead of failing at once,
+    # and enforce the REFERENCES rules (e.g. a record must belong to a real lesson) on EVERY connection
+    connection = sqlite3.connect(config.DATABASE_PATH, timeout=config.DATABASE_BUSY_TIMEOUT_SECONDS)
+    connection.execute("PRAGMA foreign_keys = ON")
     connection.row_factory = sqlite3.Row          # rows behave like dictionaries: row["email"]
     try:
         with connection:                          # commit on success, rollback on error
             yield connection
     finally:
         connection.close()
+
+
+def truncate_wal(path=None, attempts=3):
+    """WAL journal (Phase 1): copies every finished change into the database file and empties the -wal file.
+    Called after a photo is deleted, so no old page holding the (encrypted) photo stays in the -wal file.
+    Returns True when the -wal file was emptied (False if a page was being read at that moment: tried again)."""
+    path = path or config.DATABASE_PATH
+    check_database_allowed(path)
+    for attempt in range(attempts):
+        connection = sqlite3.connect(path, timeout=config.DATABASE_BUSY_TIMEOUT_SECONDS, isolation_level=None)
+        try:
+            busy = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+        finally:
+            connection.close()
+        if not busy:
+            return True
+        time.sleep(0.2 * (attempt + 1))
+    return False
 
 
 TABLES = [
@@ -210,7 +232,13 @@ NEW_COLUMNS = [("sessions", "teacher_id", "INTEGER"), ("sessions", "class_id", "
 
 def init_db():
     """Creates the tables (and adds new columns to an older database), the default accounts on
-    first run, and a first class for the default teacher. Returns the accounts just created."""
+    first run, and a first class for the default teacher. Returns the accounts just created.
+    Phase 1: also switches the file to WAL and brings the schema to the current version (web/migrations.py)."""
+    check_database_allowed(config.DATABASE_PATH)
+    try:
+        migrations.enable_wal(config.DATABASE_PATH, config.DATABASE_BUSY_TIMEOUT_SECONDS)
+    except sqlite3.OperationalError as error:       # e.g. another program holds the file: keep the old journal
+        print("Database: WAL could not be switched on now:", error)
     with connect() as db:
         for sql in TABLES:
             db.execute(sql)
@@ -221,6 +249,9 @@ def init_db():
         # Critical emotion capture: its 4 tables (web/capture_store.py; empty while the feature is off)
         from web import capture_store
         capture_store.init_tables(db)
+        # Phase 1: schema version (unique keys + indexes), in this same transaction: all or nothing.
+        # Stops with MigrationConflict if old rows have duplicates - nothing is deleted to make it fit.
+        migrations.apply(db)
         close_unfinished_sessions(db)
         # 2026-11-24: one-time migration - a password ever stored as plain text becomes a bcrypt hash
         # (the same password keeps working; does nothing when every password is already hashed)
