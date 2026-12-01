@@ -1,0 +1,135 @@
+{
+  "computer": {
+    "processor": "Intel64 Family 6 Model 142 Stepping 9, GenuineIntel",
+    "cores": 4,
+    "system": "Windows-10-10.0.19045-SP0"
+  },
+  "settings": {
+    "resolution": "1280x720",
+    "detector": "yunet",
+    "model": "emotion_model_v3_best.keras",
+    "mirror_averaging": true,
+    "cnn_every_n_frames": 3
+  },
+  "pipeline": [
+    {
+      "faces": 1,
+      "faces_found": 1.0,
+      "detect": {
+        "mean": 83.7,
+        "median": 77.1,
+        "p95": 97.2
+      },
+      "classify": {
+        "mean": 12.8,
+        "median": 11.6,
+        "p95": 15.4
+      },
+      "track_draw_encode": {
+        "mean": 4.7,
+        "median": 4.5,
+        "p95": 5.9
+      },
+      "total": {
+        "mean": 101.2,
+        "median": 93.6,
+        "p95": 113.1
+      },
+      "fps_every_frame_cnn": 9.9,
+      "cnn_ms_per_face": 12.8
+    },
+    {
+      "faces": 10,
+      "faces_found": 10.0,
+      "detect": {
+        "mean": 78.0,
+        "median": 77.2,
+        "p95": 88.5
+      },
+      "classify": {
+        "mean": 56.0,
+        "median": 55.6,
+        "p95": 63.1
+      },
+      "track_draw_encode": {
+        "mean": 6.5,
+        "median": 6.1,
+        "p95": 8.4
+      },
+      "total": {
+        "mean": 140.4,
+        "median": 137.7,
+        "p95": 155.5
+      },
+      "fps_every_frame_cnn": 7.1,
+      "cnn_ms_per_face": 5.6
+    },
+    {
+      "faces": 25,
+      "faces_found": 24.0,
+      "detect": {
+        "mean": 80.9,
+        "median": 79.5,
+        "p95": 95.4
+      },
+      "classify": {
+        "mean": 127.6,
+        "median": 125.9,
+        "p95": 138.9
+      },
+      "track_draw_encode": {
+        "mean": 9.6,
+        "median": 8.7,
+        "p95": 11.9
+      },
+      "total": {
+        "mean": 218.0,
+        "median": 214.5,
+        "p95": 238.7
+      },
+      "fps_every_frame_cnn": 4.6,
+      "cnn_ms_per_face": 5.3
+    }
+  ],
+  "engine": [
+    {
+      "faces": 1,
+      "fps": {
+        "mean": 8.3,
+        "median": 8.3,
+        "p95": 8.4
+      },
+      "latency_ms": {
+        "mean": 81.3,
+        "median": 80.8,
+        "p95": 84.6
+      }
+    },
+    {
+      "faces": 10,
+      "fps": {
+        "mean": 6.9,
+        "median": 7.2,
+        "p95": 7.7
+      },
+      "latency_ms": {
+        "mean": 126.5,
+        "median": 116.4,
+        "p95": 182.7
+      }
+    },
+    {
+      "faces": 25,
+      "fps": {
+        "mean": 6.2,
+        "median": 6.2,
+        "p95": 6.6
+      },
+      "latency_ms": {
+        "mean": 140.2,
+        "median": 139.8,
+        "p95": 150.7
+      }
+    }
+  ]
+}

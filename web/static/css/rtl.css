@@ -1,0 +1,95 @@
+/* ============================================================
+   SMART CLASSROOM - right-to-left layout for Kurdish Sorani (ckb)
+   Loaded only when <html dir="rtl"> (base.html / login.html), after style.css.
+   Flex rows and grids flip by themselves with dir="rtl" (the sidebar moves to the
+   right); this file mirrors only what style.css places on one side.
+   English and Bahasa Melayu never load it.
+   ============================================================ */
+
+/* Kurdish letters: Noto Sans Arabic (loaded from Google Fonts only for ckb). DM Sans stays first,
+   so Latin words and the numbers 0-9 look the same as in English. */
+[dir="rtl"] body, [dir="rtl"] button, [dir="rtl"] input, [dir="rtl"] select, [dir="rtl"] textarea {
+  font-family: "DM Sans", "Noto Sans Arabic", system-ui, "Segoe UI", Tahoma, sans-serif;
+}
+/* Letter spacing breaks the joined Arabic-script letters, so it is switched off for Kurdish */
+[dir="rtl"] * { letter-spacing: 0 !important; }
+[dir="rtl"] body { line-height: 1.5; }
+
+/* Email, password and file names are typed left-to-right, aligned to the right */
+[dir="rtl"] input[type="email"], [dir="rtl"] input[type="password"], [dir="rtl"] code { direction: ltr; text-align: right; }
+[dir="rtl"] code { unicode-bidi: isolate; display: inline-block; }
+
+/* ---------- sidebar (on the right) ---------- */
+[dir="rtl"] .sidebar { border-right: 0; border-left: 1px solid var(--line); box-shadow: -8px 0 40px rgba(0, 4, 20, 0.35); }
+[dir="rtl"] .nav a.active { background: linear-gradient(270deg, rgba(76, 141, 255, 0.28), rgba(108, 124, 255, 0.08)); }
+[dir="rtl"] .nav a.active::before { left: auto; right: -14px; border-radius: 3px 0 0 3px; }
+[dir="rtl"] .badge { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .crystal-sidebar { right: auto; left: -46px; transform: rotate(-16deg); }
+[dir="rtl"] .logout-btn svg { transform: scaleX(-1); }           /* the "out" arrow points the other way */
+
+/* ---------- login ---------- */
+[dir="rtl"] .login-intro { border-right: 0; border-left: 1px solid var(--line); }
+[dir="rtl"] .login-facts div { padding: 16px 0 14px 12px; }
+[dir="rtl"] .login-facts div + div { padding-left: 12px; padding-right: 14px; border-left: 0; border-right: 1px solid var(--line); }
+[dir="rtl"] .crystal-large { right: auto; left: 36px; transform: rotate(-18deg); }
+[dir="rtl"] .crystal-small { right: auto; left: 190px; transform: rotate(22deg); }
+[dir="rtl"] .lang-switch { right: auto; left: 22px; }
+
+/* ---------- small things on one side ---------- */
+[dir="rtl"] .dot { margin-right: 0; margin-left: 6px; }
+[dir="rtl"] .legend-note { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .assistant-tools { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .try-card .card-head .btn { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .weekly-card .card-title .muted { margin-left: 0; margin-right: 6px; }
+[dir="rtl"] .kpi-icon { right: auto; left: 14px; }
+[dir="rtl"] .kpi-body { padding: 16px 18px 14px 56px; }          /* room for the icon on the left */
+[dir="rtl"] .live-badge { left: auto; right: 14px; }
+[dir="rtl"] .live-badge::before { margin-right: 0; margin-left: 6px; }
+[dir="rtl"] .camera-box::before { right: auto; left: 12px; border-left: 2px solid rgba(143, 216, 255, 0.7); border-right: 0; }
+[dir="rtl"] .camera-box::after { left: auto; right: 12px; border-right: 2px solid rgba(143, 216, 255, 0.7); border-left: 0; }
+
+/* Numbered lists: the numbers stand on the right */
+[dir="rtl"] .sus-list, [dir="rtl"] .before-list, [dir="rtl"] .assistant-actions ol,
+[dir="rtl"] .suggestion-list, [dir="rtl"] .insight ol { padding-left: 0; padding-right: 20px; }
+
+/* Coloured edge of advice cards, tips and pop-ups: on the right */
+[dir="rtl"] .insight, [dir="rtl"] .fix-tips li, [dir="rtl"] .toast { border-left-width: 1px; border-right: 3px solid var(--medium); }
+[dir="rtl"] .insight { border-left: 1px solid var(--line); }
+[dir="rtl"] .fix-tips li { border-left: 0; border-right-color: var(--high); }
+[dir="rtl"] .insight.warning, [dir="rtl"] .toast.warning { border-right-color: var(--low); }
+[dir="rtl"] .insight.attention, [dir="rtl"] .toast.attention { border-right-color: var(--attention); }
+[dir="rtl"] .insight.positive, [dir="rtl"] .toast.positive { border-right-color: var(--high); }
+[dir="rtl"] .toast { border-left-color: rgba(255, 255, 255, 0.16); }
+
+/* Pop-ups come in from the top LEFT */
+[dir="rtl"] .toast-area { right: auto; left: 18px; }
+[dir="rtl"] .toast { animation-name: slide-in-rtl; }
+@keyframes slide-in-rtl { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: none; } }
+
+/* Text that was aligned right / left */
+[dir="rtl"] .alerts-table th, [dir="rtl"] .matrix tbody th { text-align: right; }
+[dir="rtl"] .bar-value, [dir="rtl"] .slider-value, [dir="rtl"] .donut-legend li b,
+[dir="rtl"] .donut-legend li .muted { text-align: left; }
+[dir="rtl"] .level-list b { float: left; }
+
+/* On / off switches move the other way */
+[dir="rtl"] .toggle::after { left: auto; right: 2px; }
+[dir="rtl"] .toggle:checked::after { transform: translateX(-18px); }
+[dir="rtl"] .toggle:checked { background: linear-gradient(270deg, #3A5FE0, var(--primary)); }
+
+/* Time charts keep time running left to right (like the numbers), so they read the same in every language */
+[dir="rtl"] .history-chart, [dir="rtl"] .line-chart { direction: ltr; }
+[dir="rtl"] .history-axis { text-align: right; }
+
+/* ---------- medium and small screens ---------- */
+@media (max-width: 1300px) {
+  [dir="rtl"] .login-facts div:nth-child(3) { padding-right: 0; border-right: 0; }
+}
+@media (max-width: 860px) {
+  [dir="rtl"] .sidebar { border-left: 0; }
+  [dir="rtl"] .login-intro { border-left: 0; }
+  [dir="rtl"] .crystal-large { left: -40px; }
+}
+@media (max-width: 640px) {
+  [dir="rtl"] .legend-note { margin-right: 0; }
+}

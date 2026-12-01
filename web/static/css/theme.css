@@ -1,0 +1,189 @@
+/* ============================================================
+   SMART CLASSROOM - "Royal Purple & Gold" glass theme
+   Loaded by the Login page AND every page after login (base.html), after style.css.
+   - Background: #0E0A40 -> #1A0F5C -> #2D0140, faint grid, purple glow top-left, warm gold glow bottom-right.
+   - Main purple #7B61FF, light purple #A99BFF for borders and icons, text white / #B8B0E6.
+   - Gold #E5A83C / #F3C86F only as a small accent (about 10%): main buttons, active menu item,
+     key numbers, the bold word in page titles, the gold edge of the camera card.
+   - The engagement colours (High / Medium / Low, Critical = Low) are NOT changed: they are defined
+     only in style.css and keep the same meaning everywhere.
+   - Speed: glass blur only on the Login card and small pop-ups (never on Live Monitor),
+     no moving background blobs, no particles; the small crystal float respects "reduce motion".
+   Remove the <link> to this file in base.html / login.html to get the old colours back.
+   ============================================================ */
+
+:root {
+  --bg: #1A0F5C;
+  --navy-950: #0E0A40;
+  --navy-900: #1A0F5C;
+  --navy-800: #24166E;
+  --primary: #7B61FF;           /* main purple */
+  --primary-2: #A99BFF;         /* light purple: borders, icons */
+  --lilac: #A99BFF;
+  --gold: #E5A83C;              /* accent only (about 10%) */
+  --gold-light: #F3C86F;
+  --gold-pale: #FFE3A3;
+  --gold-edge: #F7D58A;
+  --gold-soft: rgba(229, 168, 60, 0.14);
+  --text: #FFFFFF;
+  --muted: #B8B0E6;
+  --faint: #8D84C2;
+  --line: rgba(169, 155, 255, 0.18);
+  --glass: linear-gradient(145deg, rgba(48, 32, 132, 0.62), rgba(22, 13, 78, 0.62));
+  --glass-solid: rgba(26, 15, 92, 0.86);
+  --glass-blur: none;           /* no blur on the dashboard (speed); the Login card sets its own */
+  --iridescent: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(169, 155, 255, 0.40) 35%,
+                rgba(123, 97, 255, 0.22) 62%, rgba(243, 200, 111, 0.45));
+  --shadow: 0 18px 50px rgba(6, 2, 32, 0.45), 0 2px 6px rgba(6, 2, 32, 0.3);
+  --glow-blue: 0 0 22px rgba(123, 97, 255, 0.45);
+}
+
+body { background: var(--navy-950); color: var(--text); }
+a { color: #C9BEFF; }
+select option { background: var(--navy-900); color: var(--text); }
+
+/* ---------------- background (Login + dashboard): still glows, no moving blobs ---------------- */
+.aurora {
+  background:
+    radial-gradient(900px 640px at 0% 0%, rgba(123, 97, 255, 0.34) 0%, transparent 62%),
+    radial-gradient(820px 620px at 100% 100%, rgba(229, 168, 60, 0.15) 0%, transparent 60%),
+    linear-gradient(160deg, #0E0A40 0%, #1A0F5C 52%, #2D0140 100%);
+}
+.aurora span { display: none; }                     /* the big blurred moving blobs cost a lot of CPU */
+.aurora::after {
+  background-image:
+    linear-gradient(rgba(169, 155, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(169, 155, 255, 0.05) 1px, transparent 1px);
+}
+
+/* ---------------- logo + crystals (same shape, size, position and animation - only colour + gold edge) ---------------- */
+.logo {
+  background: linear-gradient(135deg, #A99BFF, #7B61FF 55%, #3A22B0);
+  box-shadow: 0 0 0 1px rgba(243, 200, 111, 0.6), 0 0 18px rgba(229, 168, 60, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.crystal-large {
+  filter: drop-shadow(0 0 1.5px rgba(243, 200, 111, 0.9)) drop-shadow(0 0 14px rgba(229, 168, 60, 0.35))
+          drop-shadow(0 0 40px rgba(123, 97, 255, 0.5)) drop-shadow(0 30px 60px rgba(0, 0, 0, 0.5));
+}
+.crystal-small {
+  filter: drop-shadow(0 0 1.5px rgba(243, 200, 111, 0.85)) drop-shadow(0 0 10px rgba(229, 168, 60, 0.3))
+          drop-shadow(0 0 24px rgba(123, 97, 255, 0.45));
+}
+.crystal-sidebar { filter: drop-shadow(0 0 10px rgba(229, 168, 60, 0.3)) drop-shadow(0 0 20px rgba(123, 97, 255, 0.45)); }
+
+/* ---------------- Login page ---------------- */
+.login-intro {
+  border-right-color: var(--line);
+  background: linear-gradient(160deg, rgba(123, 97, 255, 0.16), rgba(14, 10, 64, 0.08));
+}
+.eyebrow { color: var(--gold-light); }                                    /* AI-BASED CLASSROOM ANALYTICS */
+.holo-text {                                                              /* "engaging, as it happens." */
+  background: linear-gradient(90deg, #D4CBFF, #A99BFF 35%, #F3C86F 75%, #FFE3A3);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 16px rgba(229, 168, 60, 0.22));
+}
+.features li { color: #D6D0F5; }
+.features svg { color: var(--lilac); }
+.login-facts dt { color: #fff; }
+.login-facts div:nth-child(2) dt, .login-facts div:nth-child(4) dt { color: var(--gold-light); }   /* 7 emotions · 0 images */
+.login-mode-line a { color: var(--gold-light); }
+
+/* glass Login card: see-through white, blur behind it, purple-to-gold edge, top highlight, soft gold glow */
+.login-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: 0 24px 60px rgba(6, 2, 32, 0.5), 0 0 44px rgba(229, 168, 60, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.login-card::before {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6), rgba(169, 155, 255, 0.55) 35%, rgba(123, 97, 255, 0.3) 60%, rgba(247, 213, 138, 0.8));
+  opacity: 0.9;
+}
+.lang-switch { background: rgba(255, 255, 255, 0.06); border-color: var(--line); }
+.lang-switch button.active { background: rgba(123, 97, 255, 0.38); }
+
+/* inputs: dark glass, light border, gold border when focused */
+.input, .field input, .field select, .session-picker select, textarea {
+  background: rgba(10, 6, 42, 0.55);
+  border-color: rgba(169, 155, 255, 0.28);
+}
+.input:focus, .field input:focus, .field select:focus, .session-picker select:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: rgba(243, 200, 111, 0.85);
+  box-shadow: 0 0 0 3px rgba(229, 168, 60, 0.18);
+}
+
+/* ---------------- buttons ---------------- */
+.btn {
+  color: #241500;
+  border-color: rgba(255, 236, 190, 0.6);
+  background: linear-gradient(135deg, #FFE3A3, #F3C86F 50%, #E5A83C);
+  box-shadow: 0 6px 22px rgba(229, 168, 60, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.btn:hover { box-shadow: 0 8px 28px rgba(229, 168, 60, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+/* "Sign in": a light shine across the gold (moves once on hover only; no endless animation) */
+.login-card .btn { position: relative; overflow: hidden; }
+.login-card .btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 45%, transparent 60%);
+  transform: translateX(-35%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.login-card .btn:hover::after { transform: translateX(60%); }
+@media (prefers-reduced-motion: reduce) { .login-card .btn::after { transition: none; } }
+.btn.btn-stop { color: #fff; border-color: rgba(255, 255, 255, 0.18);       /* Stop session keeps its orange */
+  background: linear-gradient(135deg, #FF8A57, #E2562B); box-shadow: 0 6px 22px rgba(255, 120, 70, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.btn-yes { color: #062a22; }
+.btn-light, .btn-ghost { color: var(--text); border-color: rgba(169, 155, 255, 0.28); background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.btn-light:hover, .btn-ghost:hover { background: rgba(123, 97, 255, 0.22); border-color: rgba(169, 155, 255, 0.55); box-shadow: 0 0 14px rgba(123, 97, 255, 0.25); }
+.logout-btn { border-color: var(--line); }
+
+.filter.active { background: rgba(123, 97, 255, 0.30); border-color: rgba(243, 200, 111, 0.55); box-shadow: 0 0 12px rgba(123, 97, 255, 0.28); }
+.filter:hover { border-color: rgba(169, 155, 255, 0.5); }
+.toggle:checked, html[dir="rtl"] .toggle:checked { background: linear-gradient(90deg, #7B61FF, #A99BFF); box-shadow: 0 0 12px rgba(123, 97, 255, 0.45); }
+
+/* ---------------- sidebar (solid, no blur) ---------------- */
+.sidebar {
+  background: linear-gradient(180deg, #1E1266 0%, #120A4A 60%, #22093F 100%);
+  border-right-color: var(--line);
+}
+.nav a { color: var(--muted); }
+.nav a:hover { color: #fff; background: rgba(169, 155, 255, 0.10); }
+.nav a.active {
+  background: linear-gradient(90deg, rgba(123, 97, 255, 0.32), rgba(123, 97, 255, 0.06));
+  border-color: rgba(243, 200, 111, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 20px rgba(123, 97, 255, 0.2);
+}
+.nav a.active svg { color: var(--gold-light); filter: drop-shadow(0 0 5px rgba(229, 168, 60, 0.55)); }
+.nav a.active::before { background: linear-gradient(180deg, var(--gold-pale), var(--gold)); box-shadow: 0 0 12px rgba(229, 168, 60, 0.75); }
+.avatar { background: linear-gradient(135deg, #A99BFF, #7B61FF 60%, #3A22B0); box-shadow: 0 0 0 2px rgba(243, 200, 111, 0.55), 0 0 16px rgba(123, 97, 255, 0.4); }
+
+/* ---------------- titles, cards, icons ---------------- */
+.page-title { color: #D6D0F5; }
+.page-title b { background: linear-gradient(90deg, #FFE3A3, #F3C86F 55%, #E5A83C); -webkit-background-clip: text; background-clip: text; }  /* the gold word */
+.card { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.10); }
+.card-title svg, .card-head b svg,
+.model-grid .card-head svg, .try-card .card-head svg, .pipeline-card .card-head svg, .history-card .card-head svg {
+  color: var(--lilac); filter: drop-shadow(0 0 5px rgba(169, 155, 255, 0.5)); }
+.chip { background: rgba(255, 255, 255, 0.05); border-color: var(--line); }
+/* Key numbers on the top cards in gold - but never the engagement colours (High / Medium / Low keep their meaning) */
+.kpi-value:not(.t-high):not(.t-medium):not(.t-low) { color: var(--gold-light); text-shadow: 0 0 16px rgba(229, 168, 60, 0.25); }
+.kpi-icon { border-color: rgba(169, 155, 255, 0.25); }
+.assistant-icon { background: linear-gradient(135deg, #A99BFF, #7B61FF 55%, #3A22B0); box-shadow: 0 0 16px rgba(123, 97, 255, 0.4); }
+.line-chart .line { stroke: var(--lilac); filter: drop-shadow(0 0 5px rgba(169, 155, 255, 0.8)); }
+
+/* ---------------- camera card: gold edge ---------------- */
+.camera-row .card::before {
+  background: linear-gradient(135deg, #F7D58A, rgba(229, 168, 60, 0.35) 35%, rgba(169, 155, 255, 0.3) 65%, #F3C86F);
+  opacity: 0.85;
+}
+.camera-box { background: radial-gradient(ellipse at center, #1A0F5C, #07031F); border-color: rgba(169, 155, 255, 0.25); box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.6); }
+.camera-box::before, .camera-box::after { border-color: rgba(243, 200, 111, 0.8); filter: drop-shadow(0 0 5px rgba(229, 168, 60, 0.55)); }
+
+/* ---------------- small pop-ups: glass blur, but never on Live Monitor (camera page) ---------------- */
+.toast { background: rgba(26, 15, 92, 0.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+body:has(#camera-box) .toast { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(26, 15, 92, 0.96); }

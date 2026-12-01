@@ -1,0 +1,13 @@
+{
+  "model_file": "emotion_model_v3_best.keras",
+  "trained_by": "train_model_v3.py (fine-tuned from emotion_model_v2_best.keras; v2 still available via MODEL_VERSION in config.py)",
+  "dataset": "FER2013 (dataset/FER2013/train + dataset/FER2013/test, original class sizes - not balanced; v2 uses class weights)",
+  "input": {"size": 48, "channels": 1, "normalise": "divide by 255"},
+  "labels": ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"],
+  "engagement": {
+    "high": ["happy", "surprise"],
+    "medium": ["neutral"],
+    "low": ["angry", "disgust", "fear", "sad"]
+  },
+  "note": "Label order = Keras flow_from_directory (alphabetical folder names in dataset/FER2013/train). Checked: every .keras model has input (48, 48, 1) and output (7) with softmax. All code reads emotions and engagement levels from this file."
+}

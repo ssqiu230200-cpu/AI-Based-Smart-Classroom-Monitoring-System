@@ -1,0 +1,286 @@
+{
+  "temperature": {
+    "models": {
+      "v3": {
+        "T": 0.89,
+        "ece_before": 3.25,
+        "ece_after": 2.66,
+        "nll_before": 0.879,
+        "nll_after": 0.872
+      },
+      "v4": {
+        "T": 0.73,
+        "ece_before": 9.22,
+        "ece_after": 1.81,
+        "nll_before": 0.574,
+        "nll_after": 0.53
+      },
+      "v4b": {
+        "T": 0.68,
+        "ece_before": 9.72,
+        "ece_after": 1.6,
+        "nll_before": 0.566,
+        "nll_after": 0.511
+      }
+    },
+    "mix": {
+      "before": {
+        "ece": 12.26,
+        "accuracy": 79.5,
+        "macro_f1": 70.4
+      },
+      "after": {
+        "ece": 5.71,
+        "accuracy": 80.0,
+        "macro_f1": 70.6
+      }
+    }
+  },
+  "sharpness_percentiles": {
+    "normal (48 px)": {
+      "2": 0.263,
+      "5": 0.319,
+      "25": 0.539,
+      "50": 0.729
+    },
+    "far (24 px)": {
+      "2": 0.648,
+      "5": 0.773,
+      "25": 1.267,
+      "50": 1.689
+    },
+    "far (30 px)": {
+      "2": 0.375,
+      "5": 0.438,
+      "25": 0.71,
+      "50": 0.965
+    },
+    "dim light (x0.5)": {
+      "2": 0.265,
+      "5": 0.32,
+      "25": 0.542,
+      "50": 0.73
+    },
+    "dark (x0.25)": {
+      "2": 0.27,
+      "5": 0.326,
+      "25": 0.548,
+      "50": 0.739
+    },
+    "blur (sigma 1.5)": {
+      "2": 0.009,
+      "5": 0.011,
+      "25": 0.017,
+      "50": 0.024
+    },
+    "strong blur (sigma 2.5)": {
+      "2": 0.002,
+      "5": 0.003,
+      "25": 0.005,
+      "50": 0.007
+    },
+    "far + blur (24 px, sigma 1)": {
+      "2": 0.05,
+      "5": 0.061,
+      "25": 0.097,
+      "50": 0.136
+    }
+  },
+  "quality": {
+    "min_brightness": 20,
+    "min_sharpness": 0.1,
+    "rows": [
+      {
+        "condition": "normal (48 px)",
+        "skipped_pct": 0.0,
+        "dark": 1,
+        "blurry": 1,
+        "f1_all": 70.6,
+        "acc_all": 80.0,
+        "f1_kept": 70.6,
+        "acc_kept": 80.0,
+        "acc_skipped": null
+      },
+      {
+        "condition": "far (24 px)",
+        "skipped_pct": 0.0,
+        "dark": 0,
+        "blurry": 0,
+        "f1_all": 65.9,
+        "acc_all": 77.1,
+        "f1_kept": 65.9,
+        "acc_kept": 77.1,
+        "acc_skipped": null
+      },
+      {
+        "condition": "far (30 px)",
+        "skipped_pct": 0.0,
+        "dark": 1,
+        "blurry": 0,
+        "f1_all": 69.1,
+        "acc_all": 79.1,
+        "f1_kept": 69.1,
+        "acc_kept": 79.1,
+        "acc_skipped": null
+      },
+      {
+        "condition": "dim light (x0.5)",
+        "skipped_pct": 0.3,
+        "dark": 21,
+        "blurry": 1,
+        "f1_all": 69.7,
+        "acc_all": 79.9,
+        "f1_kept": 69.7,
+        "acc_kept": 79.9,
+        "acc_skipped": null
+      },
+      {
+        "condition": "dark (x0.25)",
+        "skipped_pct": 7.9,
+        "dark": 554,
+        "blurry": 0,
+        "f1_all": 67.7,
+        "acc_all": 78.3,
+        "f1_kept": 68.4,
+        "acc_kept": 78.8,
+        "acc_skipped": 72.0
+      },
+      {
+        "condition": "blur (sigma 1.5)",
+        "skipped_pct": 99.9,
+        "dark": 1,
+        "blurry": 7007,
+        "f1_all": 60.0,
+        "acc_all": 74.0,
+        "f1_kept": null,
+        "acc_kept": null,
+        "acc_skipped": 74.1
+      },
+      {
+        "condition": "strong blur (sigma 2.5)",
+        "skipped_pct": 100.0,
+        "dark": 1,
+        "blurry": 7015,
+        "f1_all": 35.1,
+        "acc_all": 57.2,
+        "f1_kept": null,
+        "acc_kept": null,
+        "acc_skipped": 57.2
+      },
+      {
+        "condition": "far + blur (24 px, sigma 1)",
+        "skipped_pct": 28.2,
+        "dark": 0,
+        "blurry": 1977,
+        "f1_all": 41.6,
+        "acc_all": 62.5,
+        "f1_kept": 42.7,
+        "acc_kept": 61.8,
+        "acc_skipped": 64.1
+      }
+    ]
+  },
+  "lessons": {
+    "before (window)": {
+      "emotion_correct_pct": 78.5,
+      "level_correct_pct": 82.2,
+      "level_changes_per_student_minute": 1.57,
+      "reaction_seconds_mean": 3.8,
+      "alerts": 21,
+      "false_alerts": 2,
+      "real_alerts": 18,
+      "missed_alerts": 2,
+      "captures": 168,
+      "false_captures": 31,
+      "false_capture_rate_pct": 18.5
+    },
+    "EMA 2 s": {
+      "emotion_correct_pct": 79.6,
+      "level_correct_pct": 83.2,
+      "level_changes_per_student_minute": 2.17,
+      "reaction_seconds_mean": 2.9,
+      "alerts": 22,
+      "false_alerts": 2,
+      "real_alerts": 18,
+      "missed_alerts": 1,
+      "captures": 166,
+      "false_captures": 32,
+      "false_capture_rate_pct": 19.3
+    },
+    "EMA + temperature": {
+      "emotion_correct_pct": 79.5,
+      "level_correct_pct": 83.1,
+      "level_changes_per_student_minute": 2.02,
+      "reaction_seconds_mean": 3.0,
+      "alerts": 20,
+      "false_alerts": 2,
+      "real_alerts": 18,
+      "missed_alerts": 2,
+      "captures": 210,
+      "false_captures": 40,
+      "false_capture_rate_pct": 19.0
+    },
+    "EMA + temperature + confirmation": {
+      "emotion_correct_pct": 79.5,
+      "level_correct_pct": 83.1,
+      "level_changes_per_student_minute": 2.02,
+      "reaction_seconds_mean": 3.0,
+      "alerts": 1,
+      "false_alerts": 0,
+      "real_alerts": 18,
+      "missed_alerts": 17,
+      "captures": 204,
+      "false_captures": 41,
+      "false_capture_rate_pct": 20.1
+    }
+  },
+  "setup": {
+    "lessons": 4,
+    "minutes": 30,
+    "students": 25,
+    "answer_every_s": 0.5,
+    "alert_threshold": 25,
+    "alert_trigger_s": 60,
+    "confirm_min_confidence": 0.5,
+    "confirm_seconds": 2.0,
+    "ema_seconds": 2.0,
+    "capture_min_confidence": 0.6,
+    "capture_min_seconds": 10
+  },
+  "capture_limit": {
+    "before_captures": 168,
+    "rows": [
+      {
+        "limit": 0.6,
+        "captures": 210,
+        "false_captures": 40,
+        "false_capture_rate_pct": 19.0
+      },
+      {
+        "limit": 0.65,
+        "captures": 186,
+        "false_captures": 31,
+        "false_capture_rate_pct": 16.7
+      },
+      {
+        "limit": 0.7,
+        "captures": 160,
+        "false_captures": 28,
+        "false_capture_rate_pct": 17.5
+      },
+      {
+        "limit": 0.75,
+        "captures": 139,
+        "false_captures": 21,
+        "false_capture_rate_pct": 15.1
+      },
+      {
+        "limit": 0.8,
+        "captures": 114,
+        "false_captures": 19,
+        "false_capture_rate_pct": 16.7
+      }
+    ],
+    "chosen": 0.7
+  }
+}

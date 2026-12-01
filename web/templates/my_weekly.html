@@ -1,0 +1,88 @@
+{# Teacher: "My weekly summary" (web/weekly.py my_weekly). Only this teacher's own classes.
+   Made automatically from the saved lesson numbers - no photos, no students. Estimated.
+   "Export as PDF" = the browser's print window -> "Save as PDF" (print layout: css/report.css). #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("weekly.my_title") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("weekly.my_title")) }}</h1>
+    <p class="muted small">{{ t("weekly.my_subtitle") }} · <bdi dir="ltr">{{ report.label }}</bdi></p>
+  </div>
+  <div class="header-buttons ta-no-print">
+    <a class="btn btn-light btn-small" href="?week={{ report.previous }}">{{ t("records.previous_week") }}</a>
+    <a class="btn btn-light btn-small" href="?week={{ report.next }}">{{ t("records.next_week") }}</a>
+    <a class="btn btn-light btn-small" href="{{ url_for('records') }}">{{ t("report.back_to_records") }}</a>
+    <button class="btn btn-small" type="button" id="export-pdf">{{ t("report.export_pdf") }}</button>
+  </div>
+</header>
+
+<section class="kpis ta-head" id="my-weekly">
+  <div class="card kpi"><div class="kpi-body"><div class="kpi-label">{{ t("records.lessons") }}</div>
+    <div class="kpi-value">{{ report.lessons }}</div></div></div>
+  <div class="card kpi"><div class="kpi-body"><div class="kpi-label">{{ t("records.avg_engagement") }}</div>
+    <div class="kpi-value">{{ report.engagement ~ '%' if report.engagement is not none else '–' }}</div></div>
+    <div class="kpi-foot">{{ t("records.trend") }}:
+      {% if report.trend is none %}{{ t("records.no_last_week") }}{% else %}
+      <span class="{{ 't-high' if report.trend >= 3 else 't-low' if report.trend <= -3 else '' }}">{{ "%+.1f"|format(report.trend) }} {{ t("records.points") }}</span>{% endif %}</div></div>
+  <div class="card kpi"><div class="kpi-body"><div class="kpi-label">{{ t("records.accepted_cases") }}</div>
+    <div class="kpi-value">{{ report.accepted }}</div></div>
+    <div class="kpi-foot">{{ t("weekly.accepted_note") }}</div></div>
+</section>
+
+<section class="ta-two">
+  {# Engagement trend per day (estimated) #}
+  <div class="card" id="week-trend">
+    <div class="card-head"><b>{{ t("weekly.trend_title") }}</b></div>
+    {% for d in report.by_day if d.engagement is not none %}
+      <div class="ta-bar"><span translate="no">{{ d.date }}</span>
+        <span class="ta-bar-track"><span class="ta-bar-fill {{ 'high' if d.engagement >= 60 else 'low' if d.engagement < 40 else '' }}" style="width: {{ d.engagement }}%"></span></span>
+        <span class="ta-bar-value">{{ d.engagement }}%</span></div>
+    {% else %}<p class="muted">{{ t("records.no_lessons_week") }}</p>{% endfor %}
+  </div>
+  {# Weakest moments: the minutes with the lowest estimated engagement #}
+  <div class="card" id="week-weakest">
+    <div class="card-head"><b>{{ t("weekly.weakest_title") }}</b></div>
+    {% if report.weakest %}
+    <div class="table-wrap"><table class="alerts-table ta-compact">
+      <thead><tr><th>{{ t("records.date") }}</th><th>{{ t("records.start_time") }}</th><th>{{ t("records.class") }}</th>
+        <th>{{ t("records.avg_engagement") }}</th></tr></thead>
+      <tbody>{% for w in report.weakest %}<tr><td translate="no"><a href="{{ url_for('lesson_report_page', session_id=w.session_id) }}">{{ w.date }}</a></td>
+        <td>{{ w.time }}</td><td translate="no">{{ w['class'] }}</td><td class="t-low">{{ w.engagement }}%</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">{{ t("records.no_lessons_week") }}</p>{% endif %}
+  </div>
+</section>
+
+<section class="ta-two">
+  <div class="card" id="week-tips">
+    <div class="card-head"><b>{{ t("aicoach.most_helpful") }}</b></div>
+    {% if report.tips %}
+    <div class="table-wrap"><table class="alerts-table ta-compact">
+      <thead><tr><th>{{ t("report.suggestion") }}</th><th>👍</th><th>👎</th><th>{{ t("aicoach.change_after") }}</th></tr></thead>
+      <tbody>{% for tip in report.tips %}<tr><td>{{ tr(tip.text) }}</td><td>{{ tip.useful }}</td><td>{{ tip.not_useful }}</td>
+        <td>{% if tip.change is not none %}{{ "%+.1f"|format(tip.change) }}{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="muted small">{{ t("aicoach.helpful_note") }}</p>
+    {% else %}<p class="muted">{{ t("weekly.no_votes_week") }}</p>{% endif %}
+  </div>
+  <div class="card" id="week-classes">
+    <div class="card-head"><b>{{ t("weekly.my_classes") }}</b></div>
+    <div class="table-wrap"><table class="alerts-table ta-compact">
+      <thead><tr><th>{{ t("records.class") }}</th><th>{{ t("records.lessons") }}</th><th>{{ t("records.avg_engagement") }}</th>
+        <th>{{ t("records.trend") }}</th></tr></thead>
+      <tbody>{% for r in report.classes %}<tr><td translate="no">{{ r['class'] }}</td><td>{{ r.lessons }}</td><td>{{ r.engagement ~ '%' if r.engagement is not none else '–' }}</td>
+        <td>{% if r.trend is none %}{{ t("records.no_last_week") }}{% else %}{{ "%+.1f"|format(r.trend) }} {{ t("records.points") }}{% endif %}</td></tr>
+      {% else %}<tr><td colspan="4" class="table-empty">{{ t("records.no_lessons_week") }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</section>
+<p class="card-note">{{ t("records.estimated_note") }}</p>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/lesson_report.js') }}"></script>
+{% endblock %}

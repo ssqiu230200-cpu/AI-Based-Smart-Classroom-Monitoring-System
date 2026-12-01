@@ -1,0 +1,65 @@
+{# Critical emotion capture - Accepted cases (head of department only, web/capture_pages.py, js/review.js).
+   Per class: which anonymous student needed support, so the head of department can follow up.
+   No names, no health notes, no download - only "Feedback given". #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("capture.accepted_cases") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("capture.accepted_cases")) }}</h1>
+    <span class="pill high">{{ icons.lock() }} {{ t("capture.support_only") }}</span>
+  </div>
+</header>
+
+<h2 class="sub-title">{{ t("capture.accepted_cases_last_7_days") }}</h2>
+
+{# Rule of 2026-11-23: accepted photos are seen by the lecturer AND the head of department until the 7-day
+   deletion (pending: lecturer only; rejected: deleted at once). Every sharp view is in the audit log. #}
+<div class="card empty-state photo-rule" id="photo-rule" role="note">
+  <span class="empty-icon">{{ icons.lock() }}</span>
+  <p>{{ t("capture.photo_rule") }}</p>
+</div>
+{% if not local %}<div class="card empty-state" role="status"><span class="empty-icon">{{ icons.lock() }}</span>
+  <p>{{ t("capture.photos_only_on_classroom_computer") }}</p></div>{% endif %}
+
+{% for group in groups %}
+  <section class="card weekly-card">
+    <div class="card-head"><h2 class="card-title">{{ icons.users() }} <span translate="no">{{ group.label }}</span>
+      <span class="muted small" translate="no">· {{ group.teacher }}</span></h2>
+      <span class="muted small">{{ t("capture.hod_group_counts", n=group.cards | length, f=group.cards | selectattr("feedback_given") | list | length) }}</span></div>
+    <div class="capture-grid">
+      {% for c in group.cards %}
+        <article class="card capture-card" data-id="{{ c.id }}">
+          {% if c.has_photo and local %}
+          <div class="capture-photo protected">
+            <img src="{{ url_for('capture_photo', capture_id=c.id) }}" alt="{{ t('capture.photo_alt', id=c.anon_id) }}" draggable="false">
+            <button class="btn btn-small btn-light show-btn" type="button">{{ t("capture.show") }}</button>
+          </div>
+          {% endif %}
+          <div class="capture-info">
+            <b><span translate="no">{{ c.anon_id }}</span> · {{ tr(c.emotion | capitalize) }}</b>
+            <span class="muted small">{{ c.time }}</span>
+            {% if c.has_photo %}<span class="hint">{{ t("capture.deleted_in_n_days", n=c.days_left) }}</span>{% endif %}
+          </div>
+          <label class="toggle-row">
+            <span>{{ t("capture.feedback_given") }}</span>
+            <input type="checkbox" class="toggle feedback-given" {% if c.feedback_given %}checked{% endif %}>
+          </label>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% else %}
+  <div class="card empty-state"><span class="empty-icon">{{ icons.check() }}</span>
+    <p>{{ t("capture.no_accepted_cases") }}</p></div>
+{% endfor %}
+<div class="message" id="review-message" role="status" hidden></div>
+
+<script>const CAPTURE_IDLE_MINUTES = {{ idle_minutes | tojson }};</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/review.js') }}"></script>
+{% endblock %}

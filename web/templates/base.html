@@ -1,0 +1,136 @@
+{# Layout of every page after login: sidebar on the left, page content on the right
+   (Kurdish: right-to-left, sidebar on the right - see _lang_head.html and css/rtl.css) #}
+{% import "_icons.html" as icons %}
+{# The privacy mode badge: short, one line. shield = no images, camera = review available / on.
+   Click = Settings & Help -> Privacy & data. The full mode text is the tooltip. #}
+{% macro mode_badge(extra_class="") %}
+{% set camera_mode = privacy_mode in ('privacy.mode_critical_on', 'privacy.mode_available') %}
+<a class="mode-badge {{ extra_class }} {{ 'mode-on' if privacy_mode == 'privacy.mode_critical_on' }}" href="{{ url_for('settings') }}#privacy"
+   data-mode-badge title="{{ t(privacy_mode) }}">
+  <span class="mode-icon-standard" {% if camera_mode %}hidden{% endif %}>{{ icons.shield() }}</span>
+  <span class="mode-icon-camera" {% if not camera_mode %}hidden{% endif %}>{{ icons.camera() }}</span>
+  <span class="mode-text">{{ t(badge_text) }}</span></a>
+{% endmacro %}
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t("common.smart_classroom_monitor") }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  {# Speed: the font never blocks the page (offline / slow internet = system font at once, DM Sans when it arrives) #}
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {# Royal Purple & Gold theme (the Login page loads the same file) #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  {# Job 5: gold + glass + 3D crystal (only the look; remove this line to get the theme above back) #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/gold.css') }}">
+  {% include "_lang_head.html" %}
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{{ 'viewer' if is_viewer }}">
+{# Aurora background: soft moving light behind the glass panels (decoration only) #}
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('live') }}">
+      <span class="logo">{{ icons.logo() }}</span>
+      {# English keeps its two lines; other languages wrap by themselves #}
+      <span>{% if lang == "en" %}Smart Classroom<br>Monitor{% else %}{{ t("common.smart_classroom_monitor") }}{% endif %}</span>
+      {# the crystal of the design reference, cut out by tools\cut_crystal.py (5 KB) #}
+      <img class="crystal crystal-brand" src="{{ url_for('static', filename='img/crystal_small.webp') }}" alt="" aria-hidden="true" width="22" height="32" decoding="async">
+
+    </a>
+
+    <nav class="nav">
+      <a href="{{ url_for('live') }}" class="{{ 'active' if page == 'live' }}">{{ icons.pulse() }} {{ t("common.live_monitor") }}</a>
+      <a href="{{ url_for('alerts') }}" class="{{ 'active' if page == 'alerts' }}">
+        {{ icons.bell() }} {{ t("common.alerts") }}
+        <span class="badge" id="alert-badge" {% if not active_alerts %}hidden{% endif %}>{{ active_alerts }}</span>
+      </a>
+      {# Part 1 D: all lessons + the AI Teaching Assistant report of each lesson #}
+      <a href="{{ url_for('records') }}" class="{{ 'active' if page == 'records' }}">{{ icons.clock() }} {{ t("records.nav") }}</a>
+      {# Critical emotion capture (only when switched on): captures waiting for the lecturer's Yes / No #}
+      {% if capture_nav %}
+        {# 2026-11-24: "Accepted cases" is part of Review captures now (the same cases and photos were on both) #}
+        <a href="{{ url_for('review') }}" class="{{ 'active' if page in ('review', 'accepted') }}">{{ icons.check() }} {{ t("capture.review_captures") }}
+          <span class="badge" id="capture-badge" {% if not capture_pending %}hidden{% endif %}>{{ capture_pending }}</span></a>
+      {% endif %}
+      {# "Setup" tab (2026-11-24): status box + short AI Model / Camera view, with links to the full pages.
+         2026-11-25 (student): AI Model, Camera setup and System health are back as their own items (as before Fix 7) #}
+      {% if not is_viewer %}
+        <a href="{{ url_for('setup_page') }}" class="{{ 'active' if page == 'setup' }}">{{ icons.monitor_cam() }} {{ t("setuptab.nav") }}</a>
+      {% endif %}
+      {% if model_page %}
+        <a href="{{ url_for('model_page') }}" class="{{ 'active' if page == 'model' }}">{{ icons.spark() }} {{ t("common.ai_model") }}</a>
+      {% endif %}
+      {% if not is_viewer %}
+        <a href="{{ url_for('camera_setup') }}" class="{{ 'active' if page == 'camera_setup' }}">{{ icons.camera() }} {{ t("setup.nav") }}</a>
+      {% endif %}
+      <a href="{{ url_for('settings') }}" class="{{ 'active' if page == 'settings' }}">{{ icons.gear() }} {{ t("common.settings_help") }}
+        {# head of department: number of new feedback reports from teachers #}
+        {% if is_admin %}<span class="badge" id="feedback-badge" title="{{ t('settings.new_feedback_reports') }}"
+              {% if not new_feedback %}hidden{% endif %}>{{ new_feedback }}</span>{% endif %}
+      </a>
+      {% if is_admin %}
+        <a href="{{ url_for('manage') }}" class="{{ 'active' if page == 'manage' }}">{{ icons.users() }} {{ t("common.manage_teachers") }}</a>
+        <a href="{{ url_for('health_page') }}" class="{{ 'active' if page == 'health' }}">{{ icons.pulse() }} {{ t("health.nav") }}</a>
+      {% endif %}
+    </nav>
+
+    {{ icons.crystal("side", "crystal crystal-sidebar") }}
+
+    <div class="user">
+      <div class="user-row">
+        <span class="avatar">{{ g.user['name'][0] | upper }}</span>
+        <span class="user-text">
+          <span class="user-role">{{ t("common.welcome") }}</span>
+          <span class="user-name" translate="no">{{ g.user['name'] }}</span>
+          <span class="user-role">{{ t("common.head_of_department") if is_admin else t("common.viewer") if is_viewer else t("common.teacher") }}</span>
+        </span>
+      </div>
+      {# Privacy mode badge (app.privacy_mode; live.js updates it): click = the full privacy text #}
+      {{ mode_badge() }}
+      {% if remote_viewer %}<p class="mode-badge-note">{{ t("capture.photos_only_on_classroom_computer") }}</p>{% endif %}
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="logout-btn" type="submit">{{ icons.logout() }} {{ t("common.log_out") }}</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="page">
+    {% if demo_mode %}
+      <div class="demo-banner" role="status"><b>{{ t("common.demo_simulated_data") }}</b>
+        {{ t("common.demo_testing_only") }}</div>
+    {% endif %}
+    {% if default_password %}
+      <div class="security-warning" role="alert">
+        {{ icons.lock() }}
+        <span>{{ t("common.security_this_account_still_uses_its", link=url_for('settings')) }}</span>
+      </div>
+    {% endif %}
+    {# Job 5: page header = a small gold label above the big title #}
+    <p class="page-eyebrow" aria-hidden="true">{{ t("login.ai_based_classroom_analytics") }}</p>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script>
+  // Emotion names (model output order) and their engagement level, from model/labels.json
+  const MODEL_LABELS = {{ model_labels | tojson }};
+  const IS_ADMIN = {{ is_admin | tojson }};      // administrator = head of department
+  const IS_VIEWER = {{ is_viewer | tojson }};    // read-only account (no buttons that change things)
+  const REMOTE_VIEWER = {{ remote_viewer | tojson }};   // opened through the tunnel: no camera picture at all
+  const COACH_ENABLED = {{ coach_enabled | tojson }};   // Teaching mode (config.COACH): pop-ups follow the Coach rules
+  const AI_ASSISTANT = {{ ai_assistant | tojson }};     // assistant panel + advice shown (config.AI_ASSISTANT)
+  // Texts in the chosen language (English for anything not translated) - used by T() in common.js
+  window.I18N = {{ i18n_js | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+{% block scripts %}{% endblock %}
+{% include "_cookie_notice.html" %}
+</body>
+</html>

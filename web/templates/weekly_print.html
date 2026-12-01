@@ -1,0 +1,59 @@
+{# Printable weekly report ("Export PDF"): the print dialog opens - choose "Save as PDF". #}
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ t("settings.weekly_report") }} {{ report.week }} · {{ t("common.smart_classroom_monitor") }}</title>
+  {% include "_lang_head.html" %}
+  <style>
+    body { font-family: "DM Sans", "Noto Sans Arabic", system-ui, "Segoe UI", Arial, sans-serif; color: #0F1E36; margin: 32px; font-size: 13px; background: #fff; }
+    h1 { font-size: 22px; margin: 0 0 4px; color: #1B3B80; }
+    .sub { color: #5A6880; margin: 0 0 20px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+    th { text-align: start; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #5A6880;
+         border-bottom: 2px solid #1B3B80; padding: 6px 8px; }
+    td { padding: 7px 8px; border-bottom: 1px solid #DCE3EE; vertical-align: top; }
+    .sentence { color: #5A6880; font-style: italic; }
+    .up { color: #0D7F6A; } .down { color: #C2461A; }
+    .note { font-size: 11px; color: #5A6880; margin-top: 24px; }
+    @media print { body { margin: 12mm; } button { display: none; } }
+  </style>
+</head>
+<body>
+  <h1>{{ t("common.smart_classroom_monitor") }} · {{ t("settings.weekly_report") }}</h1>
+  {# <bdi dir="ltr">: "2026-W44" keeps its order inside Kurdish (right-to-left) text #}
+  <p class="sub">{{ t("settings.week_numbers_only", week=bdi_ltr(report.week), label=tr(report.label)) }}</p>
+  {% if report.rows %}
+  <table>
+    <thead><tr><th>{{ t("common.teacher") }}</th><th>{{ t("common.class") }}</th><th>{{ t("settings.lessons") }}</th>
+      <th>{{ t("settings.minutes") }}</th><th>{{ t("settings.avg_engagement") }}</th><th>{{ t("settings.vs_last_week") }}</th>
+      <th>{{ t("common.alerts") }}</th><th>{{ t("live.most_common_emotion") }}</th>
+      {% if report.capture %}<th>{{ t("capture.accepted_cases") }}</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for r in report.rows %}
+      <tr>
+        <td translate="no">{{ tr(r.teacher) }}</td><td translate="no">{{ tr(r.class) }}</td><td>{{ r.lessons }}</td><td>{{ r.minutes }}</td>
+        <td><b>{{ r.avg_engagement | round | int }}%</b></td>
+        <td>{% if r.change is none %}–{% elif r.change >= 0 %}<span class="up">▲ {{ r.change }}</span>{% else %}<span class="down">▼ {{ -r.change }}</span>{% endif %}</td>
+        <td>{{ r.alerts }}</td><td>{{ tr((r.most_common_emotion or "–") | capitalize) }}</td>
+        {% if report.capture %}<td>{{ r.accepted_cases if r.capture_allowed is not false else t("capture.not_allowed_short") }}</td>{% endif %}
+      </tr>
+      <tr><td></td><td colspan="7" class="sentence">{{ tr(r.sentence) }}
+        {{ t("common.high") }} {{ r.levels.high }}% · {{ t("common.medium") }} {{ r.levels.medium }}% · {{ t("common.low") }} {{ r.levels.low }}%</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{{ t("settings.no_lessons_recorded_this_week") }}</p>
+  {% endif %}
+  {# Critical emotion capture (only when switched on): numbers only - photos are never printed #}
+  {% if report.capture %}{% set o = report.capture.overall %}
+  <p><b>{{ t("capture.lecturer_review") }}:</b> {{ t("capture.counts_line", captured=o.captured, reviewed=o.reviewed,
+     accepted=o.accepted, rejected=o.rejected, not_reviewed=o.not_reviewed) }} ·
+     {{ t("capture.precision_overall", n=o.precision if o.precision is not none else "–") }}</p>
+  {% endif %}
+  <p class="note">{{ t("settings.print_note") }}</p>
+  <button onclick="window.print()">{{ t("settings.print_save_pdf") }}</button>
+  <script>window.addEventListener("load", () => setTimeout(() => window.print(), 400));</script>
+</body>
+</html>

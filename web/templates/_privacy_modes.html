@@ -1,0 +1,22 @@
+{# The full privacy text: this system has two modes (Standard / Critical capture) - always both, with the
+   current mode at the end. Used on Settings & Help, the privacy page, the student notice and Evaluation & Ethics.
+   privacy_mode comes from app.privacy_mode(). The texts are the student's own (translations/extra_translations.json). #}
+{% import "_icons.html" as icons %}
+{% macro privacy_modes(mode_key) %}
+<div class="privacy-modes">
+  <p class="privacy-title"><b>{{ t("privacy.title") }}</b></p>
+  <p class="privacy-mode-heading">{{ icons.shield() }} <b>{{ t("privacy.standard_heading") }}</b></p>
+  <p>{{ t("privacy.standard_body") }}</p>
+  <p class="privacy-mode-heading">{{ icons.camera() }} <b>{{ t("privacy.critical_heading") }}</b></p>
+  <p>{{ t("privacy.what") }}</p>
+  <p>{{ t("privacy.purpose") }}</p>
+  <p>{{ t("privacy.security") }}</p>
+  <ul>
+    {% for key in ("sec_encrypted", "sec_access", "sec_logged", "sec_deleted", "sec_never", "sec_no_recognition") %}
+      <li>{{ t("privacy." ~ key) }}</li>
+    {% endfor %}
+  </ul>
+  <p class="privacy-current">{{ icons.camera() if mode_key == "privacy.mode_critical_on" else icons.shield() }}
+    <b>{{ t("privacy.current_mode", mode=t(mode_key)) }}</b></p>
+</div>
+{% endmacro %}

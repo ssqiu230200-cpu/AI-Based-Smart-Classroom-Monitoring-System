@@ -1,0 +1,74 @@
+{# Camera Setup Assistant (camera upgrade 2, core/camera_check.py, js/camera_setup.js).
+   Before a lesson: faces found, face sizes, lighting, blur and speed of the chosen camera, with plain advice.
+   NUMBERS ONLY - the camera pictures are read in memory and thrown away; no picture is shown or saved. #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("setup.title") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("setup.title")) }}</h1>
+    <span class="pill high">{{ icons.shield() }} {{ t("setup.numbers_only") }}</span>
+  </div>
+  <div class="header-actions">
+    <span class="muted small" translate="no">{{ camera_name }}</span>
+    <button class="btn" id="check-camera" type="button">{{ icons.camera() }} {{ t("setup.check") }}</button>
+  </div>
+</header>
+
+<p class="hint">{{ t("setup.intro") }}</p>
+<div class="message" id="setup-message" role="status" hidden></div>
+
+<section class="kpis" id="setup-results" hidden>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon medium">{{ icons.users() }}</span>
+      <div class="kpi-label">{{ t("setup.faces_found") }}</div>
+      <div class="kpi-value" id="setup-faces">0</div>
+    </div>
+    <div class="kpi-foot" id="setup-resolution">–</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon high">{{ icons.check() }}</span>
+      <div class="kpi-label">{{ t("setup.face_sizes") }}</div>
+      <div class="kpi-value small-value" id="setup-sizes">–</div>
+    </div>
+    <div class="kpi-foot">{{ t("setup.sizes_note") }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon medium">{{ icons.spark() }}</span>
+      <div class="kpi-label">{{ t("setup.lighting") }}</div>
+      <div class="kpi-value small-value" id="setup-lighting">–</div>
+    </div>
+    <div class="kpi-foot" id="setup-lighting-sub">–</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon low">{{ icons.pulse() }}</span>
+      <div class="kpi-label">{{ t("setup.blur") }}</div>
+      <div class="kpi-value small-value" id="setup-blur">–</div>
+    </div>
+    <div class="kpi-foot">{{ t("setup.blur_note") }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon medium">{{ icons.pulse() }}</span>
+      <div class="kpi-label">{{ t("setup.speed") }}</div>
+      <div class="kpi-value" id="setup-fps">–</div>
+    </div>
+    <div class="kpi-foot">{{ t("setup.speed_note") }}</div>
+  </div>
+</section>
+
+<section class="card" id="setup-advice-card" hidden>
+  <div class="card-head"><h2 class="card-title">{{ icons.check() }} {{ t("setup.advice") }}</h2></div>
+  <ul id="setup-advice"></ul>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/camera_setup.js') }}"></script>
+{% endblock %}

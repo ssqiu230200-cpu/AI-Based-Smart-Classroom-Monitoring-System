@@ -1,0 +1,478 @@
+{# Page 4 - Settings & Help. Saved with web/static/js/settings.js -> /api/settings (SQLite).
+   Five tabs (General · Teaching mode · Camera · Privacy & data · Help); settings.js shows one tab at a time and
+   remembers the last one. Each tab has at most 2 columns; a tab with one card shows it in the middle. #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% import "_privacy_modes.html" as privacy_texts with context %}
+{% block title %}{{ t("common.settings_help") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+  <h1 class="page-title">{{ title_html(t("settings.settings_help")) }}</h1>
+</header>
+
+<div class="message" id="save-message" role="status" hidden></div>
+
+{# The tab bar (settings.js: click / arrow keys, last tab remembered in this browser) #}
+<nav class="settings-tabs" role="tablist" aria-label="{{ t('common.settings_help') }}">
+  {% for name, label in [("general", "settings.tab_general"), ("teaching", "settings.tab_teaching"),
+                         ("camera", "settings.tab_camera"), ("privacy", "settings.tab_privacy"), ("help", "settings.tab_help")] %}
+    <button class="settings-tab {{ 'active' if loop.first }}" type="button" role="tab" id="tab-{{ name }}" data-tab="{{ name }}"
+            aria-controls="panel-{{ name }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ t(label) }}</button>
+  {% endfor %}
+</nav>
+
+{# Viewer account: everything is shown but cannot be changed (the server refuses changes too) #}
+<fieldset class="read-only" {% if is_viewer %}disabled{% endif %}>
+
+{# ================= Tab 1: General = account + alert settings ================= #}
+<section class="tab-panel" id="panel-general" data-tab-panel="general" role="tabpanel" aria-labelledby="tab-general">
+  <div class="tab-grid">
+    <div class="settings-column">
+      <div class="card settings-card">
+        <h2 class="card-title">{{ icons.users() }} {{ t("settings.account") }}</h2>
+        <label class="field-label" for="name">{{ t("common.name") }}</label>
+        <input class="input" id="name" value="{{ g.user['name'] }}" maxlength="60" autocomplete="name">
+        <label class="field-label" for="email">{{ t("common.email") }}</label>
+        <input class="input" id="email" type="email" value="{{ g.user['email'] }}" maxlength="120" autocomplete="email">
+        {# Dashboard language, saved in the account (each language written in its own language) #}
+        <label class="field-label" for="language">{{ t("common.language") }}</label>
+        <select class="input" id="language">
+          {% for code, info in languages.items() %}
+            <option value="{{ code }}" lang="{{ code }}" dir="{{ info.dir }}" {% if code == lang %}selected{% endif %}>{{ info.name }}</option>
+          {% endfor %}
+        </select>
+        <div class="button-row">
+          <button class="btn btn-small btn-light" id="password-toggle" type="button">{{ t("settings.change_password") }}</button>
+          <form method="post" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-small btn-light" type="submit">{{ t("common.log_out") }}</button>
+          </form>
+        </div>
+
+        <form class="password-form" id="password-form" hidden>
+          <label class="field-label" for="pw-current">{{ t("settings.current_password") }}</label>
+          <input class="input" id="pw-current" type="password" autocomplete="current-password" required>
+          <label class="field-label" for="pw-new">{{ t("settings.new_password_8_characters_letters_and") }}</label>
+          <input class="input" id="pw-new" type="password" autocomplete="new-password" minlength="8" required>
+          <label class="field-label" for="pw-confirm">{{ t("settings.new_password_again") }}</label>
+          <input class="input" id="pw-confirm" type="password" autocomplete="new-password" minlength="8" required>
+          <div class="message" id="password-message" hidden></div>
+          <button class="btn btn-small" type="submit">{{ t("settings.save_new_password") }}</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="settings-column">
+      <div class="card settings-card">
+        <h2 class="card-title">{{ icons.bell() }} {{ t("settings.alert_settings") }}</h2>
+
+        <label class="field-label" for="threshold">{{ t("settings.low_engagement_threshold") }}</label>
+        <div class="slider-row">
+          <input type="range" id="threshold" min="5" max="60" step="1" value="{{ settings.threshold }}">
+          <b class="slider-value"><span id="threshold-value">{{ settings.threshold }}</span>%</b>
+        </div>
+        <p class="hint">{{ t("settings.alert_when_more_than_this_share") }}</p>
+
+        <label class="field-label" for="trigger">{{ t("settings.trigger_the_alert_after") }}</label>
+        <select id="trigger" class="input">
+          {% for seconds, label in trigger_times %}
+            <option value="{{ seconds }}" {% if seconds == settings.trigger_seconds %}selected{% endif %}>{{ tr(label) }}</option>
+          {% endfor %}
+        </select>
+
+        <label class="toggle-row">
+          <span>{{ t("settings.play_a_sound_with_the_alert") }}</span>
+          <input type="checkbox" class="toggle" id="sound" {% if settings.sound %}checked{% endif %}>
+        </label>
+        {# With Teaching mode on, the "Test" button under "Before the lesson" plays the sound #}
+        {% if not coach_enabled %}<button class="link-button" id="sound-test" type="button">{{ t("settings.play_test_sound") }}</button>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ================= Tab 2: Teaching mode = before the lesson + discreet messages (one card, centred) ================= #}
+<section class="tab-panel" id="panel-teaching" data-tab-panel="teaching" role="tabpanel" aria-labelledby="tab-teaching">
+  <div class="tab-grid">
+    <div class="settings-column">
+      {# How to set up the laptop + a test of the sound and a sample message #}
+      <div class="card settings-card">
+        <h2 class="card-title">{{ icons.spark() }} {{ t("settings.before_the_lesson") }}</h2>
+        <ol class="before-list">
+          <li>{{ t("settings.press_windows_p_and_choose_extend") }}</li>
+          <li>{{ t("settings.open_the_live_monitor_on_the") }}</li>
+          <li>{{ t("settings.if_the_dashboard_must_be_on") }}</li>
+          {% if coach_enabled %}<li>{{ t("settings.f9_on_any_page_to_ask") }}</li>{% endif %}
+        </ol>
+        <label class="toggle-row">
+          <span>{{ t("settings.discreet_messages_only_the_tip_no") }}</span>
+          <input type="checkbox" class="toggle" id="discreet" {% if settings.discreet %}checked{% endif %}>
+        </label>
+        <p class="hint">{{ t("settings.recommended_when_students_may_see_the") }}</p>
+        {% if coach_enabled %}
+        <div class="button-row">
+          <button class="btn btn-small btn-light" id="coach-test" type="button">{{ t("settings.test_sound_sample_message") }}</button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ================= Tab 3: Camera (+ phone / online link cards when they are on) ================= #}
+<section class="tab-panel" id="panel-camera" data-tab-panel="camera" role="tabpanel" aria-labelledby="tab-camera">
+  <div class="tab-grid">
+    <div class="settings-column">
+      <div class="card settings-card">
+        <h2 class="card-title">{{ icons.monitor_cam() }} {{ t("settings.camera") }}</h2>
+        <label class="field-label" for="camera">{{ t("settings.camera_video_file_or_demo") }}</label>
+        <select id="camera" class="input">
+          {% for value, label in cameras %}
+            <option value="{{ value }}" {% if value == settings.camera_source | string %}selected{% endif %}>{{ tr(label) }}</option>
+          {% endfor %}
+        </select>
+        <p class="hint">{{ t("settings.no_camera_put_a_video_file") }}{% if demo_enabled %} {{ t("settings.or_use_demo_mode") }}{% endif %}</p>
+        <div class="camera-test-row">
+          <span class="status neutral" id="camera-status">{{ t("settings.checking") }}</span>
+          <button class="btn btn-small btn-light" id="camera-test" type="button">{{ t("settings.test_camera") }}</button>
+        </div>
+        <p class="hint" id="camera-test-result"></p>
+      </div>
+    </div>
+
+    {% if phone_access or started_online %}
+    <div class="settings-column">
+      {# Open on your phone: only when config.ALLOW_PHONE_ACCESS is on (the QR code is made in memory as SVG) #}
+      {% if phone_access %}
+      <div class="card settings-card" id="phone">
+        <h2 class="card-title">{{ icons.monitor_cam() }} {{ t("settings.phone_title") }}</h2>
+        {% if phone_url %}
+          <p class="hint">{{ t("settings.phone_steps") }}</p>
+          <div class="phone-qr" role="img" aria-label="{{ t('settings.qr_alt') }}">{{ phone_qr | safe }}</div>
+          <p class="hint">{{ t("settings.phone_or_type") }} <b dir="ltr" translate="no">{{ phone_url }}</b></p>
+          <p class="hint">{{ t("settings.phone_security") }}</p>
+        {% else %}
+          <p class="hint t-low">{{ t("settings.phone_no_network") }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {# Online link: only while start_online.bat runs. The link is new every time; it fills in by itself
+         when the secure tunnel is ready (js/settings.js asks /api/online/link). QR code made in memory (SVG). #}
+      {% if started_online %}
+      <div class="card settings-card" id="online-link-card">
+        <h2 class="card-title">{{ icons.monitor_cam() }} {{ t("settings.online_link_title") }}</h2>
+        <p class="hint">{{ t("settings.online_link_steps") }}</p>
+        <div class="online-link-box" id="online-link-box" {% if not online_link %}hidden{% endif %}>
+          <div class="phone-qr" id="online-qr" role="img" aria-label="{{ t('settings.qr_alt') }}">{{ online_qr | safe if online_qr }}</div>
+          <b class="online-link" id="online-link" dir="ltr" translate="no">{{ online_link or "" }}</b>
+          <button class="btn btn-small" type="button" id="online-copy">{{ t("settings.copy_link") }}</button>
+          <div class="message" id="online-copy-message" role="status" hidden></div>
+        </div>
+        <p class="hint" id="online-waiting" {% if online_link %}hidden{% endif %}>{{ t("settings.online_link_waiting") }}</p>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= Tab 4: Privacy & data = short privacy card | critical emotion capture card ================= #}
+<section class="tab-panel" id="panel-privacy" data-tab-panel="privacy" role="tabpanel" aria-labelledby="tab-privacy">
+  <div class="tab-grid">
+    <div class="settings-column">
+      <div class="card settings-card" id="privacy">
+        <h2 class="card-title">{{ icons.lock() }} {{ t("settings.privacy") }}</h2>
+        {# The two modes in two short lines; the full text is in the "Privacy details" pop-up below #}
+        <ul class="privacy-short">
+          <li>{{ icons.shield() }} <span>{{ t("privacy.login_no_images") }}</span></li>
+          <li>{{ icons.camera() }} <span>{{ t("privacy.short_review") }}</span></li>
+        </ul>
+        {# Fixed rules (locked). While critical capture is on, "never stored" is not shown - the two lines above say it. #}
+        {% if not capture_privacy %}
+        <label class="toggle-row locked">
+          <span>{{ t("settings.face_images_and_video_are_never") }}</span>
+          <input type="checkbox" class="toggle" checked disabled>
+        </label>
+        {% endif %}
+        <label class="toggle-row locked">
+          <span>{{ t("settings.students_shown_as_anonymous_ids_reset") }}</span>
+          <input type="checkbox" class="toggle" checked disabled>
+        </label>
+        <label class="toggle-row locked">
+          <span>{{ t("settings.save_alert_numbers_only_time_and") }}</span>
+          <input type="checkbox" class="toggle" checked disabled>
+        </label>
+        <label class="toggle-row locked">
+          <span>{{ t("settings.camera_never_online") }}</span>
+          <input type="checkbox" class="toggle" checked disabled>
+        </label>
+        <p class="hint">{{ t("settings.these_rules_are_fixed_by_the") }}</p>
+
+        {# Ethics: a real lesson can only start after this is ticked (config.REQUIRE_STUDENTS_INFORMED) - each user's own value #}
+        <label class="toggle-row" id="ethics">
+          <span>{{ t("privacy.students_were_informed") }}</span>
+          <input type="checkbox" class="toggle" id="students-informed" {% if my_students_informed %}checked{% endif %}>
+        </label>
+        <p class="hint"><a href="{{ url_for('student_notice') }}" target="_blank" rel="noopener">{{ t("settings.open_the_student_notice") }}</a>
+          · <a href="{{ url_for('evaluation') }}">{{ t("settings.evaluation_real_class_check_sus_questionnaire") }}</a></p>
+        <p class="hint">{{ t("settings.cookies_security_only_essential_cookies_sign") }}</p>
+        <button class="link-button" type="button" data-privacy-details>{{ t("privacy.privacy_details") }}</button>
+      </div>
+    </div>
+
+    {# ---------- Critical emotion capture (core/capture_rules.py) - short card ----------
+       1. Header (always): title + mode, the head of department's on/off switch (/api/capture/switch, logged),
+          the status line. 2. Sections, closed by default: Classes (admin) · Which emotions · Capture rules ·
+          Security · Storage & deletion. Teachers see only the header (without the switch) and Security, read-only. #}
+    {% if capture_shown %}
+    {% set capture_live = privacy_mode == "privacy.mode_critical_on" %}
+    <div class="settings-column">
+    <div class="card settings-card capture-card" id="capture-card">
+      <div class="capture-head">
+        <h2 class="card-title">{{ icons.monitor_cam() }} {{ t("capture.critical_emotion_capture") }}</h2>
+        <span class="pill {{ 'low' if capture_live else 'high' }}">{{ icons.camera() if capture_live else icons.shield() }} {{ t(privacy_mode) }}</span>
+      </div>
+      {% if is_admin %}
+        <label class="toggle-row">
+          <span><b>{{ t("capture.switch_label") }}</b></span>
+          <input type="checkbox" class="toggle" id="capture-switch" {% if capture_on_now %}checked{% endif %}>
+        </label>
+        <p class="hint">{{ t("capture.agree_in_writing") }}</p>
+        <div class="message" id="capture-switch-message" role="status" hidden></div>
+      {% endif %}
+      {% if capture_on_now and capture_off_reason %}
+        <p class="message error">{{ t("capture.missing_cryptography") }}</p>
+      {% endif %}
+      {% if is_admin %}
+      {# Classes: the head of department's per-class consent ("Capture allowed", default on). The same switch
+         is on Manage. Every change is logged (who, when, which class). Teachers never see this. #}
+      <details class="capture-section" id="capture-classes">
+        <summary>{{ t("capture.section_classes") }}</summary>
+        <p class="hint">{{ t("capture.classes_hint") }}</p>
+        <table class="capture-rules">
+          <tr><th></th><td class="muted small">{{ t("capture.class_capture_allowed") }}</td></tr>
+          {% for c in capture_classes %}
+            <tr><th><span translate="no">{{ c.course_code }} · {{ c.course_name }}</span>
+                <span class="muted small" translate="no">· {{ c.teacher_name }}</span></th>
+              <td><input type="checkbox" class="toggle" data-class-capture="{{ c.id }}" {% if c.capture_allowed %}checked{% endif %}
+                         aria-label="{{ t('capture.class_capture_allowed') }}" title="{{ t('capture.class_capture_allowed') }}"></td></tr>
+          {% endfor %}
+        </table>
+      </details>
+      {% endif %}
+      {% if capture_on_now %}
+        <p class="hint capture-status-line">{{ t("capture.status_line", pending=capture_status_line.pending,
+            accepted=capture_status_line.accepted, date=capture_status_line.next or t("capture.at_next_start")) }}</p>
+      {% else %}
+        <span class="status neutral">{{ t("capture.feature_off") }}</span>
+      {% endif %}
+
+      {% if capture_on_now %}
+      {% if is_admin %}
+      <fieldset class="read-only" id="capture-fields">
+        {# a. Which emotions (table emotion_priority): ticked = critical; happy / surprise / neutral are locked #}
+        <details class="capture-section">
+          <summary>{{ t("capture.section_emotions") }}</summary>
+          <div class="capture-chip-row"><b>{{ t("capture.critical") }}:</b>
+            {% for emotion, level in capture_priority.items() if emotion not in never_capture %}
+              <label class="pill {{ 'low' if level == 'critical' }} capture-chip-check"><input type="checkbox" data-priority="{{ emotion }}"
+                {% if level == 'critical' %}checked{% endif %}> {{ tr(emotion | capitalize) }}</label>
+            {% endfor %}</div>
+          <div class="capture-chip-row"><b>{{ t("capture.normal") }}:</b>
+            {% for emotion in never_capture %}
+              <label class="pill capture-chip-check"><input type="checkbox" data-priority="{{ emotion }}" disabled> {{ tr(emotion | capitalize) }}</label>
+            {% endfor %}</div>
+          <p class="hint">{{ t("capture.ticked_critical") }}</p>
+        </details>
+
+        {# b. Capture rules: setting | value (hover = what it means). Advanced values under "More". #}
+        <details class="capture-section">
+          <summary>{{ t("capture.section_rules") }}</summary>
+          {% macro rule_row(name, label, meaning, scale=1, step="1") %}
+            {% set low, high = capture_limits[name] %}
+            <tr title="{{ t(meaning) }}"><th><label for="capture-{{ name }}">{{ t(label) }}</label></th>
+              <td><input class="input input-small" type="number" id="capture-{{ name }}" data-capture="{{ name }}" data-scale="{{ scale }}"
+                   value="{{ (capture[name] * scale) | round(2) if scale != 1 else capture[name] }}"
+                   min="{{ low * scale }}" max="{{ high * scale }}" step="{{ step }}" required></td></tr>
+          {% endmacro %}
+          <table class="capture-rules">
+            {{ rule_row("min_seconds", "capture.rule_min_seconds", "capture.rule_min_seconds_meaning") }}
+            {{ rule_row("min_confidence", "capture.rule_min_confidence", "capture.rule_min_confidence_meaning", 100, "5") }}
+            <tr title="{{ t('capture.rule_once_meaning') }}"><th><label for="capture-once_per_emotion">{{ t("capture.rule_once") }}</label></th>
+              <td><input type="checkbox" class="toggle" id="capture-once_per_emotion" {% if capture.once_per_emotion %}checked{% endif %}></td></tr>
+            {{ rule_row("max_per_lesson", "capture.rule_max_per_lesson", "capture.rule_max_per_lesson_meaning") }}
+            {{ rule_row("size_px", "capture.rule_photo_size", "capture.rule_photo_size_meaning") }}
+            {{ rule_row("retention_days", "capture.rule_keep_days", "capture.rule_keep_days_meaning") }}
+          </table>
+          <details class="capture-more">
+            <summary>{{ t("common.more") }}</summary>
+            <table class="capture-rules">
+              {{ rule_row("jpeg_quality", "capture.jpeg_quality", "capture.rule_jpeg_meaning") }}
+              {{ rule_row("min_face_px", "capture.rule_min_face", "capture.rule_min_face_meaning") }}
+            </table>
+          </details>
+          <div class="message" id="capture-message" role="status" hidden></div>
+          <div class="button-row">
+            <button class="btn btn-small btn-light" id="capture-reset" type="button">{{ t("settings.reset_to_default") }}</button>
+            <button class="btn btn-small" id="capture-save" type="button">{{ t("capture.save_capture_settings") }}</button>
+          </div>
+        </details>
+      </fieldset>
+      {# Learns from the lecturer (upgrade Step C, only when config.FEEDBACK_CALIBRATION is on): each critical
+         emotion's confidence limit learned from the Yes / No answers. Numbers only; every change is logged. #}
+      {% if calibration %}
+      <details class="capture-section" id="capture-calibration">
+        <summary>{{ t("calibration.title") }}</summary>
+        <p class="hint">{{ t("calibration.hint") }}</p>
+        <table class="capture-rules">
+          <tr><th></th><td class="muted small">{{ t("calibration.limit_now") }}</td>
+              <td class="muted small">{{ t("calibration.answers") }}</td><td class="muted small">{{ t("calibration.yes_share") }}</td></tr>
+          {% for row in calibration %}
+            <tr><th>{{ tr(row.emotion | capitalize) }}</th>
+              <td>{{ (row.limit * 100) | round | int }}% <span class="muted small">{{ t("calibration.learned") if row.learned
+                  else t("calibration.normal_setting") }}</span></td>
+              <td>{{ row.answers }}{% if row.needed %} <span class="muted small">{{ t("calibration.n_more_needed", n=row.needed) }}</span>{% endif %}</td>
+              <td>{{ row.precision ~ "%" if row.precision is not none else "–" }}</td></tr>
+          {% endfor %}
+        </table>
+        <div class="message" id="calibration-message" role="status" hidden></div>
+        <div class="button-row">
+          <button class="btn btn-small btn-light" id="calibration-reset" data-edit type="button">{{ t("calibration.reset") }}</button>
+        </div>
+      </details>
+      {% endif %}
+      {% endif %}
+
+      {# c. Security: a short checklist (teachers see this too) #}
+      <details class="capture-section">
+        <summary>{{ t("capture.section_security") }}</summary>
+        <ul class="capture-checklist">
+          {% for key in ("check_encrypted", "check_only_lecturer_admin", "check_password_again", "check_views_logged",
+                         "check_rejected_deleted", "check_deleted_7_days", "check_never_exported", "check_no_face_recognition") %}
+            <li>{{ icons.check() }} {{ t("capture." ~ key) }}</li>
+          {% endfor %}
+        </ul>
+      </details>
+
+      {% if is_admin %}
+      {# d. Storage & deletion #}
+      <details class="capture-section">
+        <summary>{{ t("capture.section_storage") }}</summary>
+        <p class="hint">{{ t("capture.storage_estimate", kb=capture_kb, n=capture.retention_days) }}</p>
+        <p class="hint">{{ t("capture.last_cleanup", time=capture_status_line.last) if capture_status_line.last else t("capture.no_cleanup_yet") }}</p>
+        {# Append-only audit log with a hash chain (web/capture_store.verify_audit_log) #}
+        <button class="link-button" id="capture-audit-check" type="button">{{ t("capture.check_audit_log") }}</button>
+        <p class="hint" id="capture-audit-result" role="status"></p>
+      </details>
+      {% else %}
+        <p class="hint">{{ t("capture.only_head_can_change") }}</p>
+      {% endif %}
+      {% endif %}
+      <button class="link-button" type="button" data-privacy-details>{{ t("privacy.privacy_details") }}</button>
+    </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= Tab 5: Help = report a problem | my reports ================= #}
+<section class="tab-panel" id="panel-help" data-tab-panel="help" role="tabpanel" aria-labelledby="tab-help">
+  <div class="tab-grid">
+    <div class="settings-column">
+      <div class="card settings-card">
+        <h2 class="card-title">{{ icons.bulb() }} {{ t("settings.report_a_problem") }}</h2>
+        <form id="feedback-form">
+          <span class="field-label">{{ t("settings.what_is_not_working_tick_all") }}</span>
+          <div class="checks">
+            {% for code, text, tip in problems %}
+              <label class="check"><input type="checkbox" name="problem" value="{{ code }}"> {{ tr(text) }}</label>
+            {% endfor %}
+          </div>
+          <div id="other-box" hidden>
+            <label class="field-label" for="other-text">{{ t("settings.write_your_problem") }}</label>
+            <input class="input" id="other-text" maxlength="500">
+          </div>
+          <label class="field-label" for="details">{{ t("settings.more_details_optional") }}</label>
+          <textarea class="input" id="details" rows="2" maxlength="2000"></textarea>
+          <span class="field-label">{{ t("settings.how_serious") }}</span>
+          <div class="segmented">
+            {% for level in severities %}
+              <label><input type="radio" name="severity" value="{{ level }}" {% if level == "Medium" %}checked{% endif %}> {{ tr(level) }}</label>
+            {% endfor %}
+          </div>
+          <div class="message" id="feedback-message" hidden></div>
+          <ul class="fix-tips" id="fix-tips" hidden></ul>
+          <button class="btn btn-small" type="submit">{{ t("settings.send_feedback") }}</button>
+        </form>
+      </div>
+    </div>
+    <div class="settings-column">
+      <div class="card settings-card">
+        <h2 class="card-title">{{ icons.chart() }} {{ t("settings.my_reports") }}</h2>
+        <ul class="report-list" id="my-reports"><li class="hint">{{ t("settings.no_reports_yet") }}</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+</fieldset>
+
+{# Save changes: for the settings in General, Teaching mode, Camera and Privacy & data (hidden on Help) #}
+<div class="save-bar" id="save-bar" data-edit>
+  <span class="hint" id="unsaved-note" hidden>{{ t("settings.you_have_unsaved_changes") }}</span>
+  <button class="btn btn-light" id="reset-button" type="button">{{ t("settings.reset_to_default") }}</button>
+  <button class="btn" id="save-button" type="button">{{ t("settings.save_changes") }}</button>
+</div>
+
+{# The weekly report moved to Records (2026-11-23): "My weekly summary" (teacher) and
+   "Department weekly report" (head of department). Settings keeps only settings and the feedback form. #}
+
+{% if is_admin %}
+{# ---------- Head of department: all feedback - shown with the Help tab ---------- #}
+<section class="card weekly-card" data-tab-extra="help">
+  <div class="card-head"><h2 class="card-title">{{ icons.bell() }} {{ t("settings.all_feedback_from_teachers") }}</h2></div>
+  {# How many reports are New / Seen / Fixed - click one to show only those (filled by reports.js) #}
+  <div class="feedback-counts" role="group" aria-label="{{ t('common.status') }}">
+    {% for status, label, kind in [("all", "settings.all_reports", "all"), ("New", "settings.new", "low"),
+                                   ("Seen", "settings.seen", "medium"), ("Fixed", "settings.fixed", "high")] %}
+      <button class="feedback-count {{ kind }} {{ 'active' if status == 'all' }}" type="button" data-status="{{ status }}">
+        <b id="count-{{ status }}">0</b><span>{{ t(label) }}</span></button>
+    {% endfor %}
+  </div>
+  <div class="table-wrap">
+    <table class="alerts-table">
+      <thead><tr><th>{{ t("common.date") }}</th><th>{{ t("common.teacher") }}</th><th>{{ t("common.class") }}</th>
+        <th>{{ t("settings.problems") }}</th><th>{{ t("settings.serious") }}</th><th>{{ t("common.status") }}</th>
+        <th>{{ t("settings.reply_to_the_teacher") }}</th></tr></thead>
+      <tbody id="all-feedback"></tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{# "Privacy details": the FULL privacy text (both modes + the current mode) in a pop-up, same style as the
+   Start lesson window. Outside the viewer fieldset so "Close" always works. #}
+<dialog class="class-dialog privacy-dialog" id="privacy-dialog" aria-labelledby="privacy-dialog-title">
+  <form method="dialog">
+    <h2 id="privacy-dialog-title">{{ icons.lock() }} {{ t("privacy.privacy_details") }}</h2>
+    {{ privacy_texts.privacy_modes(privacy_mode) }}
+    <div class="button-row">
+      <button class="btn" type="submit">{{ t("common.close") }}</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  // Default values for "Reset to default" (from config.py)
+  const DEFAULT_SETTINGS = {{ defaults | tojson }};
+  {% if capture_shown %}const DEFAULT_CAPTURE = {{ capture_defaults | tojson }};
+  const DEFAULT_PRIORITY = {{ capture_default_priority | tojson }};{% endif %}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

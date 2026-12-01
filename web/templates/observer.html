@@ -1,0 +1,54 @@
+{# Observer study (upgrade Step D): an observer rates every visible student (anonymous ID) High / Medium / Low
+   once per round. The system's answers are saved with each rating but never shown here.
+   Filled by web/static/js/observer.js. #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("obs.observer_study") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("obs.observer_study")) }}</h1>
+    <span class="pill high">{{ icons.lock() }} {{ t("eval.only_numbers_are_saved_no_names") }}</span>
+  </div>
+  <div class="header-actions">
+    <label class="field-label" for="observer-code">{{ t("obs.observer") }}</label>
+    <select class="input input-small" id="observer-code">
+      <option value="O1">O1</option><option value="O2">O2</option><option value="O3">O3</option>
+    </select>
+  </div>
+</header>
+
+<p class="hint">{{ t("obs.hint") }}</p>
+<div class="message" id="observer-message" role="status" hidden></div>
+<p class="hint" id="observer-no-lesson" hidden>{{ t("obs.no_lesson") }}</p>
+
+<fieldset class="read-only" {% if is_viewer %}disabled{% endif %}>
+<section class="main-row" id="observer-main" hidden>
+  <div class="card camera-card">
+    <div class="card-head">
+      <div><b>{{ t("live.live_camera_view") }}</b> <span class="muted" id="observer-round"></span></div>
+      <label class="toggle-row observer-neutral">
+        <span>{{ t("obs.neutral_view") }}</span>
+        <input type="checkbox" class="toggle" id="observer-neutral">
+      </label>
+    </div>
+    <div class="camera-box">
+      {# Online visitors never get the camera picture (same rule as the Live Monitor) #}
+      {% if not remote_viewer %}<img id="observer-camera" alt="{{ t('live.camera_alt') }}">{% endif %}
+    </div>
+  </div>
+  <div class="card students-card">
+    <div class="card-head">
+      <b>{{ t("obs.students_in_view") }}</b>
+      <span class="muted" id="observer-count"></span>
+    </div>
+    <ul class="students-list observer-list" id="observer-list"></ul>
+  </div>
+</section>
+</fieldset>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/observer.js') }}"></script>
+{% endblock %}

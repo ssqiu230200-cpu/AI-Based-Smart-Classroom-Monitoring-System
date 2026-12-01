@@ -1,0 +1,1761 @@
+# ============================================================
+# SMART CLASSROOM - Teacher dashboard (Flask web app)
+#
+#   python app.py           camera / video / demo as chosen in Settings (default: camera 0)
+#   python app.py --demo    simulated classroom (no camera, no model)
+#
+# Then open http://127.0.0.1:5000 in the browser.
+# ============================================================
+
+import argparse
+import json
+import os
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+from functools import wraps
+
+from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, session,
+                   url_for)
+from flask.sessions import SecureCookieSessionInterface
+
+import config
+from core import capture_rules
+from core.engagement import EMOTIONS, ENGAGEMENT_MAP
+from web import capture_pages, capture_service, capture_store, db, i18n, lesson_report, online, phone
+from web.feedback import PROBLEM_TEXT, PROBLEMS, SEVERITIES, check_feedback, tips_for
+from web.evaluation import (SUS_QUESTIONS, alert_periods_in_minutes, compare, parse_minutes, real_checks_csv,
+                            sus_csv, sus_grade, sus_score, to_csv)
+from web.history import SessionSaver, alerts_report, lesson_summary_for, session_label
+from web.observer_eval import evaluate as evaluate_observers
+from web.model_page import login_facts
+from web.model_page import (classifier_name, get_classifier as get_model_classifier, page_data as model_page_data,
+                            try_model)
+from web.reports import weekly_csv, weekly_report
+from web.security import (FORM_EXPIRED, SECURITY_HEADERS, check_csrf, csrf_token, login_limiter,
+                          password_problem, secret_key)
+
+class TunnelAwareSessions(SecureCookieSessionInterface):
+    """The login cookie gets the Secure flag (https only) for visitors through the tunnel. Flask writes the
+    login cookie after the after_request functions, so the rule must be here. The laptop keeps plain http."""
+
+    def get_cookie_secure(self, app):
+        return super().get_cookie_secure(app) or bool(g.get("remote"))
+
+
+app = Flask(__name__, template_folder="web/templates", static_folder="web/static")
+app.session_interface = TunnelAwareSessions()
+app.secret_key = secret_key()                             # random, kept in instance/ (not in the code)
+app.permanent_session_lifetime = timedelta(days=config.REMEMBER_ME_DAYS)    # how long "Remember me" lasts
+# The login cookie: not readable by JavaScript, not sent from other websites, HTTPS-only when turned on
+app.config.update(
+    SESSION_COOKIE_NAME=config.SESSION_COOKIE_NAME,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=config.SESSION_COOKIE_SECURE,
+    MAX_CONTENT_LENGTH=1024 * 1024,                       # no request may be bigger than 1 MB
+)
+# Always use the newest page templates
+app.config["TEMPLATES_AUTO_RELOAD"] = True
+# Speed (Part 3): the browser keeps CSS / JS / icons for a week instead of asking again on every page.
+# Still always the newest file: every address gets the file's date (?v=...), so a changed file = a new address.
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = config.STATIC_CACHE_SECONDS
+
+
+@app.url_defaults
+def static_file_version(endpoint, values):
+    """url_for('static', filename='css/style.css') -> /static/css/style.css?v=<file date>."""
+    if endpoint == "static" and "filename" in values and "v" not in values and config.STATIC_CACHE_SECONDS:
+        try:
+            values["v"] = int(os.stat(os.path.join(app.static_folder, values["filename"])).st_mtime)
+        except OSError:
+            pass
+
+
+def get_engine():
+    """The running engine: CameraEngine (camera / video file) or DemoEngine. Set in main()."""
+    return app.config["ENGINE"]
+
+
+# ---------------- login helpers ----------------
+
+def login_required(view):
+    """Put @login_required above a page: visitors who are not logged in go to the login page.
+    For data addresses (/api/..., /video_feed, /reports/...) they get error 401 instead."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if g.user is None:
+            if request.path.startswith(("/api/", "/video_feed", "/reports/")):
+                return jsonify({"error": "not logged in"}), 401
+            return redirect(url_for("login", next=request.path))
+        return view(*args, **kwargs)
+    return wrapper
+
+
+def admin_required(view):
+    """Only the administrator (head of department) may use this page or address."""
+    @wraps(view)
+    @login_required
+    def wrapper(*args, **kwargs):
+        if not db.is_admin(g.user):
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapper
+
+
+def own_teacher_id():
+    """A teacher sees only their own data (their id); the administrator and a viewer see everything (None)."""
+    return None if db.is_admin(g.user) or db.is_viewer(g.user) else g.user["id"]
+
+
+VIEWER_ALLOWED_POSTS = ("/logout", "/language", "/api/model/try")    # nothing is changed by these
+VIEWER_TEXT = "View only: this account can look at the dashboard but cannot change anything."
+
+
+@app.before_request
+def local_network_only():
+    """The dashboard is for this laptop and (with ALLOW_PHONE_ACCESS) phones on the same local network.
+    A request from an internet address is refused, even if the laptop were reachable from outside."""
+    # Through the tunnel (from the internet): only when ONLINE_MODE is on (web/online.py)
+    g.remote = online.is_remote(request)
+    if g.remote and not config.ONLINE_MODE:
+        abort(403)
+    # (no address at all = a request made inside Python, e.g. in a test - not from any network)
+    if request.remote_addr is not None and not phone.is_local(request.remote_addr):
+        abort(403)
+
+
+@app.before_request
+def read_capture_switch():
+    """Every request reads the head of department's capture switch from the database, so every user
+    (also a teacher who is already signed in) sees a change at the next page refresh."""
+    apply_capture_switch()
+
+
+@app.before_request
+def load_logged_in_user():
+    """Runs before every request: finds out who is logged in (or None).
+    Without "Remember me", a teacher is signed out after IDLE_TIMEOUT_MINUTES without activity."""
+    user_id = session.get("user_id")
+    g.user = db.get_user(user_id) if user_id else None
+    if g.user is None:
+        return
+    now = time.time()
+    if not session.permanent and now - session.get("last_seen", now) > config.IDLE_TIMEOUT_MINUTES * 60:
+        session.clear()
+        g.user = None
+        flash(f"You were signed out after {config.IDLE_TIMEOUT_MINUTES} minutes without activity.")
+        return
+    session["last_seen"] = now
+
+
+@app.before_request
+def viewers_only_look():
+    """A Viewer account (e.g. the supervisor online) can open the pages but every change is refused here,
+    on the server: no start/stop, no settings, no Coach buttons, no saving (not only hidden on the page)."""
+    if db.is_viewer(g.get("user")) and request.method == "POST" and request.path not in VIEWER_ALLOWED_POSTS:
+        text = i18n.translate(VIEWER_TEXT, g.get("lang") or i18n.normal_lang(request.cookies.get("lang")))
+        if request.path.startswith("/api/"):
+            return jsonify({"ok": False, "message": VIEWER_TEXT}), 403      # translated by translate_api_answers
+        return render_template("error.html", text=text, code=403), 403
+
+
+@app.after_request
+def secure_cookies_online(response):
+    """Internet visitors come over https (the tunnel): their other cookies ("lang") get the Secure flag too
+    (never sent over plain http), and the browser is told to use https only (HSTS). The laptop keeps http.
+    (The login cookie itself: TunnelAwareSessions above.)"""
+    if g.get("remote"):
+        cookies = response.headers.getlist("Set-Cookie")
+        if cookies:
+            response.headers.remove("Set-Cookie")
+            for cookie in cookies:
+                response.headers.add("Set-Cookie", cookie if "; Secure" in cookie else cookie + "; Secure")
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    return response
+
+
+LANG_COOKIE_DAYS = 365          # the "lang" cookie (essential: it only remembers the language) lasts one year
+
+
+@app.before_request
+def choose_language():
+    """English, Kurdish Sorani (ckb) or Bahasa Melayu (ms) for this request (web/i18n.py).
+    Signed in: the language saved in the account. Before login: the "lang" cookie. Else English."""
+    saved = g.user["language"] if g.user is not None and "language" in g.user.keys() else None
+    g.lang = i18n.normal_lang(saved if saved in i18n.LANGUAGES else request.cookies.get("lang"))
+
+
+def set_lang_cookie(response, lang):
+    response.set_cookie("lang", lang, max_age=LANG_COOKIE_DAYS * 24 * 3600, samesite="Lax", httponly=True,
+                        secure=config.SESSION_COOKIE_SECURE)
+    return response
+
+
+@app.after_request
+def keep_lang_cookie(response):
+    """After login the account decides; the cookie follows it, so the Login page keeps the language too."""
+    lang = g.get("lang")
+    if g.get("user") is not None and lang and request.cookies.get("lang") != lang:
+        set_lang_cookie(response, lang)
+    return response
+
+
+@app.route("/language", methods=["POST"])
+def choose_language_form():
+    """The English · کوردی · Bahasa Melayu buttons (Login page). Saves the cookie, and the account if signed in."""
+    lang = request.form.get("lang")
+    if lang not in i18n.LANGUAGES:
+        lang = i18n.DEFAULT
+    if g.user is not None:
+        db.set_language(g.user["id"], lang)
+    g.lang = lang                       # so keep_lang_cookie() does not put back the old language
+    next_page = request.form.get("next", "")
+    target = next_page if next_page.startswith("/") and not next_page.startswith("//") else url_for("login")
+    return set_lang_cookie(redirect(target), lang)
+
+
+def page_t(key, **values):
+    """t() for the templates: the text in the language of this request."""
+    return i18n.t(key, g.get("lang", i18n.DEFAULT), **values)
+
+
+def page_tr(english):
+    """tr() for the templates: an English text from the code (a camera name, a tip, a date ...)
+    in the language of this request."""
+    return i18n.translate(english, g.get("lang", i18n.DEFAULT))
+
+
+@app.after_request
+def translate_api_answers(response):
+    """Every /api/ answer in the teacher's language: messages, advice, Coach tips, summaries,
+    error texts (web/i18n.py localize). The numbers and the data names stay as they are."""
+    lang = g.get("lang", i18n.DEFAULT)
+    if lang != i18n.DEFAULT and response.is_json and request.path.startswith("/api/"):
+        fields = i18n.TEXT_FIELDS | g.get("extra_text_fields", set())
+        response.set_data(app.json.dumps(i18n.localize(response.get_json(), lang, fields)))
+    return response
+
+
+@app.errorhandler(400)
+@app.errorhandler(403)
+@app.errorhandler(404)
+@app.errorhandler(500)
+def error_page(error):
+    """Errors in the teacher's language (a small page, or JSON for /api/ addresses)."""
+    code = getattr(error, "code", 500)
+    keys = {403: "common.you_do_not_have_permission_to", 404: "common.page_not_found"}
+    if code == 400 and getattr(error, "description", "") == FORM_EXPIRED:
+        text = page_tr(FORM_EXPIRED)
+    else:
+        text = page_t(keys.get(code, "common.something_went_wrong_please_try_again"))
+    if request.path.startswith(("/api/", "/video_feed", "/reports/")):
+        return jsonify({"ok": False, "message": str(text)}), code
+    return render_template("error.html", text=text, code=code), code
+
+
+@app.before_request
+def protect_posts():
+    """Every POST must prove it comes from our own pages:
+    - API buttons send a special header (other websites cannot add it)
+    - normal forms (login, logout) carry a hidden CSRF token"""
+    if request.method != "POST":
+        return
+    if request.path.startswith("/api/"):
+        if request.headers.get("X-Requested-With") != "fetch":
+            abort(403)
+    elif not (app.config.get("TESTING") and not app.config.get("CHECK_CSRF_IN_TESTS")):
+        check_csrf()
+
+
+@app.after_request
+def security_headers(response):
+    """Browser security rules on every page; logged-in pages are never kept in the browser cache."""
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if g.get("user") is not None and response.mimetype == "text/html":
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.context_processor
+def sidebar_values():
+    """Values every page template can use (sidebar badge, demo flag, admin menu, model labels,
+    form token, cookie notice, default password warning)."""
+    engine = app.config.get("ENGINE")
+    user = g.get("user")
+    return {"active_alerts": engine.active_alert_count() if engine else 0,
+            "demo_mode": bool(engine and engine.is_demo),
+            "is_admin": db.is_admin(user),
+            # head of department: feedback reports still marked "New" (orange badge on Settings & Help)
+            "new_feedback": db.count_feedback()["New"] if db.is_admin(user) else 0,
+            "is_viewer": db.is_viewer(user),         # read-only account: buttons that change things are hidden
+            "remote_viewer": bool(g.get("remote")),  # opened through the tunnel (internet)
+            "model_labels": {"labels": EMOTIONS, "levels": ENGAGEMENT_MAP},
+            "csrf_token": csrf_token,
+            "show_cookie_notice": request.cookies.get("cookie_notice") != "ok",
+            "coach_enabled": config.COACH and config.AI_ASSISTANT,   # Coach tips, pop-ups and F9 on the screen
+            "ai_assistant": config.AI_ASSISTANT,                     # the AI teaching assistant panel and advice
+            "ai_coach_panel": config.AI_COACH_PANEL,                 # Job 3: the always-on AI Coach panel
+            "model_page": config.MODEL_PAGE,
+            "demo_enabled": config.DEMO_MODE,
+            "config_evaluation_page": config.EVALUATION_PAGE,
+            # Languages: {{ t("live.start_session") }} in templates, window.I18N in JavaScript,
+            # {{ tr(text) }} for English texts from the code, page titles and the login headline
+            "t": page_t,
+            "tr": page_tr,
+            "title_html": i18n.title_html,
+            "glow_html": i18n.glow_html,
+            "bdi_ltr": i18n.bdi_ltr,
+            "lang": g.get("lang", i18n.DEFAULT),
+            "text_dir": i18n.text_dir(g.get("lang", i18n.DEFAULT)),
+            "languages": i18n.LANGUAGES,
+            "i18n_js": {"lang": g.get("lang", i18n.DEFAULT), "dir": i18n.text_dir(g.get("lang", i18n.DEFAULT)),
+                        "texts": i18n.js_texts(g.get("lang", i18n.DEFAULT))},
+            "default_password": bool(user and db.uses_default_password(user)),
+            # Critical emotion capture: "Review captures" link + badge (not for Viewer accounts)
+            **capture_sidebar(user),
+            # ... and the privacy texts: True = the pages say that critical face photos are kept (max 7 days)
+            "capture_privacy": capture_rules.is_enabled(),
+            # {mode} in the privacy texts (both modes are always explained): the key of the current mode text
+            "privacy_mode": privacy_mode(engine),
+            "badge_text": BADGE_TEXT[privacy_mode(engine)]}
+
+
+def privacy_mode(engine):
+    """Which mode the privacy texts name as "Current mode" (4 states):
+      admin switch off                                   -> Standard — no images
+      on, no lesson running                              -> Lecturer review: available
+      on, a lesson running that does not use it / paused -> Standard — no images (this lesson)
+      on, a lesson running that uses it                  -> Lecturer review: on"""
+    if not capture_rules.is_enabled():
+        return "privacy.mode_standard"
+    if engine is None or not engine.running or engine.is_demo:
+        return "privacy.mode_available"
+    if not db.class_capture_allowed(engine.session_meta.get("class_id")):
+        return "privacy.mode_standard_class"            # the head of department did not allow this class
+    if engine.capture_watcher.active and not engine.capture_watcher.paused:
+        return "privacy.mode_critical_on"
+    return "privacy.mode_standard_lesson"
+
+
+# The short one-line text of the sidebar badge for each mode
+BADGE_TEXT = {"privacy.mode_standard": "privacy.badge_no_images", "privacy.mode_standard_lesson": "privacy.badge_no_images",
+              "privacy.mode_standard_class": "privacy.badge_no_images",
+              "privacy.mode_available": "privacy.badge_available", "privacy.mode_critical_on": "privacy.badge_on"}
+
+
+def apply_capture_switch():
+    """Critical emotion capture on/off: the switch saved on Settings & Help (head of department) is used;
+    if it was never used, config.CAPTURE_CRITICAL (False) stays."""
+    saved = db.get_capture_switch()
+    if saved is not None:
+        config.CAPTURE_CRITICAL = saved
+
+
+def capture_sidebar(user):
+    """Sidebar values for the capture feature. Feature off: capture_nav False (the sidebar is as before)."""
+    show = bool(user) and capture_rules.is_enabled() and not db.is_viewer(user)
+    pending = 0
+    if show:
+        pending = capture_store.count_by_status(teacher_id=None if db.is_admin(user) else user["id"])["pending"]
+    return {"capture_nav": show, "capture_pending": pending}
+
+
+# ---------------- pages ----------------
+
+@app.route("/")
+def index():
+    return redirect(home_for(g.user) if g.user else url_for("login"))
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if g.user:
+        return redirect(home_for(g.user))
+
+    error = None
+    if request.method == "POST":
+        email = request.form.get("email", "")[:120]
+        password = request.form.get("password", "")
+        # 2026-11-24: no role choice any more - the role is the one stored in the account (users table,
+        # the same table the "Manage teachers" page creates and edits)
+        # Through the tunnel everyone arrives from 127.0.0.1: use their real address (marked "(online)")
+        # for the wrong-password limit and the sign-in log, so they never lock out the laptop
+        address = online.visitor_address(request)
+        locked = login_limiter.seconds_locked(email, address)
+        user = None if locked else db.check_login(email, password)
+
+        if locked:
+            error = (f"Too many wrong passwords. For your security, sign-in is paused for "
+                     f"{max(1, round(locked / 60))} minute(s).")
+        elif user is None:
+            login_limiter.failed(email, address)
+            db.add_login_event(email, False, address)
+            error = "Wrong email or password. Please try again."      # same message: does not reveal which was wrong
+        else:
+            login_limiter.succeeded(email)
+            db.add_login_event(email, True, address)
+            session.clear()                                  # new session after login (no session fixation)
+            session["user_id"] = user["id"]
+            session["last_seen"] = time.time()
+            session.permanent = bool(request.form.get("remember"))
+            # The language chosen on the Login page is saved in the account
+            chosen = request.cookies.get("lang")
+            if chosen in i18n.LANGUAGES and chosen != user["language"]:
+                db.set_language(user["id"], chosen)
+            next_page = request.args.get("next", "")
+            # Only follow links inside this website; otherwise the dashboard of the account's stored role
+            return redirect(next_page if next_page.startswith("/") and not next_page.startswith("//")
+                            else home_for(user))
+
+    return render_template("login.html", error=error, email=request.form.get("email", ""),
+                           forgot=request.args.get("forgot"), facts=login_facts())
+
+
+def home_for(user):
+    """The first page after login, from the role stored in the account:
+    Teacher -> Live Monitor (start a class); Administrator (head of department) -> Department weekly report;
+    Viewer (read-only) -> Records."""
+    if db.is_admin(user):
+        return url_for("department_weekly_page")
+    if db.is_viewer(user):
+        return url_for("records")
+    return url_for("live")
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    flash("You have been logged out.")
+    return redirect(url_for("login"))
+
+
+@app.route("/live")
+@login_required
+def live():
+    engine = get_engine()
+    return render_template("live.html", page="live", class_name=engine.class_name,
+                           activities=config.ACTIVITIES, activity=engine.activity,
+                           presenting_switch=config.PRESENTING_SWITCH,
+                           capture_on=capture_rules.is_enabled() and not engine.is_demo,
+                           # the lesson checkbox can be ticked only if "Students were informed" is ticked
+                           # (the Start dialog asks /api/students-informed again every time it opens)
+                           students_informed=db.students_informed_for(g.user))
+
+
+@app.route("/api/students-informed", methods=["GET", "POST"])
+@login_required
+def api_students_informed():
+    """The user's own "Students were informed" switch - the same one as on Settings & Help, also shown in
+    the Start lesson dialog. GET = the current value (read every time the dialog opens), POST = change it."""
+    if request.method == "POST":
+        db.set_students_informed(g.user["id"], bool((request.get_json(silent=True) or {}).get("on")))
+    return jsonify({"ok": True, "informed": db.students_informed_for(g.user),
+                    "capture_available": capture_rules.is_enabled() and not get_engine().is_demo})
+
+
+@app.route("/alerts")
+@login_required
+def alerts():
+    return render_template("alerts.html", page="alerts", capture_on=capture_rules.is_enabled())
+
+
+# ---------------- Records + AI Teaching Assistant report (Part 1 D/E/F) ----------------
+
+def records_filters():
+    """Date range, class and emotion from the address (?from=2026-11-01&to=...&class=2&emotion=sad)."""
+    def day(name):
+        try:
+            return datetime.strptime(request.args.get(name, ""), "%Y-%m-%d").date()
+        except ValueError:
+            return None
+    emotion = request.args.get("emotion")
+    return {"start": day("from"), "end": day("to"), "class_id": request.args.get("class", type=int),
+            "emotion": emotion if emotion in EMOTIONS else None}
+
+
+@app.route("/records")
+@login_required
+def records():
+    """All lessons (a teacher: only their own). The head of department also sees the weekly overview."""
+    filters = records_filters()
+    rows = lesson_report.lesson_rows(own_teacher_id(), **filters)
+    return render_template("records.html", page="records", rows=rows, filters=filters,
+                           classes=db.list_classes(own_teacher_id()), emotions=EMOTIONS,
+                           query=request.query_string.decode())
+
+
+@app.route("/records/my-week")
+@login_required
+def my_weekly_page():
+    """Teacher: "My weekly summary" (own classes only). Export as PDF = the browser's print window."""
+    if db.is_viewer(g.user):
+        abort(403)
+    from web import weekly
+    return render_template("my_weekly.html", page="records", report=weekly.my_weekly(g.user["id"], request.args.get("week")))
+
+
+@app.route("/records/department-week")
+@admin_required
+def department_weekly_page():
+    """Head of department: "Department weekly report" - all classes, made automatically (no ranking)."""
+    from web import weekly
+    return render_template("department_weekly.html", page="records",
+                           report=weekly.department_weekly(request.args.get("week")))
+
+
+@app.route("/health")
+@admin_required
+def health_page():
+    """Health page (head of department only): laptop, camera, speed, model, database, backup, LAN mode
+    and the AI Model Supervisor. The numbers come from /api/health every 5 s.
+    (2026-11-25: restored exactly as before Fix 7; also linked from the Setup tab.)"""
+    from web import health
+    return render_template("health.html", page="health", lan=health.lan_info(),
+                           refresh_seconds=config.HEALTH_REFRESH_SECONDS)
+
+
+@app.route("/api/health")
+@admin_required
+def api_health():
+    from web import health
+    return jsonify(health.health_numbers(get_engine()))
+
+
+@app.route("/api/lan", methods=["POST"])
+@admin_required
+def api_lan():
+    """LAN mode switch (head of department). Saved now, used at the NEXT start of the dashboard."""
+    on = bool((request.get_json(silent=True) or {}).get("on"))
+    db.save_lan_mode(on)
+    return jsonify({"ok": True, "on": on, "restart_needed": on != bool(app.config.get("LAN_LISTENING"))})
+
+
+@app.route("/records.csv")
+@login_required
+def records_csv():
+    """The Records table as CSV: numbers only (no photo, no student)."""
+    rows = lesson_report.records_csv(lesson_report.lesson_rows(own_teacher_id(), **records_filters()), page_tr)
+    text = ("﻿" if g.lang != i18n.DEFAULT else "") + rows
+    return Response(text, mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=records.csv"})
+
+
+@app.route("/report/<int:session_id>")
+@login_required
+def lesson_report_page(session_id):
+    """The AI Teaching Assistant report of one finished lesson (opened after Stop and from Records)."""
+    report = lesson_report.build_report(session_id, own_teacher_id())
+    if report is None:
+        abort(404)
+    return render_template("lesson_report.html", page="records", report=report,
+                           config_negative_pct=config.NEGATIVE_MOMENT_PCT, pattern_lessons=config.REPORT_PATTERN_LESSONS)
+
+
+@app.route("/api/instant/mute", methods=["POST"])
+@login_required
+def api_instant_mute():
+    """'Mute for this lesson' / 'Unmute' on the instant banner (Live Monitor)."""
+    muted = bool((request.get_json(silent=True) or {}).get("muted", True))
+    get_engine().instant_mute(muted)
+    return jsonify({"ok": True, "muted": muted})
+
+
+# Choices shown on the Settings page
+CAMERAS = [(0, "Camera 0 · built-in webcam"), (1, "Camera 1 · USB camera"), (2, "Camera 2"), (3, "Camera 3")]
+TRIGGER_TIMES = [(30, "30 seconds"), (60, "60 seconds (recommended)"), (90, "90 seconds"), (120, "2 minutes")]
+
+
+def camera_choices():
+    """Cameras + video files in test_videos/ + demo mode (for the Settings dropdown)."""
+    from core.engine import list_video_files
+    choices = [(str(index), label) for index, label in CAMERAS]
+    choices += [(path, f"Video file · {os.path.basename(path)}") for path in list_video_files()]
+    if config.DEMO_MODE:                     # demo is offered only when switched on in config.py
+        choices.append(("demo", "Demo mode · simulated classroom"))
+    return choices
+
+
+@app.route("/settings")
+@login_required
+def settings():
+    # "Open on your phone": the laptop address + a QR code (only when ALLOW_PHONE_ACCESS is on)
+    phone_url = phone.dashboard_url() if config.ALLOW_PHONE_ACCESS else None
+    # "Online link": only while start_online.bat runs (link + Copy button + QR code)
+    online_link = online.current_link()
+    return render_template("settings.html", page="settings", settings=db.get_settings(),
+                           defaults=db.DEFAULT_SETTINGS, cameras=camera_choices(), trigger_times=TRIGGER_TIMES,
+                           problems=PROBLEMS, severities=SEVERITIES, phone_access=config.ALLOW_PHONE_ACCESS,
+                           phone_url=phone_url, phone_qr=phone.qr_svg(phone_url) if phone_url else None,
+                           started_online=online.started_online(), online_link=online_link,
+                           online_qr=phone.qr_svg(online_link) if online_link else None,
+                           # "Critical emotion capture" card: the head of department always sees it (with the
+                           # on/off switch); teachers / viewer only while it is switched on
+                           capture_shown=config.CAPTURE_CRITICAL or db.is_admin(g.user),
+                           capture_on_now=config.CAPTURE_CRITICAL, capture_off_reason=capture_rules.off_reason(),
+                           capture=db.get_capture_settings(), capture_limits=capture_rules.LIMITS,
+                           capture_defaults=capture_rules.DEFAULT_CAPTURE_SETTINGS,
+                           capture_priority=capture_store.get_priority(), capture_kb=capture_rules.KB_PER_PHOTO,
+                           never_capture=capture_rules.NEVER_CAPTURE, capture_default_priority=capture_rules.priority(),
+                           capture_status_line=capture_status_line(),
+                           my_students_informed=db.students_informed_for(g.user),
+                           # "Classes" section (head of department only): per-class "Capture allowed"
+                           capture_classes=db.list_classes() if db.is_admin(g.user) else [],
+                           # "Learns from the lecturer" (upgrade Step C, head of department, only when switched on)
+                           calibration=capture_store.calibration_overview()
+                           if config.FEEDBACK_CALIBRATION and db.is_admin(g.user) else None)
+
+
+def capture_status_line():
+    """The card's one status line: pending review, accepted (own lessons; head of department: all),
+    and the times of the last / next automatic clean-up (local time)."""
+    counts = capture_store.count_by_status(teacher_id=own_teacher_id())
+    last = capture_store.last_cleanup()
+    last_time = next_time = None
+    if last:
+        ran = datetime.strptime(last["ran_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone()
+        # numbers only (2026-11-07 17:40): the same in every language, no English month names
+        last_time = ran.strftime("%Y-%m-%d %H:%M")
+        next_time = (ran + timedelta(hours=capture_service.CLEANUP_EVERY_HOURS)).strftime("%Y-%m-%d %H:%M")
+    return {"pending": counts["pending"], "accepted": counts["accepted"], "last": last_time, "next": next_time}
+
+
+@app.route("/api/capture/settings", methods=["POST"])
+@admin_required
+def api_capture_settings():
+    """Head of department: save the critical emotion capture settings (teachers can only look)."""
+    if not config.CAPTURE_CRITICAL:
+        abort(404)
+    data = request.get_json(silent=True) or {}
+    settings, error = capture_rules.check_capture_settings(data)
+    levels = None
+    if error is None and "priority" in data:          # which emotions are critical (saved in emotion_priority)
+        levels, error = capture_rules.check_priority(data["priority"])
+    if error:
+        return jsonify({"ok": False, "message": error}), 400
+    db.save_capture_settings(settings)
+    if levels:
+        capture_store.set_priority(levels, g.user["id"])
+    return jsonify({"ok": True, "message": "Capture settings saved.", "settings": settings})
+
+
+@app.route("/api/capture/calibration/reset", methods=["POST"])
+@admin_required
+def api_capture_calibration_reset():
+    """Head of department: every learned confidence limit goes back to the normal setting (logged)."""
+    if not config.CAPTURE_CRITICAL or not config.FEEDBACK_CALIBRATION:
+        abort(404)
+    capture_store.reset_calibration(g.user["id"], online.visitor_address(request))
+    return jsonify({"ok": True, "message": "Learned limits reset to the normal setting."})
+
+
+@app.route("/api/capture/switch", methods=["POST"])
+@admin_required
+def api_capture_switch():
+    """Head of department: switch the critical emotion capture on or off (saved, works at once;
+    a running lesson keeps its plan, but nothing more is saved while it is off)."""
+    on = bool((request.get_json(silent=True) or {}).get("on"))
+    db.save_capture_switch(on)
+    config.CAPTURE_CRITICAL = on
+    # Every change is logged (who, when, from where) in the append-only audit log
+    capture_store.add_audit(None, g.user["id"], "switch_on" if on else "switch_off", online.visitor_address(request))
+    return jsonify({"ok": True, "on": on, "message": "Critical emotion capture is on." if on
+                    else "Critical emotion capture is off."})
+
+
+@app.route("/api/capture/class/<int:class_id>", methods=["POST"])
+@admin_required
+def api_capture_class(class_id):
+    """Head of department: "Capture allowed" for one class (Settings & Help card + Manage, the same setting).
+    Switch off the classes whose students did not agree. Every change is logged (who, when, which class)."""
+    allowed = bool((request.get_json(silent=True) or {}).get("allowed"))
+    if not db.set_class_capture_allowed(class_id, allowed):
+        abort(404)
+    capture_store.add_audit(None, g.user["id"], "class_on" if allowed else "class_off",
+                            online.visitor_address(request), class_id=class_id)
+    engine = get_engine()
+    if not allowed and engine.running and engine.session_meta.get("class_id") == class_id:
+        engine.capture_watcher.reset(None)          # this class's running lesson stops capturing at once
+    return jsonify({"ok": True, "allowed": allowed, "message": "Saved."})
+
+
+@app.route("/api/capture/pause", methods=["POST"])
+@login_required
+def api_capture_pause():
+    """Live Monitor "Pause capture" / "Resume capture": the lecturer of the running lesson or the head of department."""
+    engine = get_engine()
+    if not capture_rules.is_enabled() or not engine.running or not engine.capture_watcher.active:
+        return jsonify({"ok": False, "message": "No lesson is capturing now."}), 400
+    if not db.is_admin(g.user) and engine.session_meta.get("teacher_id") != g.user["id"]:
+        abort(403)
+    engine.capture_watcher.set_paused((request.get_json(silent=True) or {}).get("paused"))
+    return jsonify({"ok": True, "paused": engine.capture_watcher.paused})
+
+
+@app.route("/api/capture/audit/check", methods=["POST"])
+@admin_required
+def api_capture_audit_check():
+    """Head of department: "Check audit log" - recalculates the hash chain of the capture audit log."""
+    if not config.CAPTURE_CRITICAL:
+        abort(404)
+    result = capture_store.verify_audit_log()
+    if result["ok"]:
+        message = f"Audit log OK: {result['checked']} entries checked, nothing was changed."
+    else:
+        message = f"Audit log CHANGED at entry {result['bad_id']}: someone edited the database outside the dashboard."
+    return jsonify({**result, "message": message})
+
+
+@app.route("/api/online/link")
+@login_required
+def api_online_link():
+    """The online link for the Settings card (it appears about 10 s after the dashboard has started)."""
+    link = online.current_link()
+    return jsonify({"link": link, "qr": phone.qr_svg(link) if link else None})
+
+
+@app.route("/manage")
+@admin_required
+def manage():
+    """Administrator: add teachers and classes."""
+    logins = [{"time": datetime.fromtimestamp(e["time"]).strftime("%d %b %H:%M"), "email": e["email"],
+               "success": bool(e["success"]), "address": e["address"]} for e in db.recent_login_events()]
+    return render_template("manage.html", page="manage", users=db.list_users(), classes=db.list_classes(),
+                           roles=db.ROLES, logins=logins,
+                           capture_on=capture_rules.is_enabled())   # per-class "Capture allowed" switches
+
+
+# ---------------- camera / video / demo source ----------------
+
+def parse_source(value):
+    """'0' -> 0 (camera), 'demo' -> 'demo', 'test_videos/x.mp4' -> that path (only files in test_videos/)."""
+    from core.engine import list_video_files
+    value = str(value).strip()
+    if value.isdigit() and int(value) in dict(CAMERAS):
+        return int(value)
+    if value == "demo" or value in list_video_files():
+        return value
+    return None
+
+
+def switch_source(source):
+    """Uses a camera, a video file or demo mode from now on. Swaps the engine when needed
+    (demo <-> camera); the AI model is loaded only once and then kept."""
+    engine = get_engine()
+    if source != "demo" and db.in_demo_database():
+        # Real lessons must never be saved in the demo database (and demo never in the real one)
+        raise ValueError("The dashboard is running in demo mode. Close the demo window and start "
+                         "start_camera.bat to use a camera or video.")
+    if source == "demo":
+        if engine.is_demo:
+            return engine
+        from core.demo import DemoEngine
+        new = DemoEngine()
+    elif not engine.is_demo:
+        engine.set_source(source)
+        return engine
+    else:
+        new = app.config.get("CAMERA_ENGINE")
+        if new is None:
+            from core.engine import CameraEngine
+            new = app.config["CAMERA_ENGINE"] = CameraEngine(source)
+        new.set_source(source)
+
+    was_running = engine.running
+    engine.stop_session()
+    # Real lessons are saved; demo switched on from the camera page is NOT saved (testing only)
+    new.listener = None if new.is_demo and not db.in_demo_database() else app.config.get("SAVER")
+    new.session_meta = dict(engine.session_meta)
+    new.class_name = engine.class_name
+    new.show_labels = engine.show_labels
+    new.apply_settings(threshold=engine.alert_monitor.threshold,
+                       trigger_seconds=engine.alert_monitor.trigger_seconds, sound=engine.alert_sound,
+                       discreet=engine.discreet)
+    new.set_activity(engine.activity)
+    new.suggestions.lang = engine.suggestions.lang
+    if not new.is_demo:
+        app.config["CAMERA_ENGINE"] = new
+    app.config["ENGINE"] = new
+    if was_running:
+        new.start_session()
+    return new
+
+
+def apply_settings_to_engine(engine, settings):
+    """Makes the running system use the settings at once (no restart needed)."""
+    engine.apply_settings(threshold=settings["threshold"], trigger_seconds=settings["trigger_seconds"],
+                          sound=settings["sound"], discreet=settings.get("discreet", config.DISCREET_MESSAGES))
+    current = "demo" if engine.is_demo else engine.source
+    if settings["camera_source"] != current:
+        switch_source(settings["camera_source"])
+
+
+def check_settings(data):
+    """Checks the values sent by the Settings page. Returns (settings, error message or None)."""
+    try:
+        settings = {
+            "threshold": int(data["threshold"]),
+            "trigger_seconds": int(data["trigger_seconds"]),
+            "sound": bool(data["sound"]),
+            "camera_source": parse_source(data["camera_source"]),
+            "discreet": bool(data.get("discreet", config.DISCREET_MESSAGES)),
+            # each user's own value (web/db.students_informed_for)
+            "students_informed": bool(data.get("students_informed", db.students_informed_for(g.get("user")))),
+        }
+    except (KeyError, TypeError, ValueError):
+        return None, "Some settings are missing or not numbers."
+    if not 5 <= settings["threshold"] <= 60:
+        return None, "The threshold must be between 5% and 60%."
+    if settings["trigger_seconds"] not in dict(TRIGGER_TIMES):
+        return None, "Choose 30 seconds, 1 minute or 2 minutes."
+    if settings["camera_source"] is None:
+        return None, "Unknown camera or video."
+    return settings, None
+
+
+@app.route("/api/settings", methods=["POST"])
+@login_required
+def api_settings():
+    """Save changes: alert + camera settings, and the teacher's name/email."""
+    data = request.get_json(silent=True) or {}
+    settings, error = check_settings(data)
+    name = str(data.get("name", "")).strip()
+    email = str(data.get("email", "")).strip()
+    if error is None and not (1 <= len(name) <= 60):
+        error = "Please enter your name (max 60 characters)."
+    if error is None and ("@" not in email or len(email) > 120):
+        error = "Please enter a valid email address."
+    if error is None and not db.update_account(g.user["id"], name, email):
+        error = "Another account already uses this email."
+    if error:
+        return jsonify({"ok": False, "message": error}), 400
+
+    if db.in_demo_database() and settings["camera_source"] != "demo":
+        return jsonify({"ok": False, "message": "Demo mode is running: keep 'Demo mode' as camera, or close the "
+                        "demo window and start start_camera.bat for a camera or video."}), 400
+    # "Students were informed" belongs to this user (not shared); the other settings are for everyone
+    db.save_settings({key: value for key, value in settings.items() if key != "students_informed"})
+    db.set_students_informed(g.user["id"], settings["students_informed"])
+    # The dashboard language belongs to the account (and the "lang" cookie follows it)
+    language = data.get("language")
+    changed_language = language in i18n.LANGUAGES and language != g.lang
+    if language in i18n.LANGUAGES:
+        db.set_language(g.user["id"], language)
+        g.lang = language               # the cookie follows the new language at once
+    try:
+        apply_settings_to_engine(get_engine(), settings)
+    except Exception as problem:             # e.g. the AI model cannot be loaded
+        return jsonify({"ok": False, "message": f"Saved, but could not switch the camera: {problem}"}), 500
+    response = jsonify({"ok": True, "message": "Settings saved and applied.", "settings": settings,
+                        "reload": changed_language})
+    return set_lang_cookie(response, language) if language in i18n.LANGUAGES else response
+
+
+@app.route("/api/camera/source", methods=["POST"])
+@login_required
+def api_camera_source():
+    """'Use demo mode' / 'Retry' buttons on the Live Monitor when the camera does not work."""
+    data = request.get_json(silent=True) or {}
+    engine = get_engine()
+    if data.get("retry"):
+        if not engine.is_demo:
+            engine.set_source(engine.source)          # opens the camera again
+        return jsonify({"ok": True})
+    source = parse_source(data.get("source"))
+    if source is None:
+        return jsonify({"ok": False, "message": "Unknown camera or video."}), 400
+    if db.in_demo_database() and source != "demo":
+        return jsonify({"ok": False, "message": "Close the demo window and start start_camera.bat."}), 400
+    settings = db.get_settings()
+    settings["camera_source"] = source
+    db.save_settings(settings)
+    switch_source(source)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/account/password", methods=["POST"])
+@login_required
+def api_change_password():
+    data = request.get_json(silent=True) or {}
+    current, new, confirm = data.get("current", ""), data.get("new", ""), data.get("confirm", "")
+    if db.check_login(g.user["email"], current) is None:
+        message = "Your current password is not correct."
+    elif password_problem(new, g.user["email"]):
+        message = password_problem(new, g.user["email"])
+    elif new != confirm:
+        message = "The two new passwords are not the same."
+    else:
+        db.change_password(g.user["id"], new)
+        return jsonify({"ok": True, "message": "Password changed."})
+    return jsonify({"ok": False, "message": message}), 400
+
+
+@app.route("/api/camera/test", methods=["POST"])
+@login_required
+def api_camera_test():
+    """'Test camera' button. Reads one picture in memory and throws it away."""
+    engine = get_engine()
+    source = parse_source((request.get_json(silent=True) or {}).get("camera_source", 0))
+    if source is None:
+        return jsonify({"ok": False, "message": "Unknown camera or video."}), 400
+    if source == "demo":
+        return jsonify({"ok": True, "message": "Demo mode: the simulated classroom is used, no real camera."})
+    if engine.running and not engine.is_demo and engine.source == source:
+        connected = engine.snapshot()["camera"]["connected"]
+        return jsonify({"ok": connected, "message": f"{engine.camera_name} is in use by the running session"
+                        + (" and works." if connected else " but sends no pictures.")})
+    from core.engine import check_camera
+    ok, message = check_camera(source)
+    return jsonify({"ok": ok, "message": message})
+
+
+@app.route("/setup")
+@login_required
+def setup_page():
+    """"Setup" tab (2026-11-24): AI Model + Camera in one tab, with the 4 status essentials (camera, AI model,
+    database, last capture) that replaced the System health page. Viewers (read-only) do not set up cameras."""
+    if db.is_viewer(g.user):
+        abort(403)
+    from web import health, setup_page as setup
+    engine = get_engine()
+    return render_template("setup.html", page="setup", camera_name=engine.camera_name,
+                           status=setup.status(engine, own_teacher_id()), model=setup.model_summary(),
+                           model_page_on=config.MODEL_PAGE, lan=health.lan_info() if db.is_admin(g.user) else None)
+
+
+@app.route("/camera-setup")
+@login_required
+def camera_setup():
+    """Camera Setup Assistant (camera upgrade 2): before a lesson, how well the camera sees the class.
+    (2026-11-25: restored exactly as before Fix 7; also linked from the Setup tab.)"""
+    engine = get_engine()
+    return render_template("camera_setup.html", page="camera_setup", camera_name=engine.camera_name)
+
+
+@app.route("/api/camera/setup-check", methods=["POST"])
+@login_required
+def api_camera_setup_check():
+    """Reads the chosen camera for ~3 s (pictures in memory only, thrown away at once) and returns NUMBERS only:
+    faces, face sizes, lighting, blur, FPS + advice keys. Nothing is saved. Teacher and head of department
+    (a Viewer cannot POST). Not while a lesson runs - the camera is busy then."""
+    engine = get_engine()
+    if engine.is_demo:
+        return jsonify({"ok": False, "reason": "demo"})
+    if engine.running:
+        return jsonify({"ok": False, "reason": "lesson_running"})
+    from core.camera_check import run_check
+    from core.detector import FaceDetector
+    from core.engine import camera_free, open_camera
+    with camera_free() as free:          # speed plan Step 2: a lesson / Test camera / 2nd tab is using it right now
+        if not free:
+            return jsonify({"ok": False, "reason": "lesson_running"})
+        camera = open_camera(engine.source)
+        try:
+            if not camera.isOpened():
+                return jsonify({"ok": False, "reason": "no_camera"})
+            result = run_check(camera, FaceDetector(), getattr(engine, "classifier", None))
+        finally:
+            camera.release()
+    if result["frames"] == 0:
+        return jsonify({"ok": False, "reason": "no_camera"})
+    return jsonify({"ok": True, **result})
+
+
+# ---------------- classes + lessons ----------------
+
+@app.route("/api/classes")
+@login_required
+def api_classes():
+    """The classes this user can start a lesson for (administrator: all classes)."""
+    classes = db.list_classes(own_teacher_id())
+    # capture_allowed: the head of department's per-class consent (the Start window greys the capture box out)
+    return jsonify([{"id": c["id"], "label": db.class_label(c), "teacher": c["teacher_name"], "room": c["room"],
+                     "capture_allowed": bool(c["capture_allowed"])}
+                    for c in classes])
+
+
+def capture_status(engine, saver):
+    """Critical emotion capture on the Live Monitor: only a number, never a photo.
+    None while the feature is off (the page then looks exactly as before)."""
+    if not capture_rules.is_enabled() or engine.is_demo:
+        return None
+    lesson_id = saver.session_id if saver else None
+    session = db.get_session(lesson_id) if lesson_id else None
+    to_review = 0
+    if session and own_teacher_id() in (None, session["teacher_id"]):       # own lesson (head of dept: all)
+        to_review = capture_store.count_by_status(lesson_id=lesson_id)["pending"]
+    # Lesson running without the "Students were informed" tick: nothing is captured (short note)
+    informed = bool(engine.session_meta.get("students_informed"))
+    may_pause = db.is_admin(g.user) or engine.session_meta.get("teacher_id") == g.user["id"]
+    return {"active": engine.capture_watcher.active, "not_informed": engine.running and not informed,
+            "to_review": to_review, "paused": engine.capture_watcher.paused,
+            # Pause / Resume button: only in a lesson that captures, for its lecturer or the head of department
+            "can_pause": bool(engine.running and engine.capture_watcher.active and may_pause and not db.is_viewer(g.user)),
+            "mode": privacy_mode(engine), "badge": BADGE_TEXT[privacy_mode(engine)]}    # the mode badge (text keys)
+
+
+def capture_panel(engine):
+    """Part 2: the small capture status panel on Live Monitor - numbers and short reason keys only, never a photo.
+    on / off, which gate is OFF (department switch -> class allowed -> chosen for this lesson), captures in this
+    lesson + the time of the last one, and why the last critical emotion seen was not captured."""
+    meta = engine.session_meta
+    if engine.running:
+        gate = capture_service.gate_off(capture_rules.is_enabled(), meta.get("class_allowed"),
+                                        meta.get("capture_chosen"), engine.is_demo)
+    else:
+        gate = capture_service.gate_off(capture_rules.is_enabled(), True, True, engine.is_demo)
+    watcher = engine.capture_watcher
+    status = watcher.status() if engine.running and watcher.active else {"count": 0, "last_capture_time": None,
+                                                                        "why_not": None, "error": None,
+                                                                        "limit_reached": False}
+    why = status["why_not"]
+    # 2026-11-24: the panel says ON only when the capture loop really runs: the camera loop is alive, the
+    # watcher has a plan, it is not paused, the safety limit is not reached and there is no capture error.
+    # Otherwise a short reason is shown (never a silent "ON" that captures nothing).
+    error = status["error"] or (capture_service.WORKER.last_error if engine.running and watcher.active else None)
+    loop_thread = getattr(engine, "thread", None)
+    if engine.running and watcher.active and loop_thread is not None and not loop_thread.is_alive():
+        error = "the camera loop stopped"
+    loop_ok = engine.running and watcher.active and not watcher.paused and not status["limit_reached"]
+    return {"running": engine.running, "on": bool(loop_ok and not error),
+            "error": error, "limit_reached": status["limit_reached"],
+            "gate_off": gate, "paused": watcher.paused, "count": status["count"],
+            "last_time": time.strftime("%H:%M:%S", time.localtime(status["last_capture_time"]))
+            if status["last_capture_time"] else None,
+            "why": {"emotion": why["emotion"], "reason": why["reason"], "value": why["value"],
+                    "clock": time.strftime("%H:%M:%S", time.localtime(why["time"]))} if why else None}
+
+
+@app.route("/api/live")
+@login_required
+def api_live():
+    """All numbers for the Live Monitor, refreshed by the page every second."""
+    engine = get_engine()
+    data = engine.snapshot()
+    # After Stop: the summary of the lesson that just ended (only the teacher's own lesson)
+    data["lesson_summary"] = None
+    saver = app.config.get("SAVER")
+    if not engine.running and saver and saver.session_id:
+        session = db.get_session(saver.session_id)
+        if session and own_teacher_id() in (None, session["teacher_id"]):
+            data["lesson_summary"] = lesson_summary_for(saver.session_id)
+    capture = capture_status(engine, saver)
+    if capture is not None:                 # feature off: the answer is exactly as before
+        data["capture"] = capture
+    data["capture_panel"] = capture_panel(engine)     # Part 2: always (shows which gate is OFF)
+    response = jsonify(data)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.route("/api/alerts")
+@login_required
+def api_alerts():
+    """Alerts page numbers for one session (?session=ID, default: the newest one).
+    A teacher sees only their own lessons."""
+    engine = get_engine()
+    saver = app.config.get("SAVER")
+    report = alerts_report(request.args.get("session", type=int),
+                           threshold=engine.alert_monitor.threshold,
+                           running_session_id=saver.session_id if saver and engine.running else None,
+                           teacher_id=own_teacher_id())
+    # For the sidebar badge and the alert sound
+    snap = engine.snapshot()
+    # The running lesson: show the live suggestions (buttons work) instead of the saved ones
+    if report["session"] and report["session"]["running"] and snap["suggestions"]:
+        report["suggestions"] = {**snap["suggestions"], "live": True}
+    report["live"] = {"active_alert": snap["active_alert"], "sound": snap["settings"]["sound"],
+                      "insights": snap["insights"]["recent"]}
+    response = jsonify(report)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def teacher_language(teacher_id):
+    """The dashboard language saved in a teacher's account, else the language of this request."""
+    teacher = db.get_user(teacher_id)
+    saved = teacher["language"] if teacher is not None and "language" in teacher.keys() else None
+    return saved if saved in i18n.LANGUAGES else g.get("lang", i18n.DEFAULT)
+
+
+@app.route("/api/session/<action>", methods=["POST"])
+@login_required
+def api_session(action):
+    """Start (for one of the teacher's classes) or stop a lesson."""
+    engine = get_engine()
+    if action == "start":
+        class_id = (request.get_json(silent=True) or {}).get("class_id")
+        allowed = db.list_classes(own_teacher_id())
+        if class_id is None and len(allowed) == 1:
+            class_id = allowed[0]["id"]              # only one class: no need to choose
+        chosen = next((c for c in allowed if c["id"] == class_id), None)
+        if chosen is None:
+            return jsonify({"ok": False, "message": "Please choose one of your classes."}), 400
+        activity = (request.get_json(silent=True) or {}).get("activity", engine.activity)
+        if activity not in config.ACTIVITIES:
+            return jsonify({"ok": False, "message": "Unknown activity."}), 400
+        # Ethics: a real lesson starts only after the teacher confirmed the students were informed
+        informed = db.students_informed_for(g.user)           # the user's own "Students were informed"
+        if config.REQUIRE_STUDENTS_INFORMED and not engine.is_demo and not informed:
+            return jsonify({"ok": False, "message": "Please inform the students first (student notice), then tick "
+                            "'Students were informed' in Settings & Help."}), 400
+        # Critical emotion capture - consent is the head of department's decision: the main switch (the
+        # department has written consent) + "Capture allowed" for THIS class. The lecturer only decides to use
+        # it ("Capture critical emotions in this lesson"). Anything missing -> None = no capture.
+        class_allowed = db.class_capture_allowed(chosen["id"])
+        lecturer_chose = (bool((request.get_json(silent=True) or {}).get("capture")) and capture_rules.is_enabled()
+                          and class_allowed)
+        engine.session_meta = {"teacher_id": chosen["teacher_id"], "class_id": chosen["id"],
+                               "students_informed": informed, "capture_chosen": lecturer_chose,
+                               "class_allowed": class_allowed}
+        engine.capture_plan = capture_service.plan_for_lesson(class_allowed, engine.is_demo, lecturer_chose)
+        engine.class_name = db.class_label(chosen)
+        engine.set_activity(activity)
+        # The online AI writes its tips in the teacher's language (their account, else this screen's language)
+        engine.suggestions.lang = teacher_language(chosen["teacher_id"])
+        engine.start_session()
+        # The advisor prefers tips that worked before for this teacher (numbers from earlier lessons)
+        engine.coach.working_tips = db.working_tips(chosen["teacher_id"])
+        # Job 3: the AI Coach panel prefers this teacher's tips marked 👍 and followed by better engagement
+        engine.ai_coach.scores = db.coach_tip_scores(chosen["teacher_id"])
+    elif action == "stop":
+        engine.stop_session()
+        # Part 1 E: Live Monitor opens the lesson report next (the summary is already saved at this point)
+        saver = app.config.get("SAVER")
+        session_row = db.get_session(saver.session_id) if saver and saver.session_id else None
+        if session_row and own_teacher_id() in (None, session_row["teacher_id"]):
+            return jsonify({**engine.snapshot(), "report_url": url_for("lesson_report_page", session_id=saver.session_id)})
+    else:
+        abort(404)
+    return jsonify(engine.snapshot())
+
+
+@app.route("/api/suggestions/feedback", methods=["POST"])
+@login_required
+def api_suggestion_feedback():
+    """'I tried this' / 'Not useful' on a suggestion of the running lesson."""
+    data = request.get_json(silent=True) or {}
+    ok = get_engine().record_tip_feedback(str(data.get("tip_id", "")), data.get("verdict"))
+    if not ok:
+        return jsonify({"ok": False, "message": "This suggestion is no longer shown or was already answered."}), 400
+    return jsonify({"ok": True})
+
+
+@app.route("/api/activity", methods=["POST"])
+@login_required
+def api_activity():
+    """Lecture / Group work / Quiz / Video, next to Start/Stop (also during a lesson)."""
+    activity = (request.get_json(silent=True) or {}).get("activity")
+    if activity not in config.ACTIVITIES:
+        return jsonify({"ok": False, "message": "Unknown activity."}), 400
+    get_engine().set_activity(activity)
+    return jsonify({"ok": True, "activity": activity})
+
+
+@app.route("/api/coach/status")
+@login_required
+def api_coach_status():
+    """Small status for every page (common.js): Coach pop-ups, sound and F9 work on all pages."""
+    engine = get_engine()
+    snap = engine.snapshot()
+    response = jsonify({"running": snap["running"], "sound": snap["settings"]["sound"],
+                        "discreet": snap["settings"]["discreet"], "coach": snap["coach"],
+                        "class_name": snap["class_name"] if snap["running"] else None})   # phone top bar
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.route("/api/coach/<action>", methods=["POST"])
+@login_required
+def api_coach(action):
+    """Teaching-mode Coach buttons: ask (F9: status + one suggestion), another (Another idea),
+    tried (I'll try it), quiet (Quiet 15 min), resume (end quiet), break (Break taken)."""
+    engine = get_engine()
+    if not engine.running:
+        return jsonify({"ok": False, "message": "Start a session first."}), 400
+    if action == "ask":
+        return jsonify({"ok": True, "message": engine.coach_ask()})
+    if action == "another":
+        return jsonify({"ok": True, "message": engine.coach_another()})
+    if action == "tried":
+        tip_id = str((request.get_json(silent=True) or {}).get("tip_id", ""))
+        if not engine.coach_tried(tip_id):
+            return jsonify({"ok": False, "message": "This tip was already noted."}), 400
+        return jsonify({"ok": True, "message": "Noted - engagement is checked again in 3 minutes."})
+    if action == "quiet":
+        engine.coach_quiet()
+        return jsonify({"ok": True, "message": f"Quiet for {config.COACH_QUIET_MINUTES} minutes."})
+    if action == "resume":
+        engine.coach_resume()
+        return jsonify({"ok": True, "message": "Coach messages are on again."})
+    if action == "break":
+        engine.coach_break_taken()
+        return jsonify({"ok": True, "message": "Break noted - the break timer starts again."})
+    if action == "panel":                     # Job 3: "Ask now" on the AI Coach panel - rebuilt at once
+        return jsonify({"ok": True, "panel": engine.ai_coach_now()})
+    if action == "tip-feedback":              # Job 3: 👍 Useful / 👎 Not useful on an AI Coach tip
+        data = request.get_json(silent=True) or {}
+        if db.is_viewer(g.user):
+            abort(403)
+        record = engine.ai_coach_feedback(str(data.get("tip_id", "")), data.get("answer"))
+        if record is None:
+            return jsonify({"ok": False, "message": "Unknown tip or answer."}), 400
+        return jsonify({"ok": True, "message": "Thank you - saved as numbers only."})
+    abort(404)
+
+
+@app.route("/api/labels", methods=["POST"])
+@login_required
+def api_labels():
+    """Show or hide the 'S03 Sad' labels on the camera picture."""
+    show = bool((request.get_json(silent=True) or {}).get("show", True))
+    get_engine().apply_settings(show_labels=show)
+    return jsonify({"show_labels": show})
+
+
+@app.route("/video_feed")
+@login_required
+def video_feed():
+    """Live camera picture as MJPEG (a never-ending series of JPEG pictures).
+    The pictures come from memory and are never saved. Privacy: the camera picture never leaves the
+    laptop - people who open the dashboard through the tunnel (internet) are refused."""
+    if g.get("remote"):
+        abort(403)
+    # another device on the Wi-Fi (opened by IP) gets the smaller stream; this laptop gets the full picture
+    small = request.remote_addr is not None and not request.remote_addr.startswith(("127.", "::1"))
+    return Response(mjpeg_stream(get_engine(), small), mimetype="multipart/x-mixed-replace; boundary=frame",
+                    headers={"Cache-Control": "no-store"})
+
+
+STREAM_KEEPALIVE_SECONDS = 1.0     # no new picture for this long -> send the last one again (see below)
+_small_jpeg = {"source": None, "small": None}
+_small_lock = threading.Lock()
+
+
+def small_jpeg(jpeg):
+    """The same picture, smaller (640 px wide, quality 60), for devices on the Wi-Fi. Made only when such a
+    device watches, once per picture (shared by all of them), in memory only - never saved."""
+    import cv2
+    import numpy as np
+    with _small_lock:
+        if _small_jpeg["source"] is not jpeg:
+            picture = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_REDUCED_COLOR_2)   # decoded at half size
+            if picture is not None and picture.shape[1] > config.LAN_STREAM_WIDTH:
+                height = int(picture.shape[0] * config.LAN_STREAM_WIDTH / picture.shape[1])
+                picture = cv2.resize(picture, (config.LAN_STREAM_WIDTH, height), interpolation=cv2.INTER_AREA)
+            ok, buffer = (cv2.imencode(".jpg", picture, [cv2.IMWRITE_JPEG_QUALITY, config.LAN_STREAM_QUALITY])
+                          if picture is not None else (False, None))
+            _small_jpeg["source"], _small_jpeg["small"] = jpeg, buffer.tobytes() if ok else jpeg
+        return _small_jpeg["small"]
+
+
+def mjpeg_stream(engine, small=False):
+    last_sent, sent_at = None, time.monotonic()
+    gap = 1 / config.LAN_STREAM_MAX_FPS if small else 0
+    while engine.running and engine is get_engine():
+        jpeg = engine.latest_jpeg()
+        # only send new pictures - and the last one again after 1 s without a new one: a closed page is only
+        # noticed when something is sent, so this frees the server thread within 1 s even if the camera stalls
+        waited = time.monotonic() - sent_at
+        if jpeg is not None and ((jpeg is not last_sent and waited >= gap) or waited > STREAM_KEEPALIVE_SECONDS):
+            last_sent, sent_at = jpeg, time.monotonic()
+            yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + (small_jpeg(jpeg) if small else jpeg) + b"\r\n"
+        time.sleep(0.03)
+    # Session stopped (or camera switched): the stream ends, the page opens a new one
+
+
+# ---------------- feedback ("Report a problem") ----------------
+
+@app.route("/api/feedback", methods=["GET", "POST"])
+@login_required
+def api_feedback():
+    if request.method == "POST":
+        values, error = check_feedback(request.get_json(silent=True) or {})
+        if error:
+            return jsonify({"ok": False, "message": error}), 400
+        engine = get_engine()
+        snap = engine.snapshot()
+        class_id = engine.session_meta.get("class_id")
+        if class_id is None:                            # no lesson running: the teacher's last class
+            last = db.list_sessions(limit=1, teacher_id=g.user["id"])
+            class_id = last[0]["class_id"] if last else None
+        camera = ("demo" if engine.is_demo else
+                  "connected" if snap["camera"]["connected"] else "not connected" if snap["running"] else "no session")
+        db.add_feedback(g.user["id"], class_id, values["problems"], values["other_text"], values["details"],
+                        values["severity"], camera, snap["camera"]["fps"], snap["stats"]["total"])
+        return jsonify({"ok": True, "message": "Thank you, your feedback was sent.",
+                        "tips": tips_for(values["problems"])})
+
+    def as_dict(row):
+        return {"id": row["id"], "teacher": row["teacher_name"],
+                "class": f"{row['course_code']} · {row['course_name']}" if row["course_code"] else "-",
+                "problems": [PROBLEM_TEXT.get(p, p) for p in json.loads(row["problems"])],
+                "other_text": row["other_text"], "details": row["details"], "severity": row["severity"],
+                "status": row["status"], "date": datetime.fromtimestamp(row["created_at"]).strftime("%d %b %Y %H:%M"),
+                "reply": row["reply"] or ""}               # the head of department's answer (shown to the teacher)
+
+    result = {"mine": [as_dict(r) for r in db.list_feedback(g.user["id"], limit=5)]}
+    if db.is_admin(g.user):
+        result["all"] = [as_dict(r) for r in db.list_feedback(limit=50)]
+        result["statuses"] = db.FEEDBACK_STATUSES
+        result["counts"] = db.count_feedback()             # New / Seen / Fixed cards + the sidebar badge
+    return jsonify(result)
+
+
+@app.route("/api/feedback/<int:feedback_id>/status", methods=["POST"])
+@admin_required
+def api_feedback_status(feedback_id):
+    status = (request.get_json(silent=True) or {}).get("status")
+    if status not in db.FEEDBACK_STATUSES:
+        return jsonify({"ok": False, "message": "Unknown status."}), 400
+    if not db.set_feedback_status(feedback_id, status):
+        abort(404)
+    return jsonify({"ok": True, "counts": db.count_feedback()})
+
+
+@app.route("/api/feedback/<int:feedback_id>/reply", methods=["POST"])
+@admin_required
+def api_feedback_reply(feedback_id):
+    """Head of department: a short answer to the teacher (e.g. "New camera ordered")."""
+    reply = str((request.get_json(silent=True) or {}).get("reply", ""))
+    if len(reply.strip()) > db.FEEDBACK_REPLY_MAX:
+        return jsonify({"ok": False, "message": f"The reply can be at most {db.FEEDBACK_REPLY_MAX} characters."}), 400
+    if not db.set_feedback_reply(feedback_id, reply):
+        abort(404)
+    return jsonify({"ok": True, "message": "Reply saved."})
+
+
+# ---------------- weekly report ----------------
+
+@app.route("/api/reports/weekly")
+@login_required
+def api_weekly_report():
+    g.extra_text_fields = {"day", "activity"}        # day + activity names are shown as text here
+    return jsonify(weekly_report(request.args.get("week"), own_teacher_id(), g.lang))
+
+
+@app.route("/reports/weekly.csv")
+@login_required
+def weekly_report_csv():
+    report = weekly_report(request.args.get("week"), own_teacher_id(), g.lang)
+    return Response(weekly_csv(report, g.lang), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename=weekly_report_{report['week']}.csv"})
+
+
+# ---------------- Critical emotion capture: Review captures + Accepted cases (web/capture_pages.py) ----------------
+
+capture_pages.register(app, login_required, admin_required)
+
+
+# ---------------- AI Model page (web/model_page.py) ----------------
+
+@app.route("/model")
+@login_required
+def model_page():
+    """My own CNN, the FER2013 dataset and the evaluation results (from results/*.json)."""
+    if not config.MODEL_PAGE:
+        abort(404)
+    # Emotion priority (critical / normal) is shown only when the capture feature is switched on
+    return render_template("model.html", page="model", data=model_page_data(), try_faces=config.MODEL_TRY_FACES,
+                           capture_priority=capture_store.get_priority() if config.CAPTURE_CRITICAL else None)
+
+
+@app.route("/api/model/try", methods=["POST"])
+@login_required
+def api_model_try():
+    """'Try the model': the real CNN classifies random FER2013 test faces (pictures sent from memory only)."""
+    if not config.MODEL_PAGE:
+        abort(404)
+    try:
+        classifier = get_model_classifier(app.config.get("CAMERA_ENGINE"))
+        faces = try_model(config.MODEL_TRY_FACES, classifier)
+    except FileNotFoundError as problem:
+        return jsonify({"ok": False, "message": str(problem)}), 400
+    except Exception as problem:             # e.g. the .keras file or TensorFlow is missing
+        return jsonify({"ok": False, "message": f"The model could not be loaded: {problem}"}), 500
+    # "model": which model answered - the live v3 + v4b mix, the same one as on the Live Monitor
+    return jsonify({"ok": True, "faces": faces, "correct": sum(f["correct"] for f in faces),
+                    "model": classifier_name(classifier)})
+
+
+# ---------------- proof with real use (web/evaluation.py) ----------------
+
+def evaluation_enabled():
+    if not config.EVALUATION_PAGE:
+        abort(404)
+
+
+@app.route("/evaluation")
+@login_required
+def evaluation():
+    """Real-class check (observer vs alerts), SUS questionnaire, student notice."""
+    evaluation_enabled()
+    # Critical emotion capture: lecturer-confirmed precision (numbers only; own lessons, head of dept: all)
+    capture_stats = capture_store.review_stats(own_teacher_id()) if capture_rules.is_enabled() else None
+    capture_class_list = [dict(c) for c in db.list_classes(own_teacher_id())] if capture_stats else []
+    return render_template("evaluation.html", page="evaluation", questions=SUS_QUESTIONS,
+                           tolerance=config.REAL_CHECK_TOLERANCE_MINUTES, capture_stats=capture_stats,
+                           capture_class_list=capture_class_list, observer_study=config.OBSERVER_STUDY)
+
+
+def finished_sessions():
+    """The user's finished lessons (administrator: all), newest first."""
+    return [s for s in db.list_sessions(limit=50, teacher_id=own_teacher_id()) if s["ended_at"]]
+
+
+@app.route("/api/evaluation")
+@login_required
+def api_evaluation():
+    evaluation_enabled()
+    user_filter = own_teacher_id()      # administrator / viewer: everything
+    sus = db.list_sus(user_filter)
+    return jsonify({
+        "sessions": [{"id": s["id"], "label": session_label(s),
+                      "minutes": round((s["ended_at"] - s["started_at"]) / 60)} for s in finished_sessions()],
+        "checks": [dict(c) for c in db.list_real_checks(user_filter)],
+        "sus": [{k: a[k] for k in ("participant", "role", "score", "answers")} | {"grade": sus_grade(a["score"])}
+                for a in sus],
+        "sus_average": round(sum(a["score"] for a in sus) / len(sus), 1) if sus else None,
+    })
+
+
+@app.route("/api/evaluation/real-check", methods=["POST"])
+@login_required
+def api_real_check():
+    """Observer minutes ('5, 12-14, 30') for one finished lesson -> matches / missed / false alerts."""
+    evaluation_enabled()
+    data = request.get_json(silent=True) or {}
+    session_row = next((s for s in finished_sessions() if s["id"] == data.get("session_id")), None)
+    if session_row is None:
+        return jsonify({"ok": False, "message": "Choose one of your finished lessons."}), 400
+    lesson_minutes = int((session_row["ended_at"] - session_row["started_at"]) // 60)
+    try:
+        observed = parse_minutes(str(data.get("observed", ""))[:500], lesson_minutes)
+    except ValueError as problem:
+        return jsonify({"ok": False, "message": str(problem)}), 400
+    result = compare(observed, alert_periods_in_minutes(session_row, db.get_alerts(session_row["id"])))
+    if data.get("save"):
+        db.save_real_check(session_row["id"], g.user["id"], ",".join(map(str, observed)), result)
+    return jsonify({"ok": True, "result": result, "saved": bool(data.get("save"))})
+
+
+@app.route("/api/evaluation/sus", methods=["POST"])
+@login_required
+def api_sus():
+    """One filled-in SUS questionnaire. participant = a short code like 'L1' (no names needed)."""
+    evaluation_enabled()
+    data = request.get_json(silent=True) or {}
+    participant = str(data.get("participant", "")).strip()[:10] or "-"
+    role = data.get("role") if data.get("role") in ("Lecturer", "Head of department", "Other") else "Other"
+    try:
+        answers = [int(a) for a in data.get("answers", [])]
+        score = sus_score(answers)
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "message": "Please answer all 10 questions (1 to 5)."}), 400
+    db.save_sus(g.user["id"], participant, role, answers, score)
+    return jsonify({"ok": True, "score": score, "grade": sus_grade(score),
+                    "message": f"Saved. SUS score {score:g} / 100 ({sus_grade(score)})."})
+
+
+@app.route("/evaluation/real_class.csv")
+@login_required
+def real_checks_download():
+    evaluation_enabled()
+    rows = db.list_real_checks(own_teacher_id())
+    return Response(real_checks_csv(rows, g.lang), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=real_class_checks.csv"})
+
+
+@app.route("/evaluation/sus.csv")
+@login_required
+def sus_download():
+    evaluation_enabled()
+    rows = db.list_sus(own_teacher_id())
+    return Response(sus_csv(rows, g.lang), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=sus.csv"})
+
+
+@app.route("/evaluation/sus/print")
+@login_required
+def sus_print():
+    """Printable SUS form (for lecturers who prefer paper)."""
+    evaluation_enabled()
+    return render_template("sus_print.html", questions=SUS_QUESTIONS)
+
+
+# ---------------- observer study (upgrade Step D, web/observer_eval.py) ----------------
+
+def observer_study_enabled():
+    if not config.EVALUATION_PAGE or not config.OBSERVER_STUDY:
+        abort(404)
+
+
+def observer_round(engine, now):
+    """Round number (0, 1, 2 ...) and the seconds left in it: one round = OBSERVER_ROUND_SECONDS."""
+    passed = now - (engine.session_start or now)
+    return int(passed // config.OBSERVER_ROUND_SECONDS), int(config.OBSERVER_ROUND_SECONDS - passed % config.OBSERVER_ROUND_SECONDS)
+
+
+@app.route("/evaluation/observe")
+@login_required
+def observer_page():
+    """The observer's page: rate each visible student (anonymous ID) High / Medium / Low every round."""
+    observer_study_enabled()
+    return render_template("observer.html", page="evaluation", round_seconds=config.OBSERVER_ROUND_SECONDS)
+
+
+@app.route("/api/evaluation/observe/status")
+@login_required
+def api_observer_status():
+    """Running lesson, round, the students in view and the ones this observer already rated in this round."""
+    observer_study_enabled()
+    engine, saver = get_engine(), app.config.get("SAVER")
+    observer = request.args.get("observer") if request.args.get("observer") in ("O1", "O2", "O3") else "O1"
+    if not engine.running or engine.is_demo or not (saver and saver.session_id):
+        return jsonify({"running": False})
+    number, left = observer_round(engine, time.time())
+    done = {r["anon_id"]: r["rating"] for r in db.list_observer_ratings([saver.session_id])
+            if r["round"] == number and r["observer"] == observer}
+    return jsonify({"running": True, "round": number + 1, "seconds_left": left, "neutral": engine.neutral_boxes,
+                    "students": sorted(s["id"] for s in engine.snapshot()["students"]), "rated": done})
+
+
+@app.route("/api/evaluation/observe", methods=["POST"])
+@login_required
+def api_observer_rating():
+    """One rating. The system's answers of THIS moment are saved with it (both rules), never shown to the observer."""
+    observer_study_enabled()
+    engine, saver = get_engine(), app.config.get("SAVER")
+    data = request.get_json(silent=True) or {}
+    if not engine.running or engine.is_demo or not (saver and saver.session_id):
+        return jsonify({"ok": False, "message": "Observer ratings are only for a running real lesson."}), 400
+    if data.get("observer") not in ("O1", "O2", "O3") or data.get("rating") not in ("High", "Medium", "Low"):
+        return jsonify({"ok": False, "message": "Choose the observer and High, Medium or Low."}), 400
+    state = engine.student_now(str(data.get("anon_id", "")))
+    if state is None:
+        return jsonify({"ok": False, "message": "This student is not in view now."}), 404
+    levels = state.get("levels") or {"emotion_only": state["level"]}       # head direction off: emotion only
+    now = time.time()
+    db.save_observer_rating(saver.session_id, g.user["id"], now, observer_round(engine, now)[0], data["observer"],
+                            state["id"], data["rating"], {**levels, "head": state.get("head")})
+    return jsonify({"ok": True})
+
+
+@app.route("/api/evaluation/neutral-view", methods=["POST"])
+@login_required
+def api_neutral_view():
+    """White boxes with the ID only on the camera (observers must not see the system's answer)."""
+    observer_study_enabled()
+    get_engine().neutral_boxes = bool((request.get_json(silent=True) or {}).get("on"))
+    return jsonify({"ok": True, "neutral": get_engine().neutral_boxes})
+
+
+@app.route("/api/evaluation/agreement")
+@login_required
+def api_observer_agreement():
+    """Observer agreement + emotion_only vs multi_cue against the observers (own lessons; head of dept: all)."""
+    observer_study_enabled()
+    lessons = [s["id"] for s in db.list_sessions(limit=500, teacher_id=own_teacher_id())]
+    return jsonify(evaluate_observers(db.list_observer_ratings(lessons)))
+
+
+@app.route("/evaluation/observer_ratings.csv")
+@login_required
+def observer_ratings_download():
+    observer_study_enabled()
+    lessons = [s["id"] for s in db.list_sessions(limit=500, teacher_id=own_teacher_id())]
+    rows = [[r["session_id"], datetime.fromtimestamp(r["time"]).strftime("%Y-%m-%d %H:%M:%S"), r["round"] + 1,
+             r["observer"], r["anon_id"], r["rating"], r["system_emotion_only"], r["system_multi_cue"], r["head"]]
+            for r in db.list_observer_ratings(lessons)]
+    text = to_csv(["Lesson", "Time", "Round", "Observer", "Student", "Rating", "System emotion only",
+                   "System multi-cue", "Head"], rows, g.lang)
+    return Response(text, mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=observer_ratings.csv"})
+
+
+@app.route("/privacy")
+def privacy_page():
+    """The full privacy text (both modes + the current mode). No login needed: students may read it too."""
+    return render_template("privacy.html")
+
+
+@app.route("/evaluation/notice")
+@login_required
+def student_notice():
+    """Printable notice for students: emotion monitoring, no images saved."""
+    evaluation_enabled()
+    return render_template("student_notice.html", capture_on=capture_rules.is_enabled())
+
+
+@app.route("/reports/weekly/print")
+@login_required
+def weekly_report_print():
+    """A clean page for 'Export PDF': the browser's print dialog saves it as PDF."""
+    return render_template("weekly_print.html", report=weekly_report(request.args.get("week"), own_teacher_id(), g.lang))
+
+
+# ---------------- administrator: teachers + classes ----------------
+
+@app.route("/api/users", methods=["POST"])
+@admin_required
+def api_add_user():
+    data = request.get_json(silent=True) or {}
+    name, email = str(data.get("name", "")).strip(), str(data.get("email", "")).strip()
+    password, role = str(data.get("password", "")), data.get("role", "Teacher")
+    if not (1 <= len(name) <= 60) or "@" not in email:
+        return jsonify({"ok": False, "message": "Please enter a name and a valid email."}), 400
+    if password_problem(password, email):
+        return jsonify({"ok": False, "message": password_problem(password, email)}), 400
+    if role not in db.ROLES:
+        return jsonify({"ok": False, "message": "Unknown role."}), 400
+    if db.get_user_by_email(email):
+        return jsonify({"ok": False, "message": "An account with this email already exists."}), 400
+    db.create_user(name, email, password, role)
+    return jsonify({"ok": True, "message": f"{role} {name} added."})
+
+
+@app.route("/api/classes", methods=["POST"])
+@admin_required
+def api_add_class():
+    data = request.get_json(silent=True) or {}
+    teacher = db.get_user(data.get("teacher_id"))
+    code, name, room = (str(data.get(k, "")).strip() for k in ("course_code", "course_name", "room"))
+    if teacher is None or not code or not name:
+        return jsonify({"ok": False, "message": "Choose a teacher and enter a course code and name."}), 400
+    db.create_class(teacher["id"], code, name, room)
+    return jsonify({"ok": True, "message": f"Class {code} added for {teacher['name']}."})
+
+
+# ---------------- start ----------------
+
+def already_running(port):
+    """True if something already answers on this port on this laptop (= the dashboard is open already)."""
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.settimeout(0.5)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def make_engine(source):
+    if source == "demo":
+        from core.demo import DemoEngine
+        return DemoEngine()
+    print("Loading the AI model and face detector (this takes a few seconds)...")
+    from core.engine import CameraEngine
+    engine = CameraEngine(source)
+    app.config["CAMERA_ENGINE"] = engine
+    # one line in the server window: which model set is really loaded (config.LIVE_MODEL_SET)
+    clf = engine.classifier
+    partner = getattr(clf, "partner", None) if clf.mode == "ensemble_pose" else None
+    print(f"Live model set: {config.LIVE_MODEL_SET} = {os.path.basename(config.MODEL_PATH)}"
+          + (f" + {partner}" if partner else " (alone)")
+          + f" | tuned weights {'ON' if config.ENSEMBLE_TUNED_WEIGHTS else 'OFF'}"
+          + f", emotion bias {'ON' if config.CLASS_BIAS_CALIBRATION else 'OFF'}")
+    return engine
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Smart Classroom teacher dashboard")
+    parser.add_argument("--demo", action="store_true", help="simulated classroom, no camera or model needed")
+    parser.add_argument("--port", type=int, default=config.PORT)
+    args = parser.parse_args()
+
+    # Speed plan Step 2: the dashboard is already running -> stop here, BEFORE loading a second AI model
+    if config.SINGLE_INSTANCE_CHECK and already_running(args.port):
+        print(f"The dashboard is already running: open http://127.0.0.1:{args.port} in your browser.\n"
+              "(Starting it a second time would load the AI model twice and fight for the camera.)")
+        return 3
+
+    created = db.init_db()
+    apply_capture_switch()           # the head of department's on/off switch (Settings & Help) wins over config.py
+    if created:
+        print("Created default accounts (change the passwords after the first login):")
+        for account in created:
+            print(f"  {account['role']:<14} {account['email']}  /  {account['password']}")
+
+    # Online mode: never with a default password (anyone could guess <removed> / <removed>)
+    if config.ONLINE_MODE:
+        weak = online.accounts_with_default_password()
+        if weak:
+            print("ONLINE MODE REFUSED: these accounts still use their default password:\n  " + "\n  ".join(weak)
+                  + "\nSign in on this laptop, change the password in Settings & Help -> Account, then try again.")
+            return 2
+    # Critical emotion capture: delete every photo whose time is over - at EVERY start (even with the
+    # feature switched off, so no photo stays longer than RETENTION_DAYS). Prints only numbers.
+    capture_service.run_cleanup()
+    saved = db.get_settings()           # the teacher's choices from the Settings page
+    if not config.DEMO_MODE:
+        if args.demo:
+            print("Demo mode is switched off (config.py: DEMO_MODE = False). The dashboard shows real data only.\n"
+                  "Use start_camera.bat - or set DEMO_MODE = True for a presentation.")
+            return
+        if saved["camera_source"] == "demo":
+            saved["camera_source"] = config.CAMERA_SOURCE      # an old "demo" choice -> the real camera
+    if args.demo or saved["camera_source"] == "demo":
+        # Demo is for testing only: from here on everything goes to the separate demo database
+        # (accounts, classes and settings are copied; the real database is only read)
+        db.prepare_demo_database()
+        saved = db.get_settings()
+        saved["camera_source"] = "demo"
+        db.save_settings(saved)          # demo database only: the Settings page shows "Demo mode"
+        print("DEMO mode - simulated data, saved only in", config.DEMO_DATABASE_PATH)
+    if not db.in_demo_database():
+        capture_service.start_daily_cleanup()       # ... and once a day while the dashboard is open
+    engine = make_engine(saved["camera_source"])
+    # Every session, per-second record and alert is saved to the database (numbers only)
+    engine.listener = app.config["SAVER"] = SessionSaver()
+    app.config["ENGINE"] = engine
+    apply_settings_to_engine(engine, saved)
+
+    if args.demo:
+        # Demo starts at once (ready for a presentation), as a lesson of the default teacher's first class
+        teacher = db.get_user_by_email(db.DEFAULT_ACCOUNTS[0]["email"])
+        classes = db.list_classes(teacher["id"]) if teacher else []
+        if classes:
+            engine.session_meta = {"teacher_id": teacher["id"], "class_id": classes[0]["id"]}
+            engine.class_name = db.class_label(classes[0])
+        engine.start_session()
+        if teacher:
+            engine.coach.working_tips = db.working_tips(teacher["id"])
+
+    print(f"Smart Classroom dashboard ({engine.camera_name}): http://{config.HOST}:{args.port}")
+    host = config.HOST
+    app.config["LAN_LISTENING"] = lan_mode_on()
+    if app.config["LAN_LISTENING"]:
+        host = "0.0.0.0"                    # the local network too (internet addresses are still refused)
+        print(f"LAN mode is ON: open {phone.dashboard_url() or '(no local network found)'} on another device "
+              "(same Wi-Fi or the phone's hotspot).")
+    serve(app, host, args.port)
+
+
+def lan_mode_on():
+    """LAN mode: the admin switch on the Health page (saved in the database) or config.ALLOW_PHONE_ACCESS."""
+    return bool(config.ALLOW_PHONE_ACCESS or db.get_lan_mode())
+
+
+def serve(flask_app, host, port, background=False):
+    """Starts the web server. Waitress (many threads, made for real use) when it is installed, else the
+    Flask server with threads (as before). Returns the server's name. background=True: in a thread (tests/tools)."""
+    try:
+        import waitress
+    except ImportError:
+        waitress = None
+    if waitress is not None:
+        name = f"Waitress ({config.WEB_THREADS} threads)"
+        # every open Live Monitor keeps 1 thread for the camera stream, so there are enough threads for
+        # several devices; channel_timeout closes connections of devices that left
+        run = lambda: waitress.serve(flask_app, host=host, port=port, threads=config.WEB_THREADS,  # noqa: E731
+                                     channel_timeout=60, ident="SmartClassroom", _quiet=True)
+    else:
+        name = "Flask server with threads (Waitress is not installed: pip install waitress)"
+        run = lambda: flask_app.run(host=host, port=port, debug=False, threaded=True,  # noqa: E731
+                                    use_reloader=False)
+    if background:
+        threading.Thread(target=run, daemon=True).start()
+        return name
+    print("Web server:", name)
+    run()
+    return name
+
+
+if __name__ == "__main__":
+    main()

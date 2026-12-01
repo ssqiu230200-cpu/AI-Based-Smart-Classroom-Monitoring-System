@@ -1,0 +1,935 @@
+# ============================================================
+# SMART CLASSROOM - Database (SQLite, one file: smart_classroom.db)
+# Stores NUMBERS and TEXT only - never images, video or face data.
+#   users            teacher / administrator accounts (passwords stored as hashes)
+#   classes          each teacher's classes (course code, name, room)
+#   sessions         one row per lesson: teacher, class, start/end time
+#   records          one row per second: how many students were High / Medium / Low
+#   session_minutes  one row per minute: averages + emotion counts (for the weekly report)
+#   session_summary  one row per finished lesson: averages for the weekly report
+#   alerts           one row per low-engagement alert: times, %, counts, main emotion
+#   insights         advice of the AI teaching assistant: time, type of advice, message
+#   feedback         problems reported by teachers on the Settings & Help page
+#   settings         the choices on the Settings page (threshold, trigger time, sound, camera)
+#   login_events     sign-in log for security: time, email, success yes/no, computer address
+#   alert_suggestions the 3 "What can I do?" suggestions shown for an alert (standard tips or AI text)
+#   tip_feedback     "I tried this" / "Not useful": reaction time, engagement before and 3 minutes after
+# ============================================================
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime
+
+from werkzeug.security import check_password_hash, generate_password_hash   # noqa: F401 (older hashes, tools)
+
+from web import passwords
+
+import config
+
+# Created automatically the first time the app starts (CHANGE these passwords after the first login)
+DEFAULT_ACCOUNTS = [
+    {"name": "Demo Teacher", "email": "teacher@smartclassroom.local", "password": "<removed>", "role": "Teacher"},
+    {"name": "Administrator", "email": "admin@smartclassroom.local", "password": "<removed>", "role": "Administrator"},
+]
+
+# Administrator = head of department. Viewer = read-only (e.g. the supervisor watching online):
+# sees every page's numbers, but cannot start/stop lessons or change anything.
+ROLES = ["Teacher", "Administrator", "Viewer"]
+FEEDBACK_STATUSES = ["New", "Seen", "Fixed"]
+
+# Settings page defaults (from config.py). "Reset to default" goes back to these.
+DEFAULT_SETTINGS = {
+    "threshold": config.ALERT_THRESHOLD,
+    "trigger_seconds": config.ALERT_TRIGGER_SECONDS,
+    "sound": config.ALERT_SOUND,
+    "camera_source": config.CAMERA_SOURCE,      # camera number, video file path or "demo"
+    "discreet": config.DISCREET_MESSAGES,       # banner shows only the tip (no low %)
+    "students_informed": False,                 # ethics: the students were told about the monitoring
+}
+
+
+@contextmanager
+def connect():
+    """Use as:  with connect() as db: ...
+    Saves the changes at the end (or undoes them if there was an error) and always closes the file."""
+    connection = sqlite3.connect(config.DATABASE_PATH)
+    connection.row_factory = sqlite3.Row          # rows behave like dictionaries: row["email"]
+    try:
+        with connection:                          # commit on success, rollback on error
+            yield connection
+    finally:
+        connection.close()
+
+
+TABLES = [
+    """CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+        role TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS classes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, teacher_id INTEGER NOT NULL REFERENCES users(id),
+        course_code TEXT NOT NULL, course_name TEXT NOT NULL, room TEXT NOT NULL DEFAULT '')""",
+    """CREATE TABLE IF NOT EXISTS sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, class_name TEXT NOT NULL, demo INTEGER NOT NULL,
+        started_at REAL NOT NULL, ended_at REAL)""",
+    """CREATE TABLE IF NOT EXISTS records (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), time REAL NOT NULL, total INTEGER NOT NULL,
+        high INTEGER NOT NULL, medium INTEGER NOT NULL, low INTEGER NOT NULL,
+        engagement_pct REAL NOT NULL, low_share_pct REAL NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS session_minutes (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), time REAL NOT NULL,
+        students_detected REAL NOT NULL, high_count REAL NOT NULL, medium_count REAL NOT NULL,
+        low_count REAL NOT NULL, low_share REAL NOT NULL, engagement_pct REAL NOT NULL,
+        emotions TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS session_summary (
+        session_id INTEGER PRIMARY KEY REFERENCES sessions(id), teacher_id INTEGER, class_id INTEGER,
+        started_at REAL NOT NULL, duration_minutes REAL NOT NULL, avg_students REAL NOT NULL,
+        avg_engagement REAL NOT NULL, high_pct REAL NOT NULL, medium_pct REAL NOT NULL, low_pct REAL NOT NULL,
+        emotion_totals TEXT NOT NULL, alerts_count INTEGER NOT NULL, longest_low_period REAL NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS alerts (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), number INTEGER NOT NULL,
+        started_at REAL NOT NULL, fired_at REAL NOT NULL, ended_at REAL, peak_low_pct REAL NOT NULL,
+        peak_at REAL NOT NULL, not_participating INTEGER NOT NULL, total INTEGER NOT NULL,
+        main_emotion TEXT, PRIMARY KEY (session_id, number))""",
+    """CREATE TABLE IF NOT EXISTS insights (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), time REAL NOT NULL,
+        key TEXT NOT NULL, message TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS feedback (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, teacher_id INTEGER NOT NULL REFERENCES users(id),
+        class_id INTEGER, problems TEXT NOT NULL, other_text TEXT NOT NULL DEFAULT '',
+        details TEXT NOT NULL DEFAULT '', severity TEXT NOT NULL, created_at REAL NOT NULL,
+        status TEXT NOT NULL DEFAULT 'New', camera_status TEXT, fps REAL, students_detected INTEGER)""",
+    "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    """CREATE TABLE IF NOT EXISTS alert_suggestions (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), alert_number INTEGER NOT NULL,
+        time REAL NOT NULL, source TEXT NOT NULL, items TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS tip_feedback (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), alert_number INTEGER NOT NULL,
+        tip_id TEXT NOT NULL, verdict TEXT NOT NULL, source TEXT NOT NULL, time REAL NOT NULL,
+        reaction_seconds REAL, engagement_before REAL, low_share_before REAL,
+        engagement_after REAL, low_share_after REAL)""",
+    # Short texts made from the numbers (core/lesson_summary.py) - no names, no images
+    """CREATE TABLE IF NOT EXISTS lesson_summaries (
+        session_id INTEGER PRIMARY KEY REFERENCES sessions(id), source TEXT NOT NULL,
+        summary TEXT NOT NULL, idea TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS weekly_sentences (
+        week TEXT NOT NULL, teacher_id INTEGER NOT NULL, class_id INTEGER NOT NULL, numbers TEXT NOT NULL,
+        sentence TEXT NOT NULL, created_at REAL NOT NULL, PRIMARY KEY (week, teacher_id, class_id))""",
+    # Teaching-mode Coach messages (core/coach.py): kind, level, engagement %, tip id - no text about students
+    """CREATE TABLE IF NOT EXISTS coach_messages (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), time REAL NOT NULL, kind TEXT NOT NULL,
+        level TEXT, engagement INTEGER, tip_id TEXT, sound INTEGER NOT NULL)""",
+    # Automatic 3-minute check after a Watch/Act message: did engagement get better? (numbers + tip id)
+    """CREATE TABLE IF NOT EXISTS coach_checks (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), time REAL NOT NULL, message_time REAL NOT NULL,
+        tip_id TEXT, answer TEXT NOT NULL, engagement_before REAL NOT NULL, engagement_after REAL NOT NULL,
+        result TEXT NOT NULL)""",
+    # Proof with real use: observer minutes vs alerts, and SUS answers (numbers + a short participant code)
+    """CREATE TABLE IF NOT EXISTS real_class_checks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER NOT NULL REFERENCES sessions(id),
+        user_id INTEGER NOT NULL, created_at REAL NOT NULL, observed TEXT NOT NULL, observed_episodes INTEGER NOT NULL,
+        alerts INTEGER NOT NULL, matches INTEGER NOT NULL, missed INTEGER NOT NULL, false_alerts INTEGER NOT NULL,
+        caught_pct REAL, correct_alerts_pct REAL)""",
+    """CREATE TABLE IF NOT EXISTS sus_answers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, participant TEXT NOT NULL, role TEXT NOT NULL,
+        answers TEXT NOT NULL, score REAL NOT NULL, created_at REAL NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS login_events (
+        time REAL NOT NULL, email TEXT NOT NULL, success INTEGER NOT NULL, address TEXT NOT NULL)""",
+    # Observer study (upgrade Step D): an observer's rating of one anonymous student + the system's two answers
+    # at that moment (emotion_only and multi_cue). Short codes and levels only - no names, no pictures.
+    """CREATE TABLE IF NOT EXISTS observer_ratings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER NOT NULL REFERENCES sessions(id),
+        user_id INTEGER, time REAL NOT NULL, round INTEGER NOT NULL,
+        observer TEXT NOT NULL CHECK (observer IN ('O1', 'O2', 'O3')),
+        anon_id TEXT NOT NULL CHECK (anon_id GLOB 'S[0-9][0-9]*'),
+        rating TEXT NOT NULL CHECK (rating IN ('High', 'Medium', 'Low')),
+        system_emotion_only TEXT CHECK (system_emotion_only IN ('High', 'Medium', 'Low')),
+        system_multi_cue TEXT CHECK (system_multi_cue IN ('High', 'Medium', 'Low')),
+        head TEXT CHECK (head IS NULL OR head IN ('facing', 'down', 'side')))""",
+    # Instant feedback on Live Monitor (Part 1 B, core/instant_feedback.py): type, time, the class numbers
+    # behind it (JSON) and the one tip shown - never anything about one student, never a photo
+    """CREATE TABLE IF NOT EXISTS instant_alerts (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), time REAL NOT NULL, kind TEXT NOT NULL,
+        numbers TEXT NOT NULL, tip TEXT, shown INTEGER NOT NULL)""",
+    # Job 3 (2026-11-23): 👍 Useful / 👎 Not useful on an AI Coach tip - the tip (id + type from a fixed list),
+    # the class situation, the answer and the class engagement 5 min before / after. Numbers + fixed words only.
+    """CREATE TABLE IF NOT EXISTS coach_tip_feedback (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER NOT NULL REFERENCES sessions(id),
+        time REAL NOT NULL, tip_id TEXT NOT NULL, tip_type TEXT NOT NULL, situation TEXT, level TEXT,
+        answer TEXT NOT NULL CHECK (answer IN ('useful', 'not_useful')),
+        engagement_before REAL, engagement_after REAL)""",
+    "CREATE INDEX IF NOT EXISTS records_by_session ON records (session_id, time)",
+    "CREATE INDEX IF NOT EXISTS minutes_by_session ON session_minutes (session_id, time)",
+]
+
+# Columns added after the first version: added to an existing database automatically
+NEW_COLUMNS = [("sessions", "teacher_id", "INTEGER"), ("sessions", "class_id", "INTEGER"),
+               ("records", "emotions", "TEXT"),          # count per emotion (from labels.json), as JSON text
+               ("records", "activity", "TEXT"),          # lecture / group / quiz / video at that second
+               ("session_minutes", "activity", "TEXT"),
+               ("sessions", "students_informed", "INTEGER"),  # 1 = the teacher confirmed students were informed
+               ("users", "language", "TEXT"),                 # en / ckb / ms - the teacher's dashboard language
+               ("feedback", "reply", "TEXT"),                 # short answer of the head of department
+               ("feedback", "replied_at", "REAL"),
+               ("users", "students_informed", "INTEGER"),     # each user's own "Students were informed" (NULL = not set)
+               # critical emotion capture: the head of department's per-class consent (1 = allowed, the default)
+               ("classes", "capture_allowed", "INTEGER NOT NULL DEFAULT 1"),
+               # explainable alerts (upgrade Step B): the reason numbers as JSON + the same reason as English text
+               ("alerts", "why_numbers", "TEXT"),
+               ("alerts", "why_text", "TEXT"),
+               # Lesson report (Part 1 A): per minute also the head direction share, the Far share and the
+               # faces without an emotion (all class numbers, averaged over the minute)
+               ("session_minutes", "head", "TEXT"),           # {"facing": %, "down": %, "side": %} or NULL
+               ("session_minutes", "far_share", "REAL"),      # % of the faces that were far from the camera
+               ("session_minutes", "skipped", "TEXT"),        # {"dark": n, "turned": n, "far": n} faces / second
+               # every Coach message and F9 answer with its text and (F9) its details as JSON numbers
+               ("coach_messages", "headline", "TEXT"),
+               ("coach_messages", "action", "TEXT"),
+               ("coach_messages", "details", "TEXT"),
+               # Job 6: learning states per minute, class % (estimated): {"distracted": %, "bored": %, "confused": %}
+               ("session_minutes", "states", "TEXT")]
+
+
+def init_db():
+    """Creates the tables (and adds new columns to an older database), the default accounts on
+    first run, and a first class for the default teacher. Returns the accounts just created."""
+    with connect() as db:
+        for sql in TABLES:
+            db.execute(sql)
+        for table, column, kind in NEW_COLUMNS:
+            existing = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
+            if column not in existing:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        # Critical emotion capture: its 4 tables (web/capture_store.py; empty while the feature is off)
+        from web import capture_store
+        capture_store.init_tables(db)
+        close_unfinished_sessions(db)
+        # 2026-11-24: one-time migration - a password ever stored as plain text becomes a bcrypt hash
+        # (the same password keeps working; does nothing when every password is already hashed)
+        passwords.migrate_plain_text(db)
+        first_run = db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+    created = []
+    if first_run:
+        for account in DEFAULT_ACCOUNTS:
+            create_user(**account)
+        created = DEFAULT_ACCOUNTS
+    # The default teacher needs a class to start a lesson
+    teacher = get_user_by_email(DEFAULT_ACCOUNTS[0]["email"])
+    if teacher and not list_classes(teacher["id"]):
+        create_class(teacher["id"], "DEMO101", "Demo Class", "Room 1")
+    return created
+
+
+# ---------------- demo database ----------------
+
+def in_demo_database():
+    """True while the app works on the demo database (start_demo.bat / --demo)."""
+    return os.path.abspath(config.DATABASE_PATH) == os.path.abspath(config.DEMO_DATABASE_PATH)
+
+
+def prepare_demo_database():
+    """Demo mode uses its own database, so the real one is never written to.
+    The accounts, classes and settings are copied from the real database (same ids,
+    so the same logins work); demo lessons and demo teachers stay in the demo database only."""
+    real = config.REAL_DATABASE_PATH
+    config.DATABASE_PATH = config.DEMO_DATABASE_PATH
+    init_db()
+    with connect() as db:
+        db.execute("ATTACH DATABASE ? AS real", (real,))
+        for table in ("users", "classes", "settings"):
+            columns = ", ".join(row["name"] for row in db.execute(f"PRAGMA real.table_info({table})"))
+            db.execute(f"INSERT OR REPLACE INTO main.{table} ({columns}) SELECT {columns} FROM real.{table}")
+    # The real database was only read (ATTACH ends when the connection closes)
+
+
+# ---------------- users ----------------
+
+def create_user(name, email, password, role="Teacher"):
+    if role not in ROLES:
+        raise ValueError(f"Role must be one of {ROLES}")
+    with connect() as db:
+        cursor = db.execute(
+            "INSERT INTO users (name, email, role, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+            (name.strip(), email.strip().lower(), role, passwords.hash_password(password),
+             datetime.now().isoformat(timespec="seconds")),
+        )
+        return cursor.lastrowid
+
+
+def set_language(user_id, language):
+    """Saves the teacher's dashboard language (en / ckb / ms) in the account."""
+    with connect() as db:
+        db.execute("UPDATE users SET language = ? WHERE id = ?", (language, user_id))
+
+
+def get_user(user_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
+def get_user_by_email(email):
+    with connect() as db:
+        return db.execute("SELECT * FROM users WHERE email = ?", (email.strip().lower(),)).fetchone()
+
+
+def list_users():
+    with connect() as db:
+        return db.execute("SELECT id, name, email, role, created_at FROM users ORDER BY role DESC, name").fetchall()
+
+
+def is_admin(user):
+    return user is not None and user["role"] == "Administrator"
+
+
+def is_viewer(user):
+    """Read-only account: may look at everything, may not change anything."""
+    return user is not None and user["role"] == "Viewer"
+
+
+def check_login(email, password):
+    """Returns the user if email + password are correct, otherwise None. The role comes from the stored account
+    (the Login page has no role choice since 2026-11-24). An older hash (scrypt) is upgraded to bcrypt after a
+    correct login - the SAME password, only stored in the new way."""
+    user = get_user_by_email(email)
+    if not user or not passwords.verify(user["password_hash"], password):
+        return None
+    if passwords.needs_rehash(user["password_hash"]):
+        with connect() as db:
+            db.execute("UPDATE users SET password_hash = ? WHERE id = ?", (passwords.hash_password(password), user["id"]))
+        user = get_user(user["id"])
+    return user
+
+
+def change_password(user_id, new_password):
+    with connect() as db:
+        db.execute("UPDATE users SET password_hash = ? WHERE id = ?",
+                   (passwords.hash_password(new_password), user_id))
+
+
+def update_account(user_id, name, email):
+    """Changes name + email. Returns False if another account already uses that email."""
+    email = email.strip().lower()
+    with connect() as db:
+        taken = db.execute("SELECT id FROM users WHERE email = ? AND id != ?", (email, user_id)).fetchone()
+        if taken:
+            return False
+        db.execute("UPDATE users SET name = ?, email = ? WHERE id = ?", (name.strip(), email, user_id))
+    return True
+
+
+_DEFAULT_PASSWORD_CHECKED = {}      # (email, password hash) -> True/False, in memory only
+
+
+def uses_default_password(user):
+    """True while an account still has the password it was created with (<removed> / <removed>).
+    Speed: the check (scrypt) takes 0.25-0.75 s and every page asks it for the warning banner, so the answer is
+    remembered for this exact password hash. A new password = a new hash = checked again (same answer as before)."""
+    default = next((a["password"] for a in DEFAULT_ACCOUNTS if a["email"] == user["email"]), None)
+    if default is None:
+        return False
+    key = (user["email"], user["password_hash"])
+    if key not in _DEFAULT_PASSWORD_CHECKED:
+        _DEFAULT_PASSWORD_CHECKED[key] = passwords.verify(user["password_hash"], default)
+    return _DEFAULT_PASSWORD_CHECKED[key]
+
+
+def add_login_event(email, success, address):
+    with connect() as db:
+        db.execute("INSERT INTO login_events (time, email, success, address) VALUES (?, ?, ?, ?)",
+                   (datetime.now().timestamp(), email.strip().lower()[:120], int(success), address or "?"))
+
+
+def recent_login_events(limit=20):
+    with connect() as db:
+        return db.execute("SELECT * FROM login_events ORDER BY time DESC LIMIT ?", (limit,)).fetchall()
+
+
+# ---------------- classes ----------------
+
+def create_class(teacher_id, course_code, course_name, room=""):
+    with connect() as db:
+        cursor = db.execute("INSERT INTO classes (teacher_id, course_code, course_name, room) VALUES (?, ?, ?, ?)",
+                            (teacher_id, course_code.strip(), course_name.strip(), room.strip()))
+        return cursor.lastrowid
+
+
+def list_classes(teacher_id=None):
+    """All classes with their teacher's name (only one teacher's classes if teacher_id is given)."""
+    sql = ("SELECT c.*, u.name AS teacher_name FROM classes c JOIN users u ON u.id = c.teacher_id "
+           + ("WHERE c.teacher_id = ? " if teacher_id is not None else "") + "ORDER BY u.name, c.course_code")
+    with connect() as db:
+        return db.execute(sql, (teacher_id,) if teacher_id is not None else ()).fetchall()
+
+
+def class_label(row):
+    return f"{row['course_code']} · {row['course_name']}"
+
+
+# ---------------- settings ----------------
+
+def get_settings():
+    """The saved settings, with defaults for anything not saved yet."""
+    settings = dict(DEFAULT_SETTINGS)
+    with connect() as db:
+        saved = {row["key"]: json.loads(row["value"]) for row in db.execute("SELECT key, value FROM settings")}
+    for key in settings:
+        if key in saved:
+            settings[key] = saved[key]
+    if "camera_source" not in saved and "camera_index" in saved:      # older version saved only a number
+        settings["camera_source"] = saved["camera_index"]
+    return settings
+
+
+def save_settings(settings):
+    with connect() as db:
+        for key, value in settings.items():
+            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, json.dumps(value)))
+
+
+# Critical emotion capture settings (head of department only): one row "capture" in the settings
+# table, so the teacher's normal settings above are not changed at all.
+
+def get_capture_settings():
+    from core.capture_rules import DEFAULT_CAPTURE_SETTINGS
+    settings = dict(DEFAULT_CAPTURE_SETTINGS)
+    with connect() as db:
+        row = db.execute("SELECT value FROM settings WHERE key = 'capture'").fetchone()
+    if row:
+        settings.update({k: v for k, v in json.loads(row["value"]).items() if k in settings})
+    return settings
+
+
+def students_informed_for(user):
+    """This user's own "Students were informed" switch. Never set by this user -> the shared value of the
+    settings table (how it worked before, so nothing changes until the user uses the switch)."""
+    if user is None:
+        return False
+    with connect() as db:
+        row = db.execute("SELECT students_informed FROM users WHERE id = ?", (user["id"],)).fetchone()
+    if row is None or row["students_informed"] is None:
+        return bool(get_settings()["students_informed"])
+    return bool(row["students_informed"])
+
+
+def set_students_informed(user_id, on):
+    with connect() as db:
+        db.execute("UPDATE users SET students_informed = ? WHERE id = ?", (int(bool(on)), user_id))
+
+
+def class_capture_allowed(class_id):
+    """The head of department's per-class consent switch "Capture allowed" (True for an unknown / no class
+    only if the class exists - a lesson without a class never captures)."""
+    if class_id is None:
+        return False
+    with connect() as db:
+        row = db.execute("SELECT capture_allowed FROM classes WHERE id = ?", (class_id,)).fetchone()
+    return bool(row and row["capture_allowed"])
+
+
+def set_class_capture_allowed(class_id, allowed):
+    """Returns False if there is no such class."""
+    with connect() as db:
+        cursor = db.execute("UPDATE classes SET capture_allowed = ? WHERE id = ?", (int(bool(allowed)), class_id))
+        return cursor.rowcount == 1
+
+
+def get_capture_switch():
+    """The head of department's on/off switch for the critical emotion capture: True / False,
+    or None if it was never used (then config.CAPTURE_CRITICAL decides)."""
+    with connect() as db:
+        row = db.execute("SELECT value FROM settings WHERE key = 'capture_enabled'").fetchone()
+    return None if row is None else bool(json.loads(row["value"]))
+
+
+def get_lan_mode():
+    """LAN mode (admin switch on the Health page): True = the dashboard also listens on the local network
+    (0.0.0.0) at the NEXT start. Never saved = False (only this laptop)."""
+    with connect() as db:
+        row = db.execute("SELECT value FROM settings WHERE key = 'lan_mode'").fetchone()
+    return bool(row and json.loads(row["value"]))
+
+
+def save_lan_mode(on):
+    with connect() as db:
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('lan_mode', ?)", (json.dumps(bool(on)),))
+
+
+def save_capture_switch(on):
+    with connect() as db:
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('capture_enabled', ?)", (json.dumps(bool(on)),))
+
+
+def save_capture_settings(settings):
+    with connect() as db:
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('capture', ?)", (json.dumps(settings),))
+
+
+# ---------------- sessions, records, alerts (numbers only) ----------------
+
+def start_session(started_at, class_name, demo, teacher_id=None, class_id=None, students_informed=None):
+    """Creates a session row and returns its id."""
+    with connect() as db:
+        cursor = db.execute("INSERT INTO sessions (class_name, demo, started_at, teacher_id, class_id, students_informed) "
+                            "VALUES (?, ?, ?, ?, ?, ?)", (class_name, int(demo), started_at, teacher_id, class_id,
+                                                         None if students_informed is None else int(students_informed)))
+        return cursor.lastrowid
+
+
+def end_session(session_id, ended_at):
+    with connect() as db:
+        db.execute("UPDATE sessions SET ended_at = ? WHERE id = ?", (ended_at, session_id))
+
+
+def add_record(session_id, record):
+    """One second of class numbers (including how many faces showed each of the 7 emotions)."""
+    with connect() as db:
+        db.execute(
+            "INSERT INTO records (session_id, time, total, high, medium, low, engagement_pct, low_share_pct, "
+            "emotions, activity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session_id, record["time"], record["total"], record["high"], record["medium"], record["low"],
+             record["engagement_pct"], record["low_share_pct"], json.dumps(record.get("emotion_counts", {})),
+             record.get("activity", "lecture")),
+        )
+
+
+def add_minute(session_id, minute):
+    """One minute of class numbers (averages of the 60 seconds) for the weekly report."""
+    with connect() as db:
+        db.execute(
+            "INSERT INTO session_minutes (session_id, time, students_detected, high_count, medium_count, "
+            "low_count, low_share, engagement_pct, emotions, activity, head, far_share, skipped, states) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session_id, minute["time"], minute["students_detected"], minute["high_count"],
+             minute["medium_count"], minute["low_count"], minute["low_share"], minute["engagement_pct"],
+             json.dumps(minute["emotions"]), minute.get("activity", "lecture"),
+             json.dumps(minute["head"]) if minute.get("head") else None, minute.get("far_share"),
+             json.dumps(minute["skipped"]) if minute.get("skipped") else None,
+             json.dumps(minute["states"]) if minute.get("states") else None),
+        )
+
+
+def save_summary(session_id, summary):
+    """The averages of a finished lesson (one row per lesson)."""
+    with connect() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO session_summary (session_id, teacher_id, class_id, started_at, "
+            "duration_minutes, avg_students, avg_engagement, high_pct, medium_pct, low_pct, emotion_totals, "
+            "alerts_count, longest_low_period) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session_id, summary["teacher_id"], summary["class_id"], summary["started_at"],
+             summary["duration_minutes"], summary["avg_students"], summary["avg_engagement"],
+             summary["high_pct"], summary["medium_pct"], summary["low_pct"],
+             json.dumps(summary["emotion_totals"]), summary["alerts_count"], summary["longest_low_period"]),
+        )
+
+
+def get_minutes(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM session_minutes WHERE session_id = ? ORDER BY time", (session_id,)).fetchall()
+
+
+def get_summary(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM session_summary WHERE session_id = ?", (session_id,)).fetchone()
+
+
+def summaries_between(start, end, teacher_id=None):
+    """Finished lessons between two times (seconds), with teacher + class names."""
+    sql = ("SELECT s.*, u.name AS teacher_name, c.course_code, c.course_name FROM session_summary s "
+           "JOIN sessions ses ON ses.id = s.session_id "
+           "LEFT JOIN users u ON u.id = s.teacher_id LEFT JOIN classes c ON c.id = s.class_id "
+           "WHERE s.started_at >= ? AND s.started_at < ?")
+    params = [start, end]
+    if not in_demo_database():
+        sql += " AND ses.demo = 0"          # simulated lessons never count in the real weekly report
+    if teacher_id is not None:
+        sql += " AND s.teacher_id = ?"
+        params.append(teacher_id)
+    with connect() as db:
+        return db.execute(sql + " ORDER BY s.started_at", params).fetchall()
+
+
+def save_alert(session_id, alert):
+    """Inserts the alert, or updates it if it is already saved (its peak and end change over time)."""
+    with connect() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO alerts (session_id, number, started_at, fired_at, ended_at, peak_low_pct, "
+            "peak_at, not_participating, total, main_emotion, why_numbers, why_text) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session_id, alert["number"], alert["started_at"], alert["fired_at"], alert["ended_at"],
+             alert["peak_low_pct"], alert["peak_at"], alert["not_participating"], alert["total"],
+             alert["main_emotion"],
+             json.dumps(alert["explain"]) if alert.get("explain") else None, alert.get("explain_text")),
+        )
+
+
+def save_insight(session_id, insight):
+    """One piece of advice from the AI teaching assistant (about the whole class, never one student)."""
+    with connect() as db:
+        db.execute("INSERT INTO insights (session_id, time, key, message) VALUES (?, ?, ?, ?)",
+                   (session_id, insight["time"], insight.get("saved_key", insight["key"]), insight["message"]))
+
+
+def get_insights(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM insights WHERE session_id = ? ORDER BY time", (session_id,)).fetchall()
+
+
+def save_suggestions(session_id, data):
+    with connect() as db:
+        db.execute("INSERT INTO alert_suggestions (session_id, alert_number, time, source, items) VALUES (?, ?, ?, ?, ?)",
+                   (session_id, data["alert_number"], data["time"], data["source"], json.dumps(data["items"])))
+
+
+def latest_suggestions(session_id):
+    """The last suggestions shown in a session (or None)."""
+    with connect() as db:
+        return db.execute("SELECT * FROM alert_suggestions WHERE session_id = ? ORDER BY time DESC LIMIT 1",
+                          (session_id,)).fetchone()
+
+
+def add_tip_feedback(session_id, entry):
+    with connect() as db:
+        db.execute(
+            "INSERT INTO tip_feedback (session_id, alert_number, tip_id, verdict, source, time, reaction_seconds, "
+            "engagement_before, low_share_before) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session_id, entry["alert_number"], entry["tip_id"], entry["verdict"], entry["source"], entry["time"],
+             entry["reaction_seconds"], entry["engagement_before"], entry["low_share_before"]))
+
+
+def add_tip_result(session_id, result):
+    """Engagement 3 minutes after "I tried this"."""
+    with connect() as db:
+        db.execute("UPDATE tip_feedback SET engagement_after = ?, low_share_after = ? "
+                   "WHERE session_id = ? AND tip_id = ? AND time = ?",
+                   (result["engagement_after"], result["low_share_after"], session_id, result["tip_id"],
+                    result["time"]))
+
+
+def get_tip_feedback(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM tip_feedback WHERE session_id = ? ORDER BY time", (session_id,)).fetchall()
+
+
+def save_lesson_summary(session_id, source, summary, idea):
+    """The short summary of a finished lesson ("code" or "ai" made it)."""
+    with connect() as db:
+        db.execute("INSERT OR REPLACE INTO lesson_summaries (session_id, source, summary, idea) VALUES (?, ?, ?, ?)",
+                   (session_id, source, summary, idea))
+
+
+def get_lesson_summary(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM lesson_summaries WHERE session_id = ?", (session_id,)).fetchone()
+
+
+def save_weekly_sentence(week, teacher_id, class_id, numbers, sentence, created_at):
+    with connect() as db:
+        db.execute("INSERT OR REPLACE INTO weekly_sentences (week, teacher_id, class_id, numbers, sentence, created_at) "
+                   "VALUES (?, ?, ?, ?, ?, ?)", (week, teacher_id, class_id, numbers, sentence, created_at))
+
+
+def get_weekly_sentence(week, teacher_id, class_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM weekly_sentences WHERE week = ? AND teacher_id = ? AND class_id = ?",
+                          (week, teacher_id, class_id)).fetchone()
+
+
+def save_coach_message(session_id, message):
+    with connect() as db:
+        db.execute("INSERT INTO coach_messages (session_id, time, kind, level, engagement, tip_id, sound, "
+                   "headline, action, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   (session_id, message["time"], message["kind"], message["level"], message["engagement"],
+                    message["tip_id"], int(message["sound"]), message.get("headline"), message.get("action"),
+                    json.dumps(message["details"]) if message.get("details") else None))
+
+
+def get_coach_messages(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM coach_messages WHERE session_id = ? ORDER BY time", (session_id,)).fetchall()
+
+
+def save_instant_alert(session_id, alert):
+    with connect() as db:
+        db.execute("INSERT INTO instant_alerts (session_id, time, kind, numbers, tip, shown) VALUES (?, ?, ?, ?, ?, ?)",
+                   (session_id, alert["time"], alert["kind"], json.dumps(alert["numbers"]), alert.get("tip"),
+                    int(alert.get("shown", True))))
+
+
+def get_instant_alerts(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM instant_alerts WHERE session_id = ? ORDER BY time", (session_id,)).fetchall()
+
+
+def save_coach_check(session_id, check):
+    with connect() as db:
+        db.execute("INSERT INTO coach_checks (session_id, time, message_time, tip_id, answer, engagement_before, "
+                   "engagement_after, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                   (session_id, check["time"], check["message_time"], check["tip_id"], check["answer"],
+                    check["engagement_before"], check["engagement_after"], check["result"]))
+
+
+def get_coach_checks(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM coach_checks WHERE session_id = ? ORDER BY time", (session_id,)).fetchall()
+
+
+def save_coach_tip_feedback(session_id, record):
+    with connect() as db:
+        db.execute("INSERT INTO coach_tip_feedback (session_id, time, tip_id, tip_type, situation, level, answer, "
+                   "engagement_before, engagement_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   (session_id, record["time"], record["tip_id"], record["tip_type"], record.get("situation"),
+                    record.get("level"), record["answer"], record.get("engagement_before"),
+                    record.get("engagement_after")))
+
+
+def save_coach_tip_after(session_id, record):
+    """The class engagement 5 min after a 👍/👎 answer (the row was saved at the answer)."""
+    with connect() as db:
+        db.execute("UPDATE coach_tip_feedback SET engagement_after = ? WHERE session_id = ? AND time = ? AND tip_id = ?",
+                   (record.get("engagement_after"), session_id, record["time"], record["tip_id"]))
+
+
+def coach_tip_scores(teacher_id, better_points=None):
+    """{tip id: score} for THIS teacher's AI Coach tips: +1 Useful, -1 Not useful, +0.5 when Useful AND the class
+    engagement was higher 5 min after ("after", not "because"). Real lessons only (demo database: all)."""
+    better_points = config.COACH_BETTER_POINTS if better_points is None else better_points
+    demo = "" if in_demo_database() else " AND s.demo = 0"
+    scores = {}
+    with connect() as db:
+        for r in db.execute("SELECT f.tip_id, f.answer, f.engagement_before, f.engagement_after FROM coach_tip_feedback f "
+                            "JOIN sessions s ON s.id = f.session_id WHERE s.teacher_id = ?" + demo, (teacher_id,)):
+            score = 1 if r["answer"] == "useful" else -1
+            if (r["answer"] == "useful" and r["engagement_after"] is not None and r["engagement_before"] is not None
+                    and r["engagement_after"] - r["engagement_before"] >= better_points):
+                score += 0.5
+            scores[r["tip_id"]] = scores.get(r["tip_id"], 0) + score
+    return scores
+
+
+def coach_tip_summary(session_id):
+    """'Most helpful tips' of one lesson: per tip the 👍 / 👎 counts and the average engagement change after."""
+    with connect() as db:
+        rows = db.execute("SELECT tip_id, tip_type, SUM(answer = 'useful') AS useful, SUM(answer = 'not_useful') AS "
+                          "not_useful, AVG(engagement_after - engagement_before) AS change, COUNT(*) AS n "
+                          "FROM coach_tip_feedback WHERE session_id = ? GROUP BY tip_id, tip_type", (session_id,)).fetchall()
+    tips = [{"tip_id": r["tip_id"], "type": r["tip_type"], "useful": r["useful"], "not_useful": r["not_useful"],
+             "change": round(r["change"], 1) if r["change"] is not None else None} for r in rows]
+    return sorted(tips, key=lambda t: (-(t["useful"] - t["not_useful"]), -(t["change"] or 0)))
+
+
+def working_tips(teacher_id, better_points=None):
+    """Tip ids that helped THIS teacher before (best first): from the 3-minute checks and from
+    'I tried this' with engagement before/after. A tip counts when it helped in at least half of its tries."""
+    better_points = config.COACH_BETTER_POINTS if better_points is None else better_points
+    demo = "" if in_demo_database() else " AND s.demo = 0"
+    results = {}                                     # tip_id -> [better, tries]
+    with connect() as db:
+        rows = db.execute("SELECT c.tip_id, c.result = 'better' AS better FROM coach_checks c "
+                          "JOIN sessions s ON s.id = c.session_id WHERE s.teacher_id = ? AND c.tip_id IS NOT NULL"
+                          + demo, (teacher_id,)).fetchall()
+        rows += db.execute("SELECT f.tip_id, f.engagement_after - f.engagement_before >= ? AS better "
+                           "FROM tip_feedback f JOIN sessions s ON s.id = f.session_id WHERE s.teacher_id = ? "
+                           "AND f.verdict = 'tried' AND f.engagement_after IS NOT NULL" + demo,
+                           (better_points, teacher_id)).fetchall()
+    for row in rows:
+        counts = results.setdefault(row["tip_id"], [0, 0])
+        counts[0] += int(row["better"])
+        counts[1] += 1
+    good = [(better / tries, better, tip) for tip, (better, tries) in results.items() if better and better / tries >= 0.5]
+    return [tip for _, _, tip in sorted(good, reverse=True)]
+
+
+def activity_minutes_between(start, end, teacher_id=None):
+    """Per-minute engagement with the activity (for 'engagement per activity' in the weekly report)."""
+    sql = ("SELECT s.teacher_id, s.class_id, m.activity, m.engagement_pct FROM session_minutes m "
+           "JOIN sessions s ON s.id = m.session_id WHERE m.time >= ? AND m.time < ? AND m.students_detected > 0")
+    params = [start, end]
+    if not in_demo_database():
+        sql += " AND s.demo = 0"
+    if teacher_id is not None:
+        sql += " AND s.teacher_id = ?"
+        params.append(teacher_id)
+    with connect() as db:
+        return db.execute(sql, params).fetchall()
+
+
+def save_real_check(session_id, user_id, observed, result):
+    with connect() as db:
+        return db.execute(
+            "INSERT INTO real_class_checks (session_id, user_id, created_at, observed, observed_episodes, alerts, "
+            "matches, missed, false_alerts, caught_pct, correct_alerts_pct) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session_id, user_id, datetime.now().timestamp(), observed, result["observed_episodes"], result["alerts"],
+             result["matches"], result["missed"], result["false_alerts"], result["caught_pct"],
+             result["correct_alerts_pct"])).lastrowid
+
+
+def list_real_checks(user_id=None):
+    """Newest first. user_id: only the checks this user saved (None = all, for the administrator)."""
+    sql = "SELECT * FROM real_class_checks" + (" WHERE user_id = ?" if user_id is not None else "")
+    with connect() as db:
+        return db.execute(sql + " ORDER BY created_at DESC", (user_id,) if user_id is not None else ()).fetchall()
+
+
+def save_sus(user_id, participant, role, answers, score):
+    with connect() as db:
+        return db.execute("INSERT INTO sus_answers (user_id, participant, role, answers, score, created_at) "
+                          "VALUES (?, ?, ?, ?, ?, ?)", (user_id, participant, role, json.dumps(answers), score,
+                                                        datetime.now().timestamp())).lastrowid
+
+
+def list_sus(user_id=None):
+    sql = "SELECT * FROM sus_answers" + (" WHERE user_id = ?" if user_id is not None else "")
+    with connect() as db:
+        rows = db.execute(sql + " ORDER BY created_at DESC", (user_id,) if user_id is not None else ()).fetchall()
+    return [{**dict(row), "answers": json.loads(row["answers"])} for row in rows]
+
+
+def save_observer_rating(session_id, user_id, time, round_number, observer, anon_id, rating, system):
+    """One observer rating (upgrade Step D). If the same observer rates the same student again in the same round,
+    the newer rating replaces the older one (a correction)."""
+    with connect() as db:
+        db.execute("DELETE FROM observer_ratings WHERE session_id = ? AND round = ? AND observer = ? AND anon_id = ?",
+                   (session_id, round_number, observer, anon_id))
+        db.execute("INSERT INTO observer_ratings (session_id, user_id, time, round, observer, anon_id, rating, "
+                   "system_emotion_only, system_multi_cue, head) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   (session_id, user_id, time, round_number, observer, anon_id, rating,
+                    system.get("emotion_only"), system.get("multi_cue"), system.get("head")))
+
+
+def list_observer_ratings(session_ids=None):
+    """All ratings (or only these lessons), oldest first."""
+    sql, values = "SELECT * FROM observer_ratings", ()
+    if session_ids is not None:
+        ids = list(session_ids) or [-1]
+        sql += f" WHERE session_id IN ({', '.join('?' for _ in ids)})"
+        values = tuple(ids)
+    with connect() as db:
+        return [dict(row) for row in db.execute(sql + " ORDER BY time, id", values).fetchall()]
+
+
+def close_unfinished_sessions(db):
+    """If the app was closed during a lesson, end that session (and its alerts)
+    at the time of its last saved record, so nothing stays 'ongoing' forever."""
+    for session in db.execute("SELECT id, started_at FROM sessions WHERE ended_at IS NULL").fetchall():
+        last = db.execute("SELECT MAX(time) FROM records WHERE session_id = ?", (session["id"],)).fetchone()[0]
+        end = last or session["started_at"]
+        db.execute("UPDATE sessions SET ended_at = ? WHERE id = ?", (end, session["id"]))
+        db.execute("UPDATE alerts SET ended_at = ? WHERE session_id = ? AND ended_at IS NULL", (end, session["id"]))
+    add_missing_summaries(db)
+
+
+def add_missing_summaries(db):
+    """Job 2 (2026-11-23): a lesson that ended because the app was closed got NO summary, so it was missing from
+    Records and its lesson report, while its captures were shown on Review captures. Its summary is now worked
+    out from its per-second records (the same sums as web/history.py at Stop). Numbers only."""
+    rows = db.execute("SELECT s.id, s.started_at, s.ended_at, s.teacher_id, s.class_id FROM sessions s "
+                      "LEFT JOIN session_summary ss ON ss.session_id = s.id "
+                      "WHERE s.ended_at IS NOT NULL AND ss.session_id IS NULL").fetchall()
+    for s in rows:
+        records = db.execute("SELECT total, high, medium, low, engagement_pct, emotions FROM records "
+                             "WHERE session_id = ?", (s["id"],)).fetchall()
+        if not records:
+            continue                                         # nothing was measured: nothing to show
+        faces = sum(r["total"] for r in records) or 1
+        with_faces = [r for r in records if r["total"]]
+        emotions = {}
+        for r in records:
+            for emotion, count in json.loads(r["emotions"] or "{}").items():
+                emotions[emotion] = emotions.get(emotion, 0) + count
+        alerts = db.execute("SELECT started_at, ended_at FROM alerts WHERE session_id = ?", (s["id"],)).fetchall()
+        db.execute(
+            "INSERT OR REPLACE INTO session_summary (session_id, teacher_id, class_id, started_at, duration_minutes, "
+            "avg_students, avg_engagement, high_pct, medium_pct, low_pct, emotion_totals, alerts_count, "
+            "longest_low_period) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (s["id"], s["teacher_id"], s["class_id"], s["started_at"], round((s["ended_at"] - s["started_at"]) / 60, 1),
+             round(sum(r["total"] for r in records) / len(records), 1),
+             round(sum(r["engagement_pct"] for r in with_faces) / len(with_faces), 1) if with_faces else 0,
+             round(100 * sum(r["high"] for r in records) / faces, 1),
+             round(100 * sum(r["medium"] for r in records) / faces, 1),
+             round(100 * sum(r["low"] for r in records) / faces, 1),
+             json.dumps(emotions), len(alerts),
+             max([(a["ended_at"] or s["ended_at"]) - a["started_at"] for a in alerts], default=0)))
+
+
+def list_sessions(limit=30, teacher_id=None):
+    """Newest sessions first (for the dropdown on the Alerts page). teacher_id: only that teacher's."""
+    sql = ("SELECT s.*, (SELECT COUNT(*) FROM alerts a WHERE a.session_id = s.id) AS alert_count FROM sessions s "
+           "WHERE 1 = 1 "
+           + ("AND s.demo = 0 " if not in_demo_database() else "")     # real database: real lessons only
+           + ("AND s.teacher_id = ? " if teacher_id is not None else "")
+           + "ORDER BY s.started_at DESC, s.id DESC LIMIT ?")
+    params = (teacher_id, limit) if teacher_id is not None else (limit,)
+    with connect() as db:
+        return db.execute(sql, params).fetchall()
+
+
+def get_session(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
+
+
+def get_records(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM records WHERE session_id = ? ORDER BY time", (session_id,)).fetchall()
+
+
+def get_alerts(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM alerts WHERE session_id = ? ORDER BY number", (session_id,)).fetchall()
+
+
+# ---------------- feedback ----------------
+
+def add_feedback(teacher_id, class_id, problems, other_text, details, severity, camera_status, fps,
+                 students_detected, created_at=None):
+    with connect() as db:
+        cursor = db.execute(
+            "INSERT INTO feedback (teacher_id, class_id, problems, other_text, details, severity, created_at, "
+            "status, camera_status, fps, students_detected) VALUES (?, ?, ?, ?, ?, ?, ?, 'New', ?, ?, ?)",
+            (teacher_id, class_id, json.dumps(problems), other_text, details, severity,
+             created_at or datetime.now().timestamp(), camera_status, fps, students_detected),
+        )
+        return cursor.lastrowid
+
+
+def list_feedback(teacher_id=None, limit=50, start=None, end=None):
+    """Newest first. teacher_id: only that teacher's reports. start/end: only between these times."""
+    sql = ("SELECT f.*, u.name AS teacher_name, c.course_code, c.course_name FROM feedback f "
+           "JOIN users u ON u.id = f.teacher_id LEFT JOIN classes c ON c.id = f.class_id WHERE 1 = 1")
+    params = []
+    if teacher_id is not None:
+        sql += " AND f.teacher_id = ?"
+        params.append(teacher_id)
+    if start is not None:
+        sql += " AND f.created_at >= ? AND f.created_at < ?"
+        params += [start, end]
+    with connect() as db:
+        return db.execute(sql + " ORDER BY f.created_at DESC LIMIT ?", params + [limit]).fetchall()
+
+
+def set_feedback_status(feedback_id, status):
+    if status not in FEEDBACK_STATUSES:
+        raise ValueError(f"Status must be one of {FEEDBACK_STATUSES}")
+    with connect() as db:
+        return db.execute("UPDATE feedback SET status = ? WHERE id = ?", (status, feedback_id)).rowcount == 1
+
+
+FEEDBACK_REPLY_MAX = 300           # characters
+
+
+def set_feedback_reply(feedback_id, reply):
+    """The head of department's short answer to the teacher (empty text removes it)."""
+    reply = reply.strip()[:FEEDBACK_REPLY_MAX]
+    with connect() as db:
+        return db.execute("UPDATE feedback SET reply = ?, replied_at = ? WHERE id = ?",
+                          (reply, datetime.now().timestamp() if reply else None, feedback_id)).rowcount == 1
+
+
+def count_feedback():
+    """How many reports are New / Seen / Fixed, e.g. {"New": 2, "Seen": 1, "Fixed": 4}."""
+    with connect() as db:
+        rows = db.execute("SELECT status, COUNT(*) AS n FROM feedback GROUP BY status").fetchall()
+    counts = {status: 0 for status in FEEDBACK_STATUSES}
+    counts.update({row["status"]: row["n"] for row in rows})
+    return counts

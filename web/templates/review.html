@@ -1,0 +1,161 @@
+{# Critical emotion capture - Review captures (web/capture_pages.py, js/review.js).
+   The lecturer answers for each captured critical moment: Yes (the detector was right) or No (wrong).
+   Photos are blurred until "Show" (logged), only on the classroom computer, never downloaded. #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("capture.review_captures") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+{# The text key of each status (written out in full, so the language check finds every key) #}
+{% set STATUS = {"pending": "capture.status_pending", "accepted": "capture.status_accepted",
+                 "rejected": "capture.status_rejected", "expired": "capture.status_expired",
+                 "deleted_on_request": "capture.status_deleted_on_request"} %}
+{% set ROWS = {"front": "capture.row_front", "middle": "capture.row_middle", "back": "capture.row_back"} %}
+{% set SIDES = {"left": "capture.side_left", "centre": "capture.side_centre", "right": "capture.side_right"} %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("capture.review_captures")) }}</h1>
+    <span class="pill high">{{ icons.lock() }} {{ t("capture.support_only") }}</span>
+  </div>
+  {% if is_admin %}<a class="link-button" href="{{ url_for('settings') }}#privacy">{{ t("capture.capture_settings_link") }}</a>{% endif %}
+</header>
+
+{# Numbers (also shown online / on a phone) #}
+<section class="kpis capture-kpis">
+  {% for status in ("pending", "accepted", "rejected", "expired") %}
+    <div class="card kpi"><div class="kpi-body">
+      <div class="kpi-label">{{ t(STATUS[status]) }}</div>
+      <div class="kpi-value {{ 't-low' if status == 'pending' and counts.pending }}">{{ counts[status] }}</div></div></div>
+  {% endfor %}
+</section>
+
+{# Part 2: learning from the teachers without images - Yes-rate and the threshold used now, per emotion #}
+<section class="card table-card" id="yes-rates">
+  <div class="card-head"><b>{{ t("capstatus.yes_rate_title") }}</b>
+    <span class="muted small">{{ t("capstatus.yes_rate_note") }}</span></div>
+  <div class="table-wrap"><table class="alerts-table">
+    <thead><tr><th>{{ t("model.emotion") }}</th><th>{{ t("capstatus.yes") }}</th><th>{{ t("capstatus.no") }}</th>
+      <th>{{ t("capstatus.yes_rate") }}</th><th>{{ t("capstatus.threshold_now") }}</th></tr></thead>
+    <tbody>{% for r in yes_rates %}<tr><td>{{ tr(r.emotion | capitalize) }}</td><td>{{ r.yes }}</td><td>{{ r.no }}</td>
+      <td>{{ r.rate ~ '%' if r.rate is not none else '–' }}</td><td>{{ "%.2f"|format(thresholds[r.emotion]) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+{# Who may see a photo (shown to everyone on this page) #}
+<div class="card empty-state photo-rule" id="photo-rule" role="note">
+  <span class="empty-icon">{{ icons.lock() }}</span>
+  <p>{{ t("capture.photo_rule") }}</p>
+</div>
+
+{% if class_counts is not none %}
+  {# Head of department: the STATUS of every capture (no photo here); accepted photos are in Accepted cases #}
+  <section class="card table-card" id="capture-status">
+    <div class="card-head"><b>{{ t("capture.status_every_capture") }}</b></div>
+    <div class="table-wrap"><table class="alerts-table">
+      <thead><tr><th>{{ t("records.class") }}</th><th>{{ t("records.date") }}</th><th>{{ t("common.time") }}</th>
+        <th>{{ t("model.emotion") }}</th><th>{{ t("common.status") }}</th><th>{{ t("capture.reviewed_by") }}</th>
+        <th>{{ t("capture.photo_col") }}</th><th>{{ t("capture.feedback_given") }}</th></tr></thead>
+      <tbody>{% for s in status_rows %}<tr data-capture="{{ s.id }}" data-id="{{ s.id }}"><td translate="no">{{ s.class_name }}</td><td>{{ s.date }}</td><td>{{ s.time }}</td>
+        <td>{{ tr(s.emotion | capitalize) }}</td><td><span class="pill {{ s.pill }}">{{ t(STATUS[s.status]) }}</span></td>
+        <td translate="no">{{ s.reviewer or "–" }}</td>
+        {# 2026-11-24: an ACCEPTED case shows the same photo the lecturer sees (blurred until "Show", logged) #}
+        <td>{% if s.photo_in_accepted and local %}<div class="capture-photo protected status-photo">
+              <img src="{{ url_for('capture_photo', capture_id=s.id) }}" alt="{{ t('capture.photo_alt', id=s.anon_id) }}" draggable="false">
+              <button class="btn btn-small btn-light show-btn" type="button">{{ t("capture.show") }}</button></div>
+            {% elif s.photo_in_accepted %}{{ t("capture.photos_only_on_classroom_computer") }}{% else %}–{% endif %}</td>
+        {# "Feedback given" (moved here from the old Accepted cases page): only for accepted cases #}
+        <td>{% if s.status == "accepted" %}<input type="checkbox" class="toggle feedback-given" aria-label="{{ t('capture.feedback_given') }}" {% if s.feedback_given %}checked{% endif %}>{% else %}–{% endif %}</td></tr>
+      {% else %}<tr><td colspan="8" class="table-empty">{{ t("capture.nothing_to_review") }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <section class="card table-card" id="class-counts">
+    <div class="card-head"><b>{{ t("capture.counts_per_class") }}</b></div>
+    <div class="table-wrap"><table class="alerts-table">
+      <thead><tr><th>{{ t("records.class") }}</th><th>{{ t("capture.captured_col") }}</th>
+        {% for status in ("pending", "accepted", "rejected", "expired") %}<th>{{ t(STATUS[status]) }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for c in class_counts %}<tr><td translate="no">{{ c.name }}</td><td>{{ c.captured }}</td>
+        {% for status in ("pending", "accepted", "rejected", "expired") %}<td>{{ c[status] }}</td>{% endfor %}</tr>
+      {% else %}<tr><td colspan="6" class="muted">{{ t("capture.nothing_to_review") }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+{% elif not local %}
+  {# Online link or phone: numbers only #}
+  <div class="card empty-state" role="status"><span class="empty-icon">{{ icons.lock() }}</span>
+    <p>{{ t("capture.photos_only_on_classroom_computer") }}</p></div>
+{% else %}
+
+{# Filter: lesson, status, emotion #}
+<form class="card capture-filter" method="get" action="{{ url_for('review') }}">
+  <label class="field-label" for="f-lesson">{{ t("common.lesson") }}</label>
+  <select class="input" id="f-lesson" name="lesson">
+    <option value="">{{ t("capture.all_lessons") }}</option>
+    {% for lesson in lessons %}
+      <option value="{{ lesson.id }}" {% if filters.lesson_id == lesson.id %}selected{% endif %} translate="no">{{ lesson.label }} ({{ lesson.captures }})</option>
+    {% endfor %}
+  </select>
+  <label class="field-label" for="f-status">{{ t("common.status") }}</label>
+  <select class="input" id="f-status" name="status">
+    <option value="">{{ t("settings.all_reports") }}</option>
+    {% for status in statuses %}
+      <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ t(STATUS[status]) }}</option>
+    {% endfor %}
+  </select>
+  <label class="field-label" for="f-emotion">{{ t("model.emotion") }}</label>
+  <select class="input" id="f-emotion" name="emotion">
+    <option value="">{{ t("settings.all_reports") }}</option>
+    {% for emotion in emotions %}
+      <option value="{{ emotion }}" {% if filters.emotion == emotion %}selected{% endif %}>{{ tr(emotion | capitalize) }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-small" type="submit">{{ t("capture.filter") }}</button>
+</form>
+
+<p class="hint">{{ t("capture.keyboard_hint") }}</p>
+
+{# The captures, newest first (Part 2) #}
+<section class="capture-grid" id="capture-grid">
+  {% for c in cards %}
+    <article class="card capture-card {{ 'is-pending' if c.status == 'pending' }}" data-id="{{ c.id }}" data-status="{{ c.status }}" tabindex="0">
+      <div class="capture-photo protected">
+        {% if c.has_photo %}
+          <img src="{{ url_for('capture_photo', capture_id=c.id) }}" alt="{{ t('capture.photo_alt', id=c.anon_id) }}" draggable="false">
+          <button class="btn btn-small btn-light show-btn" type="button">{{ t("capture.show") }}</button>
+        {% else %}
+          <span class="capture-no-photo">{{ t("capture.photo_deleted") }}</span>
+        {% endif %}
+      </div>
+      <div class="capture-info">
+        <b><span translate="no">{{ c.anon_id }}</span> · {{ tr(c.emotion | capitalize) }}</b>
+        <span class="pill {{ c.pill }} capture-status">{{ t(STATUS[c.status]) }}</span>
+        <span class="muted small">{{ t("capture.confidence_n", n=c.confidence) }} · {{ c.time }}</span>
+        {% if c.class_name or c.lesson %}<span class="muted small" translate="no">{{ c.class_name }}{% if c.lesson %} · {{ c.lesson }}{% endif %}</span>{% endif %}
+        {% if c.position %}{% set p = c.position.split("-") %}<span class="muted small capture-position">{{ icons.users() }} {{ t("capture.position", row=t(ROWS[p[0]]), side=t(SIDES[p[1]])) }}</span>{% endif %}
+        {% if c.has_photo %}<span class="hint capture-countdown">{{ t("capture.deleted_in_n_days", n=c.days_left) }}</span>{% endif %}
+      </div>
+      <div class="capture-actions">
+        {% if c.status == "pending" %}
+          <button class="btn btn-yes" type="button" data-answer="yes">{{ t("capture.yes_correct") }}</button>
+          <button class="btn btn-light btn-no" type="button" data-answer="no">{{ t("capture.no_wrong") }}</button>
+        {% endif %}
+        {% if c.has_photo %}
+          <details class="capture-menu">
+            <summary aria-label="{{ t('common.more') }}">⋯</summary>
+            <button class="link-button delete-now" type="button">{{ t("capture.delete_now") }}</button>
+          </details>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <div class="card empty-state"><span class="empty-icon">{{ icons.check() }}</span>
+      <p>{{ t("capture.nothing_to_review") }}</p></div>
+  {% endfor %}
+</section>
+{% endif %}
+<div class="message" id="review-message" role="status" hidden></div>
+
+<script>const CAPTURE_IDLE_MINUTES = {{ idle_minutes | tojson }};</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/review.js') }}"></script>
+{% endblock %}

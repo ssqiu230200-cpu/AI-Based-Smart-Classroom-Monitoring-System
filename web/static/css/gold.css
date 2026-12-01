@@ -1,0 +1,320 @@
+/* ============================================================
+   SMART CLASSROOM - Job 5 (2026-11-23): gold + glass + 3D crystal
+   Loaded after style.css and theme.css by the Login page and every page after login (base.html).
+   Reference: docs/design/login_reference.png
+   - deep purple background with a soft glow and a faint grid (theme.css), glass cards
+   - GOLD (#F3C86F -> #E5A83C) is the main highlight: main buttons, the active menu item, key numbers, labels
+   - the engagement colours are NOT changed: High #2FD4A3 · Medium #6FA4FF · Low #FF8A57 (style.css)
+   - speed: no blur on the dashboard pages, only CSS + inline SVG; the only animation is the slow crystal float,
+     and it stops with "reduce motion"
+   Remove the <link> to this file to get the previous look back.
+   ============================================================ */
+
+:root {
+  --gold-grad: linear-gradient(135deg, #F3C86F 0%, #E5A83C 100%);
+  --gold-grad-soft: linear-gradient(135deg, rgba(243, 200, 111, 0.22), rgba(229, 168, 60, 0.08));
+  --glass-card: linear-gradient(150deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025));
+  --glass-edge: rgba(201, 190, 255, 0.22);
+  --gold-glow: 0 0 18px rgba(229, 168, 60, 0.35);
+}
+
+/* ---------------- background: a little warmer glow behind the content ---------------- */
+.aurora {
+  background:
+    radial-gradient(760px 560px at 8% 4%, rgba(123, 97, 255, 0.36) 0%, transparent 62%),
+    radial-gradient(640px 520px at 62% 48%, rgba(155, 92, 255, 0.16) 0%, transparent 65%),
+    radial-gradient(820px 620px at 100% 100%, rgba(229, 168, 60, 0.16) 0%, transparent 60%),
+    linear-gradient(160deg, #0E0A40 0%, #1A0F5C 52%, #2D0140 100%);
+}
+
+/* ---------------- glass cards ---------------- */
+.card {
+  background: var(--glass-card), rgba(24, 14, 84, 0.72);
+  border-color: var(--glass-edge);
+}
+
+/* ---------------- buttons: main = gold, the others = glass ---------------- */
+.btn, .btn-gold {
+  color: #2A1800;
+  font-weight: 700;
+  border: 1px solid rgba(255, 236, 190, 0.65);
+  background: var(--gold-grad);
+  box-shadow: 0 6px 22px rgba(229, 168, 60, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.btn-gold { padding: 7px 14px; border-radius: 999px; font-size: 12.5px; cursor: pointer; }
+.btn-light, .btn-ghost {
+  color: #fff;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(201, 190, 255, 0.3);
+}
+
+/* ---------------- page header: small gold label + big title ---------------- */
+.page-eyebrow {
+  margin: 2px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #F3C86F;
+}
+.page-eyebrow::after { content: ""; width: 48px; height: 1px; background: var(--gold-grad); box-shadow: var(--gold-glow); }
+.page-title { font-size: clamp(22px, 2.6vw, 30px); letter-spacing: 0.01em; color: #EDE8FF; }
+.page-title b { background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------------- glass stat tiles with gold numbers (Live Monitor, Records, AI Model) ---------------- */
+.kpi {
+  background: var(--glass-card), rgba(30, 18, 96, 0.7);
+  border: 1px solid var(--glass-edge);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.kpi:hover { border-color: rgba(243, 200, 111, 0.45); box-shadow: var(--shadow), 0 0 22px rgba(229, 168, 60, 0.14); }
+.kpi-value:not(.t-high):not(.t-medium):not(.t-low) {
+  background: var(--gold-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(229, 168, 60, 0.25));
+}
+.kpi-icon { background: rgba(255, 255, 255, 0.06); border-color: rgba(243, 200, 111, 0.28); }
+
+/* ---------------- sidebar: bigger items, clear hover, ACTIVE = glass + gold left glow + gold icon + bold white ---------------- */
+.brand { gap: 10px; font-size: 14.5px; }
+.crystal-brand {
+  width: 18px;
+  height: 27px;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  filter: drop-shadow(0 0 6px rgba(229, 168, 60, 0.55)) drop-shadow(0 0 10px rgba(123, 97, 255, 0.5));
+  animation: float-small 6s ease-in-out infinite alternate;
+}
+@keyframes float-small { from { translate: 0 0; } to { translate: 0 -3px; } }
+.nav { gap: 6px; }
+.nav a {
+  padding: 12px 14px;
+  font-size: 14px;
+  gap: 12px;
+  border-radius: 12px;
+  transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.18s;
+}
+.nav svg { width: 18px; height: 18px; flex-shrink: 0; }
+.nav a:hover {
+  color: #fff;
+  background: rgba(201, 190, 255, 0.12);
+  border-color: rgba(201, 190, 255, 0.25);
+  transform: translateX(2px);
+}
+html[dir="rtl"] .nav a:hover { transform: translateX(-2px); }
+.nav a.active {
+  color: #fff;
+  font-weight: 700;
+  background: linear-gradient(90deg, rgba(243, 200, 111, 0.18), rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0.03));
+  border-color: rgba(243, 200, 111, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), -6px 0 22px -6px rgba(229, 168, 60, 0.55);
+}
+html[dir="rtl"] .nav a.active {
+  background: linear-gradient(270deg, rgba(243, 200, 111, 0.18), rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 6px 0 22px -6px rgba(229, 168, 60, 0.55);
+}
+.nav a.active svg { color: #F3C86F; filter: drop-shadow(0 0 6px rgba(229, 168, 60, 0.7)); }
+.nav a.active::before {
+  inset-inline-start: -14px;
+  width: 4px;
+  background: var(--gold-grad);
+  box-shadow: 0 0 14px rgba(243, 200, 111, 0.9), 0 0 28px rgba(229, 168, 60, 0.5);
+}
+
+/* ---------------- Login (same layout and functions, new look) ---------------- */
+.eyebrow { color: #F3C86F; font-weight: 600; display: flex; align-items: center; gap: 14px; }
+.eyebrow::after { content: ""; width: 56px; height: 1px; background: var(--gold-grad); }
+.holo-text {                                    /* the last word of the headline: gold */
+  background: var(--gold-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(229, 168, 60, 0.35));
+}
+.login-pitch h1 { font-weight: 700; }
+.features li { align-items: center; color: #E2DCFA; }
+.features svg {                                 /* each feature icon in a small glass square */
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 7px;
+  border-radius: 9px;
+  color: #E9E3FF;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(201, 190, 255, 0.28);
+  flex-shrink: 0;
+}
+.login-pitch { max-width: 500px; }
+.login-pitch h1 { font-size: 40px; }
+.login-facts { grid-template-columns: repeat(5, auto); width: min(660px, 100%); max-width: none; }
+.login-pitch .login-facts { width: min(660px, calc(55vw - 120px)); }
+.login-facts dt { font-size: 17px; font-weight: 700; color: #fff; white-space: nowrap; }
+.login-facts dd { font-size: 10.5px; }
+.login-facts dt.gold, .login-facts div:nth-child(2) dt, .login-facts div:nth-child(4) dt, .login-facts div:nth-child(5) dt {
+  background: var(--gold-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* language pills */
+.lang-switch { border-radius: 999px; padding: 4px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(201, 190, 255, 0.25); }
+.lang-switch button { border-radius: 999px; padding: 6px 14px; }
+.lang-switch button.active { background: rgba(201, 190, 255, 0.28); color: #fff; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+/* glass card with a purple-to-gold edge; gold Sign in */
+.login-card { border-radius: 22px; }
+.login-card .btn { width: 100%; padding: 13px; font-size: 15px; border-radius: 12px; }
+
+/* 2026-11-24 (student): the login diamond is back to the version of 22 Nov - its size, position, colour and
+   float come ONLY from style.css + theme.css again (unchanged since then). The Job 5 3D crystal and the cut
+   picture rules that were here are removed, so nothing here overrides .crystal-large / .crystal-small. */
+.crystal-brand { width: 22px; height: 32px; object-fit: contain; filter: drop-shadow(0 0 6px rgba(229, 168, 60, 0.45)); }
+@media (prefers-reduced-motion: reduce) {
+  .crystal-brand { animation: none; }
+}
+
+/* ---------------- AI Coach panel (Live Monitor, Job 3) ---------------- */
+.ai-coach { margin-bottom: 18px; padding: 18px 20px 14px; border-color: rgba(243, 200, 111, 0.32); }
+.ai-coach[data-level="act"] { box-shadow: var(--shadow), 0 0 30px rgba(255, 138, 87, 0.18); }
+.ai-coach[data-level="watch"] { box-shadow: var(--shadow), 0 0 30px rgba(243, 200, 111, 0.16); }
+.ai-coach[data-level="good"] { box-shadow: var(--shadow), 0 0 30px rgba(47, 212, 163, 0.14); }
+.ai-coach-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ai-coach-head .eyebrow { margin: 0; font-size: 10px; }
+.ai-coach-title { margin: 2px 0 0; font-size: 19px; font-weight: 700; }
+.ai-coach-gem {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: conic-gradient(from 210deg, #F1ECFF, #9F8BFF, #4A2DC0, #F3C86F, #F1ECFF);
+  clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
+  filter: drop-shadow(0 0 8px rgba(229, 168, 60, 0.6));
+}
+.ai-coach-level {
+  margin-inline-start: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.ai-coach[data-level="good"] .ai-coach-level { color: #2FD4A3; background: rgba(47, 212, 163, 0.14); }
+.ai-coach[data-level="watch"] .ai-coach-level { color: #F3C86F; background: rgba(243, 200, 111, 0.14); }
+.ai-coach[data-level="act"] .ai-coach-level { color: #FF8A57; background: rgba(255, 138, 87, 0.16); }
+.ai-coach-empty { margin: 14px 0 6px; color: var(--muted); }
+.ai-coach-body { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.6fr); gap: 22px; margin-top: 14px; }
+.aic-bars { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.aic-bars li { display: grid; grid-template-columns: 76px 1fr 40px; align-items: center; gap: 8px; font-size: 12.5px; }
+.aic-track { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.aic-fill { display: block; height: 100%; border-radius: 999px; background: var(--medium); }
+.aic-fill.high { background: var(--high); }
+.aic-fill.medium { background: var(--medium); }
+.aic-fill.low { background: var(--low); }
+.aic-bars b { text-align: end; font-weight: 600; }
+.aic-states { margin-top: 12px; }
+.aic-state-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.aic-state-list li { display: flex; justify-content: space-between; gap: 10px; }
+.aic-state-list b { color: #F3C86F; }
+.aic-meaning { margin: 0 0 10px; color: #E2DCFA; }
+.aic-tip {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(201, 190, 255, 0.2);
+  margin-bottom: 8px;
+}
+.aic-tip p { margin: 0; }
+.aic-main-tip { background: var(--gold-grad-soft), rgba(255, 255, 255, 0.04); border-color: rgba(243, 200, 111, 0.5); }
+.aic-main-tip p { font-size: 16px; font-weight: 700; }
+.aic-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(243, 200, 111, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.aic-icon .tip-svg { width: 22px; height: 22px; filter: drop-shadow(0 0 4px rgba(229, 168, 60, 0.45)); }
+.aic-vote { display: flex; gap: 6px; }
+.aic-vote-btn {
+  border: 1px solid rgba(201, 190, 255, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.aic-vote-btn:hover:not(:disabled) { border-color: rgba(243, 200, 111, 0.7); }
+.aic-vote-btn:disabled { opacity: 0.45; cursor: default; }
+.aic-vote-btn.chosen { opacity: 1; border-color: #F3C86F; box-shadow: var(--gold-glow); }
+.ai-coach-note { margin: 8px 0 0; }
+.f9-states { margin: 8px 0 0; color: #F3C86F; }
+
+/* ---------------- AI Model page: a table per dataset ---------------- */
+.dataset-detail { margin-top: 8px; border: 1px solid var(--glass-edge); border-radius: 10px; padding: 6px 10px; }
+.dataset-detail summary { cursor: pointer; }
+.capture-position, .capture-countdown { display: inline-flex; align-items: center; gap: 4px; }
+.capture-position svg { width: 13px; height: 13px; }
+
+/* ---------------- empty states + icons in messages (2026-11-23 fix: an icon without a size filled the page) ---------------- */
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+               text-align: center; padding: 26px 20px; margin: 0 0 16px; }
+.empty-state p { margin: 0; max-width: 640px; line-height: 1.55; color: var(--muted, #B9B3D6); }
+.empty-state .empty-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px;
+                           border-radius: 14px; color: #F3C86F; background: rgba(243, 200, 111, 0.10);
+                           border: 1px solid rgba(243, 200, 111, 0.35); flex: 0 0 auto; }
+.empty-state .empty-icon svg { width: 24px; height: 24px; }
+.photo-rule { flex-direction: row; text-align: start; justify-content: flex-start; padding: 14px 18px; }
+.message svg, .hint svg, .card-note svg, .table-empty svg { width: 16px; height: 16px; vertical-align: -3px; }
+.header-buttons .btn svg { width: 14px; height: 14px; }
+/* "Setup" tab (2026-11-24): the 4-item status box, the short model facts, the sub-tabs */
+.setup-status { padding: 14px 18px; margin-bottom: 16px; }
+.setup-status-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 8px 0 0; }
+.setup-status-list div { padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05);
+                         border: 1px solid var(--glass-edge, rgba(201, 190, 255, 0.25)); }
+.setup-status-list dt { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted, #B9B3D6); }
+.setup-status-list dt svg { width: 15px; height: 15px; }
+.setup-status-list dd { margin: 6px 0 0; font-size: 16px; font-weight: 700; }
+.setup-tabs { margin-bottom: 12px; }
+.setup-full-pages { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.setup-full-pages svg { width: 15px; height: 15px; }
+.setup-tabs svg { width: 15px; height: 15px; }
+.setup-model-list { display: grid; gap: 10px; margin: 0; }
+.setup-model-list div { display: grid; grid-template-columns: 230px 1fr; gap: 12px; align-items: baseline;
+                        padding: 8px 0; border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08)); }
+.setup-model-list dt { color: var(--muted, #B9B3D6); }
+.setup-model-list dd { margin: 0; }
+.setup-camera-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+@media (max-width: 900px) {
+  .setup-status-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .setup-model-list div { grid-template-columns: 1fr; gap: 2px; }
+}
+/* the head of department's status table: a small photo of an accepted case (blurred until "Show") */
+.status-photo { width: 96px; height: 96px; min-height: 0; border-radius: 10px; }
+.status-photo img { width: 100%; height: 100%; object-fit: cover; }
+.status-photo .show-btn { padding: 3px 8px; font-size: 11px; }
+
+/* ---------------- phone width ---------------- */
+@media (max-width: 900px) {
+  .ai-coach-body { grid-template-columns: 1fr; }
+  .aic-tip { grid-template-columns: 34px 1fr; }
+  .aic-vote { grid-column: 2; }
+  .login-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .login-facts div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .crystal-brand { display: none; }
+  .nav a { padding: 9px 12px; font-size: 13px; }
+  .nav a:hover { transform: none; }
+  .photo-rule { flex-direction: column; text-align: center; }
+}

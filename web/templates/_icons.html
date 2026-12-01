@@ -1,0 +1,212 @@
+{# Small inline SVG icons, used with:  {% import "_icons.html" as icons %}  then  {{ icons.logo() }} #}
+
+{% macro logo() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="8.5"/><circle cx="9.2" cy="10" r="0.7" fill="#fff"/><circle cx="14.8" cy="10" r="0.7" fill="#fff"/>
+  <path d="M8.6 14.2c1.8 2 5 2 6.8 0"/>
+</svg>
+{% endmacro %}
+
+{# Decorative 3D crystal (faceted gem). id_prefix keeps gradient ids unique when used twice on a page. #}
+{% macro crystal(id_prefix="c", class_name="crystal") %}
+<svg class="{{ class_name }}" viewBox="0 0 200 260" aria-hidden="true">
+  <defs>
+    {# Purple faces (light #A99BFF -> #7B61FF -> dark #3A22B0); shape, facets and size are unchanged #}
+    <linearGradient id="{{ id_prefix }}-left" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A99BFF" stop-opacity="0.95"/>
+      <stop offset="0.5" stop-color="#7B61FF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#3A22B0" stop-opacity="0.6"/>
+    </linearGradient>
+    <linearGradient id="{{ id_prefix }}-mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="0.45" stop-color="#A99BFF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#7B61FF" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="{{ id_prefix }}-right" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A99BFF" stop-opacity="0.8"/>
+      <stop offset="0.55" stop-color="#7B61FF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#3A22B0" stop-opacity="0.7"/>
+    </linearGradient>
+  </defs>
+  <polygon points="100,6 40,80 100,96" fill="url(#{{ id_prefix }}-left)"/>
+  <polygon points="100,6 160,80 100,96" fill="url(#{{ id_prefix }}-right)"/>
+  <polygon points="40,80 100,96 100,254 40,180" fill="url(#{{ id_prefix }}-left)" opacity="0.85"/>
+  <polygon points="160,80 100,96 100,254 160,180" fill="url(#{{ id_prefix }}-right)" opacity="0.85"/>
+  <polygon points="70,88 100,96 130,88 100,232" fill="url(#{{ id_prefix }}-mid)" opacity="0.7"/>
+  <g fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1">
+    <polyline points="40,80 100,96 160,80"/><line x1="100" y1="96" x2="100" y2="254"/>
+  </g>
+  {# Thin shiny gold edge around the gem (the soft gold glow is in theme.css) #}
+  <polyline points="100,6 40,80 40,180 100,254 160,180 160,80 100,6" fill="none" stroke="#F3C86F" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>
+{% endmacro %}
+
+{# Job 5: a REALLY 3D crystal - 6 facets with light / dark gradients (light from the top left), an inner warm glow,
+   a white highlight streak and a gold rim light. Pure SVG (no image, no script). id_prefix keeps the gradient ids
+   unique when it is used twice on one page. The light pool under it and the slow float are in gold.css. #}
+{% macro crystal3d(id_prefix="g", class_name="crystal") %}
+<svg class="{{ class_name }}" viewBox="0 0 200 300" aria-hidden="true">
+  <defs>
+    <linearGradient id="{{ id_prefix }}-ul" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1ECFF"/><stop offset="1" stop-color="#9F8BFF"/></linearGradient>
+    <linearGradient id="{{ id_prefix }}-uc" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#B8A6FF"/></linearGradient>
+    <linearGradient id="{{ id_prefix }}-ur" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9077F5"/><stop offset="1" stop-color="#4A2DC0"/></linearGradient>
+    <linearGradient id="{{ id_prefix }}-ll" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#AE9BFF"/><stop offset="1" stop-color="#5636D6"/></linearGradient>
+    <linearGradient id="{{ id_prefix }}-lc" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#CDBFFF"/><stop offset="0.55" stop-color="#7356EC"/><stop offset="1" stop-color="#3A22B0"/></linearGradient>
+    <linearGradient id="{{ id_prefix }}-lr" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#4C30BC"/><stop offset="1" stop-color="#1E0E66"/></linearGradient>
+    <radialGradient id="{{ id_prefix }}-glow" cx="0.5" cy="0.45" r="0.5"><stop offset="0" stop-color="#FFE7B0" stop-opacity="0.75"/><stop offset="0.45" stop-color="#F3C86F" stop-opacity="0.25"/><stop offset="1" stop-color="#F3C86F" stop-opacity="0"/></radialGradient>
+    <linearGradient id="{{ id_prefix }}-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1CC"/><stop offset="0.45" stop-color="#F3C86F"/><stop offset="1" stop-color="#E5A83C"/></linearGradient>
+  </defs>
+  {# upper facets: top point -> girdle (L, M1, M2, R) #}
+  <polygon points="100,8 34,108 72,124" fill="url(#{{ id_prefix }}-ul)"/>
+  <polygon points="100,8 72,124 128,124" fill="url(#{{ id_prefix }}-uc)"/>
+  <polygon points="100,8 128,124 166,108" fill="url(#{{ id_prefix }}-ur)"/>
+  {# lower facets: girdle -> bottom point #}
+  <polygon points="34,108 72,124 100,292" fill="url(#{{ id_prefix }}-ll)"/>
+  <polygon points="72,124 128,124 100,292" fill="url(#{{ id_prefix }}-lc)"/>
+  <polygon points="128,124 166,108 100,292" fill="url(#{{ id_prefix }}-lr)"/>
+  {# inner warm glow + a white highlight streak on the light side #}
+  <ellipse cx="100" cy="135" rx="46" ry="70" fill="url(#{{ id_prefix }}-glow)"/>
+  <polygon points="96,22 80,112 88,116" fill="#FFFFFF" opacity="0.55"/>
+  <g fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="0.9">
+    <polyline points="34,108 72,124 128,124 166,108"/><line x1="100" y1="8" x2="72" y2="124"/><line x1="100" y1="8" x2="128" y2="124"/>
+    <line x1="72" y1="124" x2="100" y2="292"/><line x1="128" y1="124" x2="100" y2="292"/>
+  </g>
+  {# gold rim light around the gem #}
+  <polygon points="100,8 34,108 100,292 166,108" fill="none" stroke="url(#{{ id_prefix }}-rim)" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>
+{% endmacro %}
+
+{% macro pulse() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3 12h4l3-8 4 16 3-8h4"/>
+</svg>
+{% endmacro %}
+
+{% macro bell() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/>
+</svg>
+{% endmacro %}
+
+{% macro gear() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="3"/>
+  <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>
+</svg>
+{% endmacro %}
+
+{% macro lock() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+</svg>
+{% endmacro %}
+
+{# Privacy modes: shield = Standard (no images), camera = optional lecturer review #}
+{% macro shield() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>
+</svg>
+{% endmacro %}
+
+{% macro camera() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>
+</svg>
+{% endmacro %}
+
+{% macro logout() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+</svg>
+{% endmacro %}
+
+{% macro refresh() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>
+</svg>
+{% endmacro %}
+
+{% macro users() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>
+</svg>
+{% endmacro %}
+
+{% macro check() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>
+</svg>
+{% endmacro %}
+
+{% macro gauge() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3.5 17a9 9 0 1 1 17 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.3"/>
+</svg>
+{% endmacro %}
+
+{% macro trend_down() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3 7l6 6 4-4 8 8"/><path d="M21 11v6h-6"/>
+</svg>
+{% endmacro %}
+
+{% macro smile() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.9 2 5.1 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.6"/>
+</svg>
+{% endmacro %}
+
+{% macro clock() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+</svg>
+{% endmacro %}
+
+{% macro bulb() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>
+</svg>
+{% endmacro %}
+
+{% macro monitor_cam() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/>
+</svg>
+{% endmacro %}
+
+{% macro chart() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+</svg>
+{% endmacro %}
+
+{% macro spark() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>
+</svg>
+{% endmacro %}
+
+{% macro warning() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>
+</svg>
+{% endmacro %}
+
+{% macro more() %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>
+</svg>
+{% endmacro %}
+
+{# AI Coach tip types (Job 3): one clear gold icon per type, drawn as inline SVG (core/ai_coach.py TIP_TYPES) #}
+{% macro tip_icon(kind) %}
+<svg class="tip-svg" viewBox="0 0 24 24" fill="none" stroke="url(#tip-gold)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <defs><linearGradient id="tip-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3C86F"/><stop offset="1" stop-color="#E5A83C"/></linearGradient></defs>
+  {% if kind == "question" %}<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><path d="M10 7.8a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.6"/><path d="M12 13.4h.01"/>
+  {% elif kind == "example" %}<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/><path d="M12 7v3"/>
+  {% elif kind == "slow" %}<path d="M3 12h11"/><path d="M10 8l4 4-4 4"/><path d="M18 7v10M21 9v6"/>
+  {% elif kind == "pause" %}<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>
+  {% elif kind == "group" %}<circle cx="8" cy="8.5" r="2.6"/><circle cx="16" cy="8.5" r="2.6"/><path d="M3 19c.6-3 2.6-4.6 5-4.6s4.4 1.6 5 4.6"/><path d="M11.6 15.4c.9-.6 2.3-1 4.4-1 2.4 0 4.4 1.6 5 4.6"/>
+  {% else %}<path d="M5 12.5l4.2 4.2L19 7"/>{% endif %}
+</svg>
+{% endmacro %}

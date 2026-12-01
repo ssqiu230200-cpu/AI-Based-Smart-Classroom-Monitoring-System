@@ -1,0 +1,98 @@
+# Virtual environment
+venv/
+
+# Dataset (large, not ours to share)
+dataset/
+fer2013.zip
+# RAF-DB (academic licence: never commit, upload or share images, labels or the download link)
+dataset/RAF-DB/
+# KDEF (Lundqvist, Flykt & Öhman 1998 - non-commercial research licence: never commit, upload or share)
+dataset/KDEF/
+# Cached face arrays made from the datasets (never commit or share)
+*.npz
+*.npy
+
+# Trained models and large detector weights
+*.keras
+*.caffemodel
+
+# Personal photos / any images or video of people (privacy)
+test_photo.jpg
+photo_emotion_result.jpg
+*.mp4
+*.avi
+
+# Database (teacher accounts + session numbers)
+*.db
+
+# Secret key that signs the login cookie (security - never share)
+instance/
+
+# API keys and other secrets (never share)
+.env
+
+# Video files used instead of a camera
+test_videos/*.mov
+test_videos/*.mkv
+test_videos/*.wmv
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Editor settings
+.vscode/
+
+# Current online link (start_online.bat; deleted when it stops)
+online_link.txt
+
+# Kaggle API token (kept only in C:\Users\MacBook\.kaggle, never in the project) and the FER2013 CSV (deleted after training)
+kaggle.json
+.kaggle/
+fer2013.csv
+fer2013new.csv
+emotion_model_*.onnx
+
+# ---- Added for the local Git repository (Phase 1, 1 Dec 2026) ----
+# All model / detector binaries
+*.onnx
+*.h5
+*.tflite
+*.pt
+*.pth
+*.prototxt
+# SQLite sidecar files and any other database copies
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+# Student captures and every image (results folders contain face crops / Grad-CAM / screenshots).
+# Only the dashboard's own icons and logo are kept.
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.bmp
+*.mov
+*.mkv
+*.wmv
+!web/static/**/*.png
+!web/static/**/*.jpg
+!web/static/**/*.webp
+!web/static/**/*.svg
+# Encryption keys and credentials
+*.key
+*.pem
+secrets*.json
+credentials*.json
+# Archives, backups and temporary files
+*.zip
+*.bak
+*_backups/
+backups/
+*.tmp
+*.log
+.pytest_cache/
+tmp/

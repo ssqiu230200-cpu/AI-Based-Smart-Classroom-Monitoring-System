@@ -1,0 +1,43 @@
+{
+  "switches": {
+    "TILED_DETECTION": true,
+    "TILE_EVERY_N_SECONDS": 3.0,
+    "TILE_TOP_ONLY": true,
+    "STRONG_TRACKING": true,
+    "CLAHE_MODE": "dark"
+  },
+  "rows": [
+    {
+      "picture": "simulated classroom (60-22 px)",
+      "version": "as before",
+      "fps": 7.1,
+      "fps_min": 6.6,
+      "latency_ms": 114.0,
+      "students_found": 10.0
+    },
+    {
+      "picture": "simulated classroom (60-22 px)",
+      "version": "all upgrades on",
+      "fps": 6.5,
+      "fps_min": 6.0,
+      "latency_ms": 149.7,
+      "students_found": 14.0
+    },
+    {
+      "picture": "benchmark picture (25 faces)",
+      "version": "as before",
+      "fps": 6.5,
+      "fps_min": 5.9,
+      "latency_ms": 158.1,
+      "students_found": null
+    },
+    {
+      "picture": "benchmark picture (25 faces)",
+      "version": "all upgrades on",
+      "fps": 6.2,
+      "fps_min": 5.2,
+      "latency_ms": 185.1,
+      "students_found": null
+    }
+  ]
+}

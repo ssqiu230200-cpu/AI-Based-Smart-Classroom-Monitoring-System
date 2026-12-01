@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-14",
+  "camera": "W6 webcam = camera 0 (Windows name 'USB 2.0 Camera'); built-in FaceTime HD camera has a driver error",
+  "people_in_view": 1,
+  "camera_format": [
+    {"resolution": "1280x720", "asked": "default", "format": "YUY2", "camera_fps": 10.0},
+    {"resolution": "1280x720", "asked": "MJPG", "format": "YUY2", "camera_fps": 10.0},
+    {"resolution": "1920x1080", "asked": "MJPG", "format": "YUY2", "camera_fps": 2.8}
+  ],
+  "camera_lock_runs_1280x720": [
+    {"lock": false, "fps": 10.0, "fps_min": 9.1, "students": 1.0, "ids_made": 2},
+    {"lock": true, "fps": 8.4, "fps_min": 7.1, "students": 1.0, "ids_made": 1},
+    {"lock": false, "fps": 7.4, "fps_min": 6.7, "students": 1.6, "ids_made": 3},
+    {"lock": true, "fps": 7.9, "fps_min": 6.1, "students": 1.0, "ids_made": 1}
+  ],
+  "lock_accepted": {"exposure": true, "white_balance": true, "focus": false},
+  "live_monitor_check": {"resolution": "1280x720", "seconds": 20, "fps": 10.0, "fps_min": 9.5, "students": 1,
+                         "emotion": "neutral", "level": "Medium", "head": "facing", "far": false,
+                         "face_size_px": 239},
+  "chosen": {"camera_source": 0, "resolution": "1280x720", "lock_camera_settings": false}
+}

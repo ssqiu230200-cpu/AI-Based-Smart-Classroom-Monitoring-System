@@ -1,0 +1,184 @@
+{
+  "same_answers": {
+    "v3": {
+      "keras": {
+        "original": {
+          "accuracy": 67.37,
+          "macro_f1": 65.1
+        },
+        "ferplus": {
+          "accuracy": 68.97,
+          "macro_f1": 60.09
+        }
+      },
+      "onnx": {
+        "original": {
+          "accuracy": 67.37,
+          "macro_f1": 65.1
+        },
+        "ferplus": {
+          "accuracy": 68.97,
+          "macro_f1": 60.09
+        }
+      },
+      "largest_difference": 0.0,
+      "max_probability_difference": 1.0728836059570312e-06,
+      "same_top_emotion_pct": 100.0
+    },
+    "v4b": {
+      "keras": {
+        "original": {
+          "accuracy": 60.14,
+          "macro_f1": 54.61
+        },
+        "ferplus": {
+          "accuracy": 80.2,
+          "macro_f1": 70.7
+        }
+      },
+      "onnx": {
+        "original": {
+          "accuracy": 60.14,
+          "macro_f1": 54.61
+        },
+        "ferplus": {
+          "accuracy": 80.2,
+          "macro_f1": 70.7
+        }
+      },
+      "largest_difference": 0.0,
+      "max_probability_difference": 1.1920928955078125e-06,
+      "same_top_emotion_pct": 100.0
+    },
+    "v3 + v4b (live)": {
+      "keras": {
+        "original": {
+          "accuracy": 62.52,
+          "macro_f1": 58.82
+        },
+        "ferplus": {
+          "accuracy": 79.96,
+          "macro_f1": 70.57
+        }
+      },
+      "onnx": {
+        "original": {
+          "accuracy": 62.52,
+          "macro_f1": 58.82
+        },
+        "ferplus": {
+          "accuracy": 79.96,
+          "macro_f1": 70.57
+        }
+      },
+      "largest_difference": 0.0,
+      "max_probability_difference": 8.344650268554688e-07,
+      "same_top_emotion_pct": 100.0
+    }
+  },
+  "largest_difference_points": 0.0,
+  "max_allowed": 0.5,
+  "backend": "keras",
+  "speed": [
+    {
+      "backend": "keras",
+      "cnn_every_n_frames": 1,
+      "faces_found": 24.0,
+      "cnn_ms_25_faces": 233.7,
+      "detect_ms": 74.3,
+      "fps": 2.8,
+      "latency_ms": 309.2
+    },
+    {
+      "backend": "keras",
+      "cnn_every_n_frames": 2,
+      "faces_found": 24.0,
+      "cnn_ms_25_faces": 233.7,
+      "detect_ms": 74.3,
+      "fps": 5.5,
+      "latency_ms": 197.8
+    },
+    {
+      "backend": "keras",
+      "cnn_every_n_frames": 3,
+      "faces_found": 24.0,
+      "cnn_ms_25_faces": 233.7,
+      "detect_ms": 74.3,
+      "fps": 5.9,
+      "latency_ms": 179.0
+    },
+    {
+      "backend": "keras",
+      "cnn_every_n_frames": 4,
+      "faces_found": 24.0,
+      "cnn_ms_25_faces": 233.7,
+      "detect_ms": 74.3,
+      "fps": 7.0,
+      "latency_ms": 135.7
+    },
+    {
+      "backend": "onnx",
+      "cnn_every_n_frames": 1,
+      "faces_found": 24.0,
+      "cnn_ms_25_faces": 345.3,
+      "detect_ms": 93.0,
+      "fps": 2.2,
+      "latency_ms": 409.0
+    },
+    {
+      "backend": "onnx",
+      "cnn_every_n_frames": 2,
+      "faces_found": 24.0,
+      "cnn_ms_25_faces": 345.3,
+      "detect_ms": 93.0,
+      "fps": 4.9,
+      "latency_ms": 247.9
+    },
+    {
+      "backend": "onnx",
+      "cnn_every_n_frames": 3,
+      "faces_found": 24.0,
+      "cnn_ms_25_faces": 345.3,
+      "detect_ms": 93.0,
+      "fps": 6.3,
+      "latency_ms": 183.3
+    },
+    {
+      "backend": "onnx",
+      "cnn_every_n_frames": 4,
+      "faces_found": 24.0,
+      "cnn_ms_25_faces": 345.3,
+      "detect_ms": 93.0,
+      "fps": 6.8,
+      "latency_ms": 158.2
+    }
+  ],
+  "choice": {
+    "backend": "keras",
+    "cnn_every_n_frames": 4,
+    "faces_found": 24.0,
+    "cnn_ms_25_faces": 233.7,
+    "detect_ms": 74.3,
+    "fps": 7.0,
+    "latency_ms": 135.7
+  },
+  "cnn_timing": {
+    "faces": 25,
+    "keras_ms": 249.0,
+    "onnx_1_threads_ms": 442.1,
+    "onnx_2_threads_ms": 373.5,
+    "onnx_4_threads_ms": 655.7
+  },
+  "goal_reached": true,
+  "settings": {
+    "resolution": "1280x720",
+    "mirror_averaging": true,
+    "model_mode": "ensemble_pose",
+    "v4_model": "v4b",
+    "step_h": {
+      "smoothing": "ema",
+      "quality_gate": true,
+      "confirm_gate": false
+    }
+  }
+}

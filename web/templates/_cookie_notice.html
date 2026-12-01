@@ -1,0 +1,15 @@
+{# Cookie notice: the dashboard only uses essential cookies (no tracking, no advertising).
+   "OK" saves a small cookie so the notice is not shown again for one year.
+   The "lang" cookie only remembers the chosen language (English / کوردی / Bahasa Melayu). #}
+{% if show_cookie_notice %}
+<div class="cookie-notice" id="cookie-notice" role="region" aria-label="{{ t('common.cookie_notice') }}">
+  <p>{{ t("common.cookies_this_dashboard_uses_only_essential") }} {{ t("common.cookie_lang") }}</p>
+  <button class="btn btn-small" type="button" id="cookie-ok">{{ t("common.ok") }}</button>
+</div>
+<script>
+  document.getElementById("cookie-ok").addEventListener("click", () => {
+    document.cookie = "cookie_notice=ok; max-age=31536000; path=/; SameSite=Lax";
+    document.getElementById("cookie-notice").remove();
+  });
+</script>
+{% endif %}

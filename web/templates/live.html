@@ -1,0 +1,379 @@
+{# Page 2 - Live Monitor. The numbers are filled in by web/static/js/live.js every second. #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("common.live_monitor") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">{% endblock %}
+
+{% block content %}
+
+{# 1. Header #}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("live.live_monitor_dashboard")) }}</h1>
+    <div class="chips">
+      <span class="chip">{{ t("live.class") }} <b id="class-name" translate="no">{{ tr(class_name) }}</b></span>
+      <span class="chip">{{ t("live.session") }} <b id="session-time">{{ t("live.not_started") }}</b></span>
+      <span class="chip">{{ t("live.updates") }} <b>{{ t("live.every_second") }}</b></span>
+      {# Critical emotion capture: only a small number, no pop-up, no sound (filled by live.js) #}
+      {% if capture_on %}<a class="chip" id="capture-chip" href="{{ url_for('review') }}" hidden></a>
+        {# Pause / Resume capture (lecturer of the lesson or head of department; works in Teaching mode too) #}
+        <button class="btn btn-small btn-light" id="capture-pause" data-edit type="button" hidden></button>{% endif %}
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="header-buttons">
+      <span class="status" id="camera-pill">{{ t("common.loading") }}</span>
+      <button class="btn btn-small btn-light" id="reset-filters" type="button">{{ icons.refresh() }} {{ t("live.reset_filters") }}</button>
+      {# Activity: Group work = fewer messages; Quiz / Exam and Video = no messages and no alerts #}
+      <select class="input input-small" id="activity" data-edit aria-label="{{ t('live.activity') }}" title="{{ t('live.activity_now') }}">
+        {% for key, label in activities.items() %}
+          <option value="{{ key }}" {% if key == activity %}selected{% endif %}>{{ tr(label) }}</option>
+        {% endfor %}
+      </select>
+      {% if presenting_switch %}
+        <button class="btn btn-small btn-light" id="presenting-btn" data-edit type="button" aria-pressed="false"
+                title="{{ t('live.presenting_title') }}">{{ t("live.presenting") }}</button>
+      {% endif %}
+      <button class="btn btn-small" id="session-btn" data-edit type="button">{{ t("live.start_session") }}</button>
+    </div>
+    <span class="memory-note">{{ icons.lock() }} {{ t("capture.memory_note_on") if capture_privacy else t("live.processed_in_memory_no_images_stored") }}</span>
+  </div>
+</header>
+
+{# 2. Alert banner: an active alert, or the Teaching-mode Coach's latest message (core/coach.py) #}
+<div class="alert-banner" id="alert-banner" role="alert" hidden>
+  <span class="alert-icon">{{ icons.warning() }}</span>
+  <div class="alert-text">
+    <p id="alert-line"><b id="alert-title">{{ t("live.low_engagement_alert") }}</b> <span class="dash">—</span> <span id="alert-message"></span>
+       <span id="alert-advice">{{ t("live.consider_a_quick_check_in_or") }}</span></p>
+    {# Coach: ONE action, a bit bigger so it can be read from a distance, + a short why #}
+    <p class="coach-action" id="coach-action" hidden></p>
+    <p class="coach-why" id="coach-why" hidden></p>
+    {# Explainable alerts (only when switched on): "Why low: 58% looking away · 30% sad · sad rising" #}
+    <p class="coach-why" id="alert-reason" hidden></p>
+  </div>
+  <div class="alert-buttons">
+    <button class="btn btn-small btn-ghost" id="coach-try" data-edit type="button" hidden>{{ t("live.i_ll_try_it") }}</button>
+    <button class="btn btn-small btn-ghost" id="coach-another" data-edit type="button" hidden>{{ t("live.another_idea") }}</button>
+    <a class="btn btn-small btn-ghost" id="alert-details" href="{{ url_for('alerts') }}#what-can-i-do">{{ t("live.details") }}</a>
+    <button class="btn btn-small btn-ghost" id="coach-quiet" data-edit type="button" hidden>{{ t("live.quiet_15_min") }}</button>
+    <button class="btn btn-small btn-ghost" id="alert-dismiss" type="button">{{ t("live.dismiss") }}</button>
+  </div>
+</div>
+
+{# Part 1 B: instant feedback - a quick change of the class (or a capture), with ONE tip. No sound by default.
+   Filled by live.js from /api/live "instant". "Mute for this lesson" = no more banners until the next lesson. #}
+<div class="instant-banner" id="instant-banner" role="status" hidden>
+  <div>
+    <p><b>{{ t("instant.title") }}</b> · <span id="instant-time"></span> · <span id="instant-message"></span></p>
+    <p class="instant-tip" id="instant-tip"></p>
+  </div>
+  <div class="alert-buttons">
+    <button class="btn btn-small btn-ghost" id="instant-mute" data-edit type="button">{{ t("instant.mute") }}</button>
+    <button class="btn btn-small btn-ghost" id="instant-dismiss" type="button">{{ t("live.dismiss") }}</button>
+  </div>
+</div>
+<p class="muted small" id="instant-muted" hidden>{{ t("instant.muted_note") }}
+  <button class="link-button" id="instant-unmute" data-edit type="button">{{ t("instant.unmute") }}</button></p>
+
+{# Part 1 C: the stronger "Ask now · F9" answer (filled by live.js from the Coach's on_demand message) #}
+<section class="card f9-panel" id="f9-panel" hidden>
+  <div class="f9-head">
+    <b>{{ t("ask.title") }} · <span id="f9-time"></span></b>
+    <span class="f9-level" id="f9-level"></span>
+    <button class="btn btn-small btn-ghost" id="f9-close" type="button">{{ t("common.close") }}</button>
+  </div>
+  <p id="f9-too-little" hidden></p>
+  <div class="f9-grid" id="f9-body">
+    <div>
+      <span class="field-label">{{ t("ask.emotion_mix_last_minute") }}</span>
+      <div id="f9-mix"></div>
+    </div>
+    <div>
+      <p class="f9-change" id="f9-change"></p>
+      <p class="f9-meaning" id="f9-meaning"></p>
+      <span class="field-label">{{ t("ask.main_tip") }}</span>
+      <p class="f9-main" id="f9-main"></p>
+      <span class="field-label">{{ t("ask.also") }}</span>
+      <ul class="ta-list" id="f9-extra"></ul>
+    </div>
+  </div>
+  <p class="small f9-states" id="f9-states" hidden></p>
+  <p class="muted small f9-reliability" id="f9-reliability"></p>
+</section>
+
+{# Part 2: capture status - ON/OFF + which gate is OFF, captures in this lesson, why the last critical emotion
+   was not captured. Numbers and short reasons only (never a photo). Filled by live.js ("capture_panel"). #}
+<section class="card capture-panel" id="capture-panel" hidden>
+  <b>{{ icons.camera() }} {{ t("capstatus.title") }}</b>
+  <span class="pill" id="capture-panel-state"></span>
+  <span class="muted small" id="capture-panel-count"></span>
+  <span class="small" id="capture-panel-why"></span>
+  {# 2026-11-24: a capture problem is shown here (small, orange) instead of failing silently #}
+  <span class="small t-low" id="capture-panel-error" role="alert" hidden></span>
+</section>
+
+{# Presenting: camera, faces, student list and % cards are hidden; monitoring continues in the background #}
+<section class="card presenting-panel" id="presenting-panel" hidden>
+  <span class="pulse-dot"></span>
+  <div>
+    <b id="presenting-status">{{ t("live.monitoring_is_running") }}</b>
+    <p class="coach-action" id="presenting-tip">{{ t("live.no_tip_right_now_keep_teaching") }}</p>
+    <p class="hint">{{ t("capture.presenting_on") if capture_privacy else t("live.camera_view_student_list_and_percentages") }}</p>
+  </div>
+</section>
+
+{# Camera problem (only visible when the camera does not work) - the system never crashes #}
+<div class="camera-problem" id="camera-problem" role="alert" hidden>
+  <span class="alert-icon">{{ icons.monitor_cam() }}</span>
+  <p><b>{{ t("live.camera_not_connected") }}</b> — <span id="camera-error"></span></p>
+  <div class="alert-buttons">
+    <button class="btn btn-small btn-light" id="camera-retry" data-edit type="button">{{ icons.refresh() }} {{ t("live.retry") }}</button>
+    {% if demo_enabled %}<button class="btn btn-small btn-light" id="camera-demo" data-edit type="button">{{ t("live.use_demo_mode") }}</button>{% endif %}
+    <a class="btn btn-small btn-light" href="{{ url_for('settings') }}">{{ t("live.choose_a_video_file") }}</a>
+  </div>
+</div>
+
+{# "Which class are you teaching?" - shown when Start session is pressed #}
+<dialog class="class-dialog" id="class-dialog">
+  <form method="dialog" id="class-form">
+    <h2>{{ t("live.start_a_lesson") }}</h2>
+    <p class="hint">{{ t("live.which_class_are_you_teaching_now") }}</p>
+    <label class="field-label" for="class-select">{{ t("common.class") }}</label>
+    <select class="input" id="class-select" required translate="no"></select>
+    <p class="hint" id="class-none" hidden>{{ t("live.you_have_no_classes_yet_ask") }}</p>
+    <p class="hint t-low" id="class-error" role="alert" hidden></p>
+    <p class="hint">{{ t("live.students_must_be_informed_first_student", link=url_for('student_notice'), new_tab=True) }}</p>
+    {# Critical emotion capture (only while the head of department's main switch is on). Consent is the head of
+       department's decision (main switch + "Capture allowed" for each class); the lecturer only decides to use it.
+       live.js enables the box for the chosen class (from /api/classes, read every time the window opens). #}
+    {% if capture_on %}
+    <label class="check">
+      <input type="checkbox" id="class-capture" disabled>
+      {{ t("capture.capture_in_this_lesson") }}</label>
+    <p class="hint t-low" id="class-capture-hint" hidden>{{ t("capture.class_not_allowed") }}</p>
+    {% endif %}
+    <div class="button-row">
+      <button class="btn" id="class-start" type="submit">{{ t("live.start_lesson") }}</button>
+      <button class="btn btn-light" value="cancel" formnovalidate type="submit">{{ t("common.cancel") }}</button>
+    </div>
+  </form>
+</dialog>
+
+{# 3. Live camera view - LARGE, full width at the top. Only the display is bigger: the AI still reads the
+   full camera picture in the engine, the browser only scales the same stream (no extra work, same FPS). #}
+<section class="main-row camera-row">
+  <div class="card camera-card">
+    <div class="card-head">
+      <div><b>{{ t("live.live_camera_view") }}</b> <span class="muted" id="camera-info"></span></div>
+      <div class="card-buttons">
+        {# Online (tunnel) visitors never get the camera picture, so they get no camera buttons either #}
+        <button class="btn btn-small btn-light" id="labels-btn" data-edit type="button" {% if remote_viewer %}hidden{% endif %}>{{ t("live.hide_labels") }}</button>
+        <button class="btn btn-small btn-light" id="fullscreen-btn" type="button" {% if remote_viewer %}hidden{% endif %}>{{ t("live.full_screen") }}</button>
+      </div>
+    </div>
+    <div class="camera-box" id="camera-box">
+      <img id="camera-img" alt="{{ t('live.camera_alt') }}">
+      <span class="live-badge" id="live-badge" hidden>{{ t("live.live") }}</span>
+      <div class="camera-empty" id="camera-empty">{{ t("live.session_stopped_press_start_session_to") }}</div>
+      {# Full screen only: the live numbers stay visible on top of the picture (filled by live.js every second).
+         Esc or the button closes full screen. #}
+      <div class="fs-stats" id="fs-stats">
+        <span class="fs-stat"><small>{{ t("live.students_detected") }}</small><b id="fs-students">0</b></span>
+        <span class="fs-stat"><small>{{ t("live.participating") }}</small><b id="fs-participating">0 / 0</b></span>
+        <span class="fs-stat"><small>{{ t("live.class_engagement") }}</small><b class="t-high" id="fs-engagement">0%</b>
+          <em id="fs-levels"></em></span>
+        <span class="fs-stat"><small>{{ t("live.low_engagement_share") }}</small><b id="fs-lowshare">0%</b></span>
+        <span class="fs-stat"><small>{{ t("live.most_common_emotion") }}</small><b id="fs-emotion">–</b></span>
+        <button class="btn btn-small btn-light fs-exit" id="fs-exit" type="button">{{ t("live.exit_full_screen") }}</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="dot high"></i>{{ t("common.high") }}</span>
+      <span><i class="dot medium"></i>{{ t("common.medium") }}</span>
+      <span><i class="dot low"></i>{{ t("common.low") }}</span>
+      {# Head direction (only when switched on in config.py): Facing N · Reading/writing N · Looking away N #}
+      <span class="muted" id="head-counts" hidden></span>
+      <span class="muted legend-note">{{ t("live.frames_are_discarded_after_classification") }}</span>
+    </div>
+  </div>
+</section>
+
+{# 4. KPI cards: label + big number on top, grey footer with details #}
+<section class="kpis">
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon medium">{{ icons.users() }}</span>
+      <div class="kpi-label">{{ t("live.students_detected") }}</div>
+      <div class="kpi-value" id="kpi-students">0</div>
+    </div>
+    <div class="kpi-foot" id="kpi-students-sub">–</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon high">{{ icons.check() }}</span>
+      <div class="kpi-label">{{ t("live.participating") }}</div>
+      <div class="kpi-value" id="kpi-participating">0 / 0</div>
+    </div>
+    <div class="kpi-foot" id="kpi-participating-sub">–</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon high">{{ icons.gauge() }}</span>
+      <div class="kpi-label">{{ t("live.class_engagement") }}</div>
+      <div class="kpi-value t-high" id="kpi-engagement">0%</div>
+    </div>
+    <div class="kpi-foot">
+      <b class="t-high" id="kpi-high">{{ t("common.high") }} 0</b> ·
+      <b class="t-medium" id="kpi-medium">{{ t("common.medium") }} 0</b> ·
+      <b class="t-low" id="kpi-low">{{ t("common.low") }} 0</b>
+    </div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon low">{{ icons.trend_down() }}</span>
+      <div class="kpi-label">{{ t("live.low_engagement_share") }}</div>
+      <div class="kpi-value" id="kpi-lowshare">0%</div>
+    </div>
+    <div class="kpi-foot" id="kpi-lowshare-sub">–</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon medium">{{ icons.smile() }}</span>
+      <div class="kpi-label">{{ t("live.most_common_emotion") }}</div>
+      <div class="kpi-value" id="kpi-emotion">–</div>
+    </div>
+    <div class="kpi-foot" id="kpi-emotion-sub">–</div>
+  </div>
+</section>
+
+{# Job 3: the AI Coach panel - ALWAYS during a lesson, refreshed every 30 s from the last minute's emotions,
+   head direction and learning states (core/ai_coach.py). Class numbers only; 👍/👎 per tip (numbers saved). #}
+{% if ai_coach_panel %}
+<section class="card ai-coach" id="ai-coach" data-level="none">
+  <div class="ai-coach-head">
+    <span class="ai-coach-gem" aria-hidden="true"></span>
+    <div>
+      <span class="eyebrow">{{ t("aicoach.eyebrow") }}</span>
+      <h2 class="ai-coach-title">{{ t("aicoach.title") }}</h2>
+    </div>
+    <span class="ai-coach-level" id="aic-level"></span>
+    <span class="muted small" id="aic-time"></span>
+    <button class="btn btn-small btn-gold" id="aic-ask" data-edit type="button" title="{{ t('live.f9_title') }}">{{ t("live.ask_now_f9") }}</button>
+  </div>
+  <p class="ai-coach-empty" id="aic-empty">{{ t("aicoach.not_running") }}</p>
+  <div class="ai-coach-body" id="aic-body" hidden>
+    <div class="ai-coach-bars">
+      <span class="field-label">{{ t("ask.emotion_mix_last_minute") }}</span>
+      <ul class="aic-bars" id="aic-bars"></ul>
+      <div class="aic-states" id="aic-states" hidden>
+        <span class="field-label">{{ t("aicoach.states_title") }}</span>
+        <ul class="aic-state-list">
+          <li><span>{{ t("aicoach.distracted") }}</span><b id="aic-distracted">–</b></li>
+          <li><span>{{ t("aicoach.bored") }}</span><b id="aic-bored">–</b></li>
+          <li><span>{{ t("aicoach.confused") }}</span><b id="aic-confused">–</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="ai-coach-tips">
+      <p class="aic-meaning" id="aic-meaning"></p>
+      <div class="aic-main" id="aic-main"></div>
+      <span class="field-label">{{ t("ask.also") }}</span>
+      <div class="aic-extras" id="aic-extras"></div>
+    </div>
+  </div>
+  <p class="muted small ai-coach-note">{{ t("aicoach.note") }}</p>
+  {# One icon per tip type, cloned by live.js #}
+  <div hidden id="aic-icons">
+    {% for kind in ("question", "example", "slow", "pause", "group", "keep") %}<span data-kind="{{ kind }}">{{ icons.tip_icon(kind) }}</span>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# AI teaching assistant: advice decided from the real-time emotions of the whole class (core/advisor.py).
+   Shown only when config.AI_ASSISTANT is True. #}
+{% if ai_assistant %}
+<section class="card assistant" id="assistant">
+  <div class="assistant-head">
+    <span class="assistant-icon">{{ icons.spark() }}</span>
+    <div class="assistant-name">
+      <b>{{ t("live.ai_teaching_assistant") }}</b>
+      <span>{{ t("live.reads_the_emotions_of_the_whole") }}</span>
+    </div>
+    <div class="assistant-tools">
+      <button class="btn btn-small btn-light" id="coach-ask" data-edit type="button" title="{{ t('live.f9_title') }}">{{ t("live.ask_now_f9") }}</button>
+      <button class="btn btn-small btn-light" id="coach-break" data-edit type="button">{{ t("live.break_taken") }}</button>
+      <button class="btn btn-small btn-light" id="notify-btn" type="button">{{ icons.bell() }} {{ t("live.desktop_notifications") }}</button>
+    </div>
+  </div>
+  {# Teaching mode: the Coach's latest message + quiet state (filled by live.js) #}
+  <p class="coach-strip" id="coach-strip" hidden></p>
+  <div class="assistant-body" id="assistant-body">
+    <p class="assistant-calm">{{ t("live.start_a_session_to_get_real") }}</p>
+  </div>
+</section>
+{% endif %}
+
+{# 5. Participating students: full width under the camera, the list in several columns #}
+<section class="main-row students-row">
+  <div class="card students-card">
+    <div class="card-head">
+      <b>{{ t("live.participating_students") }}</b>
+      <span class="muted" id="students-count">{{ t("common.n_of_total", n=0, total=0) }}</span>
+    </div>
+    <div class="participation-bar"><span id="participation-fill"></span></div>
+    <div class="filters">
+      <button class="filter active" data-filter="all" type="button">{{ t("live.all") }} <span id="f-all">0</span></button>
+      <button class="filter" data-filter="yes" type="button">{{ t("live.participating_2") }} <span id="f-yes">0</span></button>
+      <button class="filter" data-filter="no" type="button">{{ t("live.not_participating") }} <span id="f-no">0</span></button>
+    </div>
+    <ul class="students-list" id="students-list"></ul>
+    <p class="card-note">{{ t("capture.participating_note_on") if capture_privacy else t("live.participating_high_or_medium_engagement_anonymous") }}</p>
+  </div>
+</section>
+
+{# 6. Charts #}
+<section class="charts-row">
+  <div class="card chart-card">
+    <div class="card-head">
+      <b>{{ t("live.engagement_over_the_last_8_minutes") }}</b>
+      <span class="muted small">{{ t("live.students_per_level") }}</span>
+    </div>
+    <div class="history-chart">
+      <div class="history-axis" id="history-axis"></div>
+      <div class="history-plot" id="history-chart"></div>
+    </div>
+    <div class="legend legend-center">
+      <span><i class="dot high"></i>{{ t("common.high") }}</span><span><i class="dot medium"></i>{{ t("common.medium") }}</span><span><i class="dot low"></i>{{ t("common.low") }}</span>
+    </div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="card-head"><b>{{ t("live.engagement_levels") }}</b></div>
+    <div class="donut-row">
+      <div class="donut">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="donut-empty" cx="60" cy="60" r="44"/>
+          <circle class="donut-part high" id="donut-high" cx="60" cy="60" r="44"/>
+          <circle class="donut-part medium" id="donut-medium" cx="60" cy="60" r="44"/>
+          <circle class="donut-part low" id="donut-low" cx="60" cy="60" r="44"/>
+        </svg>
+        <div class="donut-center"><b id="donut-total">0</b><span>{{ t("common.students") }}</span></div>
+      </div>
+      <ul class="donut-legend" id="donut-legend"></ul>
+    </div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="card-head"><b>{{ t("live.emotion_distribution") }}</b></div>
+    <div class="emotion-chart" id="emotion-chart"></div>
+    <p class="card-note">{{ t("live.bar_colour_engagement_level_teal_high") }}</p>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/live.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,120 @@
+{# Page 1 - Login. Split screen: project introduction on the left, sign-in form on the right #}
+{% import "_icons.html" as icons %}
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t("login.sign_in") }} · {{ t("common.smart_classroom_monitor") }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {# Royal Purple & Gold theme - the same one as the dashboard pages (only the look; layout and texts unchanged) #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  {# Job 5: gold + glass + 3D crystal (only the look) #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/gold.css') }}">
+  {% include "_lang_head.html" %}
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+</head>
+<body class="login-page">
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+{% if demo_mode %}
+  <div class="demo-banner demo-banner-fixed" role="status"><b>{{ t("common.demo_simulated_data") }}</b> {{ t("common.demo_for_testing_only") }}</div>
+{% endif %}
+<div class="login">
+
+  <section class="login-intro">
+    <div class="brand">
+      <span class="logo">{{ icons.logo() }}</span>
+      <span>{{ t("common.smart_classroom_monitor") }}</span>
+    </div>
+
+    <div class="login-pitch">
+      <p class="eyebrow">{{ t("login.ai_based_classroom_analytics") }}</p>
+      {# The part after the last comma glows (web/i18n.py glow_html) #}
+      <h1>{{ glow_html(t("login.see_how_your_class_is_engaging")) }}</h1>
+      <ul class="features">
+        <li>{{ icons.pulse() }} {{ t("login.live_emotion_and_engagement_summary_for") }}</li>
+        <li>{{ icons.bell() }} {{ t("login.automatic_alert_when_low_engagement_goes") }}</li>
+        {# Privacy: both modes, always - same bullet style as the two above #}
+        <li>{{ icons.shield() }} {{ t("privacy.login_no_images") }}</li>
+        <li>{{ icons.camera() }} {{ t("privacy.login_optional_review") }}</li>
+      </ul>
+      {# Current mode (admin switch on/off - never "this lesson" here) + link to the full privacy text #}
+      <p class="login-mode-line">{{ t("privacy.login_mode_review_on") if capture_privacy else t("privacy.login_mode_standard") }}
+        · <a href="{{ url_for('privacy_page') }}">{{ t("privacy.privacy_details") }}</a></p>
+
+      {# Real facts about the system (no example numbers): the live model's FER+ accuracy and the face counts come
+         from results/*.json (web/model_page.login_facts) #}
+      <dl class="login-facts">
+        <div><dt>{{ t("login.own_cnn") }}</dt><dd>{{ t("login.trained_for_this_project") }}</dd></div>
+        <div><dt class="gold">{{ t("login.7_emotions") }}</dt><dd>{{ t("login.3_engagement_levels") }}</dd></div>
+        {% if facts and facts.ferplus %}<div><dt>{{ facts.ferplus }}%</dt><dd>{{ t("login.ferplus_accuracy") }}</dd></div>{% endif %}
+        {% if facts and facts.totals %}<div><dt>{{ t("login.four_datasets", k=facts.totals.datasets) }}</dt><dd>{{ t("login.faces_n", n="{:,}".format(facts.totals.rounded)) }}</dd></div>
+        {% else %}<div><dt>35,887</dt><dd>{{ t("login.fer2013_face_images") }}</dd></div>{% endif %}
+        {# Both modes: no images by default, optional review photos encrypted for max 7 days #}
+        <div><dt>{{ t("privacy.login_fact_no_images") }}</dt><dd>{{ t("privacy.login_fact_both_modes") }}</dd></div>
+      </dl>
+    </div>
+
+    {# 2026-11-24 (student): the diamond is back to the version of 22 Nov (2 versions back, found in the backup
+       before_jobs_0_6.zip): the SVG crystal macro, styled by style.css + theme.css (both unchanged since then).
+       The two later versions (the Job 5 3D SVG, then the cut-out picture) are no longer used here. #}
+    {{ icons.crystal("login-a", "crystal crystal-large") }}
+    {{ icons.crystal("login-b", "crystal crystal-small") }}
+
+    <div class="login-footer">{{ t("login.ai_based_smart_classroom_monitoring_system") }}</div>
+  </section>
+
+  <section class="login-form-side">
+    {# Language: each one written in its own language. Saved in the "lang" cookie (and the account after login) #}
+    <form class="lang-switch" method="post" action="{{ url_for('choose_language_form') }}" aria-label="{{ t('common.language') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+      {% for code, info in languages.items() %}
+        {% if not loop.first %}<span class="lang-dot" aria-hidden="true">·</span>{% endif %}
+        <button type="submit" name="lang" value="{{ code }}" lang="{{ code }}" dir="{{ info.dir }}"
+                class="{{ 'active' if code == lang }}" {% if code == lang %}aria-current="true"{% endif %}>{{ info.name }}</button>
+      {% endfor %}
+    </form>
+    <div class="card login-card">
+      <h2>{{ t("login.welcome_back") }}</h2>
+      <p class="subtitle">{{ t("login.sign_in_to_your_teacher_dashboard") }}</p>
+
+      {% for message in get_flashed_messages() %}
+        <div class="message ok">{{ tr(message) }}</div>
+      {% endfor %}
+      {% if error %}<div class="message error" role="alert">{{ tr(error) }}</div>{% endif %}
+      {% if forgot %}
+        <div class="message info">{{ tr("Please ask your administrator to reset your password. After signing in you can change it on the Settings & Help page.") }}</div>
+      {% endif %}
+
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {# 2026-11-24: no role choice - the role is read from the account (email) #}
+        <div class="field">
+          <label for="email">{{ t("common.email") }}</label>
+          <input id="email" name="email" type="email" value="{{ email }}" placeholder="name@university.edu"
+                 autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">{{ t("login.password") }}</label>
+          <input id="password" name="password" type="password" placeholder="{{ t('login.enter_your_password') }}"
+                 autocomplete="current-password" required>
+        </div>
+        <div class="form-row">
+          <label><input type="checkbox" name="remember" value="1"> {{ t("login.remember_me") }}</label>
+          <a href="{{ url_for('login', forgot=1) }}">{{ t("login.forgot_password") }}</a>
+        </div>
+        <button class="btn" type="submit">{{ t("login.sign_in") }}</button>
+      </form>
+
+      <p class="privacy-note">{{ t("login.only_class_level_summaries_are_shown") }}</p>
+    </div>
+  </section>
+
+</div>
+{% include "_cookie_notice.html" %}
+</body>
+</html>

@@ -1,0 +1,1555 @@
+{
+  "far_mix_v3_weight": 0.0,
+  "ensemble_weights": {
+    "frontal_v3": 0.3,
+    "side_v3": 0.1
+  },
+  "rows": [
+    {
+      "angle": 0,
+      "size": 20,
+      "v3": {
+        "original": {
+          "accuracy": 47.6,
+          "macro_f1": 42.5
+        },
+        "ferplus": {
+          "accuracy": 47.2,
+          "macro_f1": 39.2
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 47.9,
+          "macro_f1": 38.3
+        },
+        "ferplus": {
+          "accuracy": 65.9,
+          "macro_f1": 48.7
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 55.2,
+          "macro_f1": 49.0
+        },
+        "ferplus": {
+          "accuracy": 75.0,
+          "macro_f1": 63.0
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 49.8,
+          "macro_f1": 40.9
+        },
+        "ferplus": {
+          "accuracy": 64.8,
+          "macro_f1": 49.0
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 56.5,
+          "macro_f1": 49.9
+        },
+        "ferplus": {
+          "accuracy": 73.4,
+          "macro_f1": 61.2
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 55.2,
+          "macro_f1": 49.0
+        },
+        "ferplus": {
+          "accuracy": 75.0,
+          "macro_f1": 63.0
+        }
+      }
+    },
+    {
+      "angle": 0,
+      "size": 24,
+      "v3": {
+        "original": {
+          "accuracy": 55.7,
+          "macro_f1": 50.9
+        },
+        "ferplus": {
+          "accuracy": 56.0,
+          "macro_f1": 47.2
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 53.4,
+          "macro_f1": 45.6
+        },
+        "ferplus": {
+          "accuracy": 73.1,
+          "macro_f1": 59.0
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 58.0,
+          "macro_f1": 52.1
+        },
+        "ferplus": {
+          "accuracy": 78.3,
+          "macro_f1": 67.4
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 55.4,
+          "macro_f1": 48.6
+        },
+        "ferplus": {
+          "accuracy": 72.0,
+          "macro_f1": 58.4
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 59.4,
+          "macro_f1": 53.9
+        },
+        "ferplus": {
+          "accuracy": 76.1,
+          "macro_f1": 64.9
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 58.0,
+          "macro_f1": 52.1
+        },
+        "ferplus": {
+          "accuracy": 78.3,
+          "macro_f1": 67.4
+        }
+      }
+    },
+    {
+      "angle": 0,
+      "size": 28,
+      "v3": {
+        "original": {
+          "accuracy": 60.3,
+          "macro_f1": 55.6
+        },
+        "ferplus": {
+          "accuracy": 60.9,
+          "macro_f1": 52.0
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 55.9,
+          "macro_f1": 49.2
+        },
+        "ferplus": {
+          "accuracy": 76.0,
+          "macro_f1": 64.9
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 58.9,
+          "macro_f1": 53.4
+        },
+        "ferplus": {
+          "accuracy": 79.1,
+          "macro_f1": 69.5
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 58.4,
+          "macro_f1": 53.0
+        },
+        "ferplus": {
+          "accuracy": 74.8,
+          "macro_f1": 63.9
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 61.3,
+          "macro_f1": 57.1
+        },
+        "ferplus": {
+          "accuracy": 77.2,
+          "macro_f1": 67.3
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 58.9,
+          "macro_f1": 53.4
+        },
+        "ferplus": {
+          "accuracy": 79.1,
+          "macro_f1": 69.5
+        }
+      }
+    },
+    {
+      "angle": 0,
+      "size": 32,
+      "v3": {
+        "original": {
+          "accuracy": 63.4,
+          "macro_f1": 59.2
+        },
+        "ferplus": {
+          "accuracy": 63.8,
+          "macro_f1": 54.6
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 57.7,
+          "macro_f1": 51.7
+        },
+        "ferplus": {
+          "accuracy": 78.0,
+          "macro_f1": 67.1
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 60.0,
+          "macro_f1": 54.3
+        },
+        "ferplus": {
+          "accuracy": 80.1,
+          "macro_f1": 70.1
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 60.4,
+          "macro_f1": 55.5
+        },
+        "ferplus": {
+          "accuracy": 77.1,
+          "macro_f1": 66.8
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 61.9,
+          "macro_f1": 57.7
+        },
+        "ferplus": {
+          "accuracy": 78.2,
+          "macro_f1": 68.4
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 60.0,
+          "macro_f1": 54.3
+        },
+        "ferplus": {
+          "accuracy": 80.1,
+          "macro_f1": 70.1
+        }
+      }
+    },
+    {
+      "angle": 0,
+      "size": 36,
+      "v3": {
+        "original": {
+          "accuracy": 64.8,
+          "macro_f1": 61.0
+        },
+        "ferplus": {
+          "accuracy": 65.2,
+          "macro_f1": 56.2
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 58.9,
+          "macro_f1": 53.5
+        },
+        "ferplus": {
+          "accuracy": 78.9,
+          "macro_f1": 69.2
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 60.3,
+          "macro_f1": 55.0
+        },
+        "ferplus": {
+          "accuracy": 80.0,
+          "macro_f1": 70.1
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 61.9,
+          "macro_f1": 58.2
+        },
+        "ferplus": {
+          "accuracy": 77.7,
+          "macro_f1": 68.2
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 62.8,
+          "macro_f1": 59.2
+        },
+        "ferplus": {
+          "accuracy": 78.5,
+          "macro_f1": 68.9
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 60.3,
+          "macro_f1": 55.0
+        },
+        "ferplus": {
+          "accuracy": 80.0,
+          "macro_f1": 70.1
+        }
+      }
+    },
+    {
+      "angle": 0,
+      "size": 48,
+      "v3": {
+        "original": {
+          "accuracy": 67.4,
+          "macro_f1": 65.1
+        },
+        "ferplus": {
+          "accuracy": 69.0,
+          "macro_f1": 60.1
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 59.8,
+          "macro_f1": 52.9
+        },
+        "ferplus": {
+          "accuracy": 80.2,
+          "macro_f1": 69.0
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 60.1,
+          "macro_f1": 54.6
+        },
+        "ferplus": {
+          "accuracy": 80.2,
+          "macro_f1": 70.7
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 62.5,
+          "macro_f1": 58.9
+        },
+        "ferplus": {
+          "accuracy": 79.1,
+          "macro_f1": 69.8
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 63.3,
+          "macro_f1": 59.9
+        },
+        "ferplus": {
+          "accuracy": 79.5,
+          "macro_f1": 70.4
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 60.1,
+          "macro_f1": 54.6
+        },
+        "ferplus": {
+          "accuracy": 80.2,
+          "macro_f1": 70.7
+        }
+      }
+    },
+    {
+      "angle": 15,
+      "size": 20,
+      "v3": {
+        "original": {
+          "accuracy": 41.9,
+          "macro_f1": 37.0
+        },
+        "ferplus": {
+          "accuracy": 40.0,
+          "macro_f1": 32.9
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 45.6,
+          "macro_f1": 34.9
+        },
+        "ferplus": {
+          "accuracy": 63.4,
+          "macro_f1": 43.9
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 53.5,
+          "macro_f1": 46.0
+        },
+        "ferplus": {
+          "accuracy": 73.3,
+          "macro_f1": 60.6
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 46.9,
+          "macro_f1": 36.6
+        },
+        "ferplus": {
+          "accuracy": 62.3,
+          "macro_f1": 44.6
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 54.9,
+          "macro_f1": 47.5
+        },
+        "ferplus": {
+          "accuracy": 71.9,
+          "macro_f1": 59.4
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 53.5,
+          "macro_f1": 46.0
+        },
+        "ferplus": {
+          "accuracy": 73.3,
+          "macro_f1": 60.6
+        }
+      }
+    },
+    {
+      "angle": 15,
+      "size": 24,
+      "v3": {
+        "original": {
+          "accuracy": 49.8,
+          "macro_f1": 44.7
+        },
+        "ferplus": {
+          "accuracy": 50.2,
+          "macro_f1": 41.5
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 50.8,
+          "macro_f1": 42.5
+        },
+        "ferplus": {
+          "accuracy": 70.5,
+          "macro_f1": 54.4
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 56.3,
+          "macro_f1": 50.1
+        },
+        "ferplus": {
+          "accuracy": 76.3,
+          "macro_f1": 64.6
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 52.5,
+          "macro_f1": 44.7
+        },
+        "ferplus": {
+          "accuracy": 69.2,
+          "macro_f1": 54.2
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 57.3,
+          "macro_f1": 51.4
+        },
+        "ferplus": {
+          "accuracy": 75.0,
+          "macro_f1": 63.6
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 56.3,
+          "macro_f1": 50.1
+        },
+        "ferplus": {
+          "accuracy": 76.3,
+          "macro_f1": 64.6
+        }
+      }
+    },
+    {
+      "angle": 15,
+      "size": 28,
+      "v3": {
+        "original": {
+          "accuracy": 55.3,
+          "macro_f1": 50.7
+        },
+        "ferplus": {
+          "accuracy": 55.5,
+          "macro_f1": 46.5
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 53.8,
+          "macro_f1": 46.6
+        },
+        "ferplus": {
+          "accuracy": 72.8,
+          "macro_f1": 59.8
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 57.1,
+          "macro_f1": 51.2
+        },
+        "ferplus": {
+          "accuracy": 77.3,
+          "macro_f1": 65.9
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 55.4,
+          "macro_f1": 48.4
+        },
+        "ferplus": {
+          "accuracy": 71.8,
+          "macro_f1": 58.9
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 58.7,
+          "macro_f1": 53.1
+        },
+        "ferplus": {
+          "accuracy": 75.6,
+          "macro_f1": 64.8
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 57.1,
+          "macro_f1": 51.2
+        },
+        "ferplus": {
+          "accuracy": 77.3,
+          "macro_f1": 65.9
+        }
+      }
+    },
+    {
+      "angle": 15,
+      "size": 32,
+      "v3": {
+        "original": {
+          "accuracy": 58.5,
+          "macro_f1": 54.2
+        },
+        "ferplus": {
+          "accuracy": 59.1,
+          "macro_f1": 50.1
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 55.3,
+          "macro_f1": 48.7
+        },
+        "ferplus": {
+          "accuracy": 75.0,
+          "macro_f1": 62.3
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 58.1,
+          "macro_f1": 52.6
+        },
+        "ferplus": {
+          "accuracy": 78.3,
+          "macro_f1": 67.0
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 57.3,
+          "macro_f1": 52.1
+        },
+        "ferplus": {
+          "accuracy": 74.2,
+          "macro_f1": 62.4
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 60.1,
+          "macro_f1": 55.7
+        },
+        "ferplus": {
+          "accuracy": 76.8,
+          "macro_f1": 66.5
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 58.1,
+          "macro_f1": 52.6
+        },
+        "ferplus": {
+          "accuracy": 78.3,
+          "macro_f1": 67.0
+        }
+      }
+    },
+    {
+      "angle": 15,
+      "size": 36,
+      "v3": {
+        "original": {
+          "accuracy": 61.5,
+          "macro_f1": 57.3
+        },
+        "ferplus": {
+          "accuracy": 61.5,
+          "macro_f1": 52.3
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 57.0,
+          "macro_f1": 51.2
+        },
+        "ferplus": {
+          "accuracy": 76.6,
+          "macro_f1": 64.6
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 58.6,
+          "macro_f1": 53.1
+        },
+        "ferplus": {
+          "accuracy": 78.7,
+          "macro_f1": 67.7
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 59.3,
+          "macro_f1": 54.5
+        },
+        "ferplus": {
+          "accuracy": 75.7,
+          "macro_f1": 64.2
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 61.0,
+          "macro_f1": 56.5
+        },
+        "ferplus": {
+          "accuracy": 77.3,
+          "macro_f1": 67.1
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 58.6,
+          "macro_f1": 53.1
+        },
+        "ferplus": {
+          "accuracy": 78.7,
+          "macro_f1": 67.7
+        }
+      }
+    },
+    {
+      "angle": 15,
+      "size": 48,
+      "v3": {
+        "original": {
+          "accuracy": 65.9,
+          "macro_f1": 63.4
+        },
+        "ferplus": {
+          "accuracy": 67.8,
+          "macro_f1": 58.9
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 58.9,
+          "macro_f1": 52.7
+        },
+        "ferplus": {
+          "accuracy": 79.7,
+          "macro_f1": 68.9
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 59.8,
+          "macro_f1": 54.4
+        },
+        "ferplus": {
+          "accuracy": 79.6,
+          "macro_f1": 69.3
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 61.9,
+          "macro_f1": 58.3
+        },
+        "ferplus": {
+          "accuracy": 79.0,
+          "macro_f1": 69.8
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 62.5,
+          "macro_f1": 59.2
+        },
+        "ferplus": {
+          "accuracy": 78.8,
+          "macro_f1": 69.6
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 59.8,
+          "macro_f1": 54.4
+        },
+        "ferplus": {
+          "accuracy": 79.6,
+          "macro_f1": 69.3
+        }
+      }
+    },
+    {
+      "angle": 30,
+      "size": 20,
+      "v3": {
+        "original": {
+          "accuracy": 33.7,
+          "macro_f1": 29.7
+        },
+        "ferplus": {
+          "accuracy": 28.9,
+          "macro_f1": 25.3
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 42.3,
+          "macro_f1": 32.5
+        },
+        "ferplus": {
+          "accuracy": 59.6,
+          "macro_f1": 39.6
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 50.0,
+          "macro_f1": 42.3
+        },
+        "ferplus": {
+          "accuracy": 68.3,
+          "macro_f1": 53.9
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 42.6,
+          "macro_f1": 32.7
+        },
+        "ferplus": {
+          "accuracy": 59.2,
+          "macro_f1": 39.6
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 50.3,
+          "macro_f1": 42.6
+        },
+        "ferplus": {
+          "accuracy": 68.1,
+          "macro_f1": 54.1
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 50.0,
+          "macro_f1": 42.3
+        },
+        "ferplus": {
+          "accuracy": 68.3,
+          "macro_f1": 53.9
+        }
+      }
+    },
+    {
+      "angle": 30,
+      "size": 24,
+      "v3": {
+        "original": {
+          "accuracy": 42.4,
+          "macro_f1": 37.4
+        },
+        "ferplus": {
+          "accuracy": 39.3,
+          "macro_f1": 32.8
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 47.2,
+          "macro_f1": 37.5
+        },
+        "ferplus": {
+          "accuracy": 66.9,
+          "macro_f1": 49.6
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 53.3,
+          "macro_f1": 46.4
+        },
+        "ferplus": {
+          "accuracy": 72.3,
+          "macro_f1": 59.2
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 47.5,
+          "macro_f1": 37.6
+        },
+        "ferplus": {
+          "accuracy": 66.9,
+          "macro_f1": 49.6
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 53.6,
+          "macro_f1": 46.3
+        },
+        "ferplus": {
+          "accuracy": 72.3,
+          "macro_f1": 59.0
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 53.3,
+          "macro_f1": 46.4
+        },
+        "ferplus": {
+          "accuracy": 72.3,
+          "macro_f1": 59.2
+        }
+      }
+    },
+    {
+      "angle": 30,
+      "size": 28,
+      "v3": {
+        "original": {
+          "accuracy": 47.6,
+          "macro_f1": 42.4
+        },
+        "ferplus": {
+          "accuracy": 45.5,
+          "macro_f1": 38.5
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 50.2,
+          "macro_f1": 41.3
+        },
+        "ferplus": {
+          "accuracy": 69.5,
+          "macro_f1": 53.8
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 54.6,
+          "macro_f1": 47.6
+        },
+        "ferplus": {
+          "accuracy": 74.1,
+          "macro_f1": 60.9
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 50.7,
+          "macro_f1": 41.8
+        },
+        "ferplus": {
+          "accuracy": 69.1,
+          "macro_f1": 53.6
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 54.9,
+          "macro_f1": 47.9
+        },
+        "ferplus": {
+          "accuracy": 73.9,
+          "macro_f1": 61.0
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 54.6,
+          "macro_f1": 47.6
+        },
+        "ferplus": {
+          "accuracy": 74.1,
+          "macro_f1": 60.9
+        }
+      }
+    },
+    {
+      "angle": 30,
+      "size": 32,
+      "v3": {
+        "original": {
+          "accuracy": 51.5,
+          "macro_f1": 47.1
+        },
+        "ferplus": {
+          "accuracy": 50.7,
+          "macro_f1": 43.2
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 52.5,
+          "macro_f1": 44.9
+        },
+        "ferplus": {
+          "accuracy": 72.3,
+          "macro_f1": 57.8
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 55.7,
+          "macro_f1": 49.2
+        },
+        "ferplus": {
+          "accuracy": 75.3,
+          "macro_f1": 63.1
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 53.1,
+          "macro_f1": 45.5
+        },
+        "ferplus": {
+          "accuracy": 72.2,
+          "macro_f1": 58.8
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 55.9,
+          "macro_f1": 49.5
+        },
+        "ferplus": {
+          "accuracy": 75.0,
+          "macro_f1": 62.8
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 55.7,
+          "macro_f1": 49.2
+        },
+        "ferplus": {
+          "accuracy": 75.3,
+          "macro_f1": 63.1
+        }
+      }
+    },
+    {
+      "angle": 30,
+      "size": 36,
+      "v3": {
+        "original": {
+          "accuracy": 54.4,
+          "macro_f1": 51.0
+        },
+        "ferplus": {
+          "accuracy": 53.5,
+          "macro_f1": 46.0
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 53.9,
+          "macro_f1": 46.5
+        },
+        "ferplus": {
+          "accuracy": 74.4,
+          "macro_f1": 60.6
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 56.1,
+          "macro_f1": 49.5
+        },
+        "ferplus": {
+          "accuracy": 76.0,
+          "macro_f1": 63.6
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 54.6,
+          "macro_f1": 47.6
+        },
+        "ferplus": {
+          "accuracy": 73.8,
+          "macro_f1": 60.7
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 56.7,
+          "macro_f1": 50.3
+        },
+        "ferplus": {
+          "accuracy": 75.7,
+          "macro_f1": 63.7
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 56.1,
+          "macro_f1": 49.5
+        },
+        "ferplus": {
+          "accuracy": 76.0,
+          "macro_f1": 63.6
+        }
+      }
+    },
+    {
+      "angle": 30,
+      "size": 48,
+      "v3": {
+        "original": {
+          "accuracy": 61.7,
+          "macro_f1": 59.6
+        },
+        "ferplus": {
+          "accuracy": 62.7,
+          "macro_f1": 55.6
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 57.3,
+          "macro_f1": 49.3
+        },
+        "ferplus": {
+          "accuracy": 77.4,
+          "macro_f1": 64.9
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 57.5,
+          "macro_f1": 50.6
+        },
+        "ferplus": {
+          "accuracy": 77.6,
+          "macro_f1": 66.0
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 58.0,
+          "macro_f1": 51.4
+        },
+        "ferplus": {
+          "accuracy": 77.4,
+          "macro_f1": 66.1
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 58.1,
+          "macro_f1": 51.8
+        },
+        "ferplus": {
+          "accuracy": 77.3,
+          "macro_f1": 65.8
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 57.5,
+          "macro_f1": 50.6
+        },
+        "ferplus": {
+          "accuracy": 77.6,
+          "macro_f1": 66.0
+        }
+      }
+    },
+    {
+      "angle": 45,
+      "size": 20,
+      "v3": {
+        "original": {
+          "accuracy": 23.9,
+          "macro_f1": 18.6
+        },
+        "ferplus": {
+          "accuracy": 17.6,
+          "macro_f1": 14.7
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 35.0,
+          "macro_f1": 24.7
+        },
+        "ferplus": {
+          "accuracy": 49.4,
+          "macro_f1": 30.2
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 43.4,
+          "macro_f1": 34.9
+        },
+        "ferplus": {
+          "accuracy": 59.6,
+          "macro_f1": 44.2
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 35.3,
+          "macro_f1": 24.9
+        },
+        "ferplus": {
+          "accuracy": 48.6,
+          "macro_f1": 30.0
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 43.5,
+          "macro_f1": 35.2
+        },
+        "ferplus": {
+          "accuracy": 59.3,
+          "macro_f1": 44.4
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 43.4,
+          "macro_f1": 34.9
+        },
+        "ferplus": {
+          "accuracy": 59.6,
+          "macro_f1": 44.2
+        }
+      }
+    },
+    {
+      "angle": 45,
+      "size": 24,
+      "v3": {
+        "original": {
+          "accuracy": 29.1,
+          "macro_f1": 24.9
+        },
+        "ferplus": {
+          "accuracy": 23.4,
+          "macro_f1": 20.4
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 41.3,
+          "macro_f1": 31.1
+        },
+        "ferplus": {
+          "accuracy": 57.1,
+          "macro_f1": 38.2
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 47.1,
+          "macro_f1": 39.5
+        },
+        "ferplus": {
+          "accuracy": 63.8,
+          "macro_f1": 48.9
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 41.5,
+          "macro_f1": 31.4
+        },
+        "ferplus": {
+          "accuracy": 56.8,
+          "macro_f1": 38.2
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 47.5,
+          "macro_f1": 40.2
+        },
+        "ferplus": {
+          "accuracy": 63.4,
+          "macro_f1": 49.3
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 47.1,
+          "macro_f1": 39.5
+        },
+        "ferplus": {
+          "accuracy": 63.8,
+          "macro_f1": 48.9
+        }
+      }
+    },
+    {
+      "angle": 45,
+      "size": 28,
+      "v3": {
+        "original": {
+          "accuracy": 33.2,
+          "macro_f1": 28.9
+        },
+        "ferplus": {
+          "accuracy": 27.7,
+          "macro_f1": 24.7
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 44.4,
+          "macro_f1": 34.8
+        },
+        "ferplus": {
+          "accuracy": 61.6,
+          "macro_f1": 43.3
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 48.8,
+          "macro_f1": 41.1
+        },
+        "ferplus": {
+          "accuracy": 66.8,
+          "macro_f1": 52.3
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 44.7,
+          "macro_f1": 35.4
+        },
+        "ferplus": {
+          "accuracy": 61.1,
+          "macro_f1": 43.3
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 49.2,
+          "macro_f1": 41.8
+        },
+        "ferplus": {
+          "accuracy": 66.2,
+          "macro_f1": 52.0
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 48.8,
+          "macro_f1": 41.1
+        },
+        "ferplus": {
+          "accuracy": 66.8,
+          "macro_f1": 52.3
+        }
+      }
+    },
+    {
+      "angle": 45,
+      "size": 32,
+      "v3": {
+        "original": {
+          "accuracy": 36.3,
+          "macro_f1": 32.8
+        },
+        "ferplus": {
+          "accuracy": 31.3,
+          "macro_f1": 28.3
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 46.9,
+          "macro_f1": 38.4
+        },
+        "ferplus": {
+          "accuracy": 64.9,
+          "macro_f1": 48.8
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 50.2,
+          "macro_f1": 42.6
+        },
+        "ferplus": {
+          "accuracy": 68.2,
+          "macro_f1": 53.9
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 47.2,
+          "macro_f1": 38.9
+        },
+        "ferplus": {
+          "accuracy": 64.2,
+          "macro_f1": 49.0
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 50.7,
+          "macro_f1": 43.0
+        },
+        "ferplus": {
+          "accuracy": 67.9,
+          "macro_f1": 53.8
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 50.2,
+          "macro_f1": 42.6
+        },
+        "ferplus": {
+          "accuracy": 68.2,
+          "macro_f1": 53.9
+        }
+      }
+    },
+    {
+      "angle": 45,
+      "size": 36,
+      "v3": {
+        "original": {
+          "accuracy": 38.6,
+          "macro_f1": 35.7
+        },
+        "ferplus": {
+          "accuracy": 34.0,
+          "macro_f1": 31.0
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 49.1,
+          "macro_f1": 40.6
+        },
+        "ferplus": {
+          "accuracy": 66.9,
+          "macro_f1": 50.6
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 50.9,
+          "macro_f1": 43.3
+        },
+        "ferplus": {
+          "accuracy": 69.0,
+          "macro_f1": 54.1
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 49.5,
+          "macro_f1": 41.2
+        },
+        "ferplus": {
+          "accuracy": 66.5,
+          "macro_f1": 51.0
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 51.5,
+          "macro_f1": 44.2
+        },
+        "ferplus": {
+          "accuracy": 68.7,
+          "macro_f1": 54.7
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 50.9,
+          "macro_f1": 43.3
+        },
+        "ferplus": {
+          "accuracy": 69.0,
+          "macro_f1": 54.1
+        }
+      }
+    },
+    {
+      "angle": 45,
+      "size": 48,
+      "v3": {
+        "original": {
+          "accuracy": 45.7,
+          "macro_f1": 43.5
+        },
+        "ferplus": {
+          "accuracy": 43.6,
+          "macro_f1": 40.0
+        }
+      },
+      "v4": {
+        "original": {
+          "accuracy": 52.0,
+          "macro_f1": 43.3
+        },
+        "ferplus": {
+          "accuracy": 70.6,
+          "macro_f1": 55.9
+        }
+      },
+      "v4b": {
+        "original": {
+          "accuracy": 52.5,
+          "macro_f1": 45.7
+        },
+        "ferplus": {
+          "accuracy": 71.5,
+          "macro_f1": 57.4
+        }
+      },
+      "ensemble_pose": {
+        "original": {
+          "accuracy": 52.7,
+          "macro_f1": 44.3
+        },
+        "ferplus": {
+          "accuracy": 70.7,
+          "macro_f1": 56.7
+        }
+      },
+      "ensemble_pose_b": {
+        "original": {
+          "accuracy": 53.1,
+          "macro_f1": 46.5
+        },
+        "ferplus": {
+          "accuracy": 71.1,
+          "macro_f1": 57.6
+        }
+      },
+      "far_mix": {
+        "original": {
+          "accuracy": 52.5,
+          "macro_f1": 45.7
+        },
+        "ferplus": {
+          "accuracy": 71.5,
+          "macro_f1": 57.4
+        }
+      }
+    }
+  ],
+  "v4b_worse_than_v4_at": [],
+  "mean_ferplus_f1_20_32px": {
+    "ensemble_pose": 51.27,
+    "v4b": 60.28,
+    "ensemble_pose_b": 59.53,
+    "far_mix": 60.28
+  },
+  "v3_v4b_worse_than_v3_v4_at": [],
+  "decision": "a: v4b replaces v4 (v4 file kept as fallback)",
+  "far_face_model": "v4b"
+}

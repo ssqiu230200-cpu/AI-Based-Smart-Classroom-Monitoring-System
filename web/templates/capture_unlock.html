@@ -1,0 +1,24 @@
+{# Critical emotion capture: the password is asked again before Review captures / Accepted cases
+   (every 15 minutes, and after 5 minutes without activity there) - web/capture_pages.py #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("capture.review_captures") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="page-title">{{ title_html(t("capture.review_captures") if target == "review" else t("capture.accepted_cases")) }}</h1>
+</header>
+
+<section class="card settings-card unlock-card">
+  <h2 class="card-title">{{ icons.lock() }} {{ t("capture.enter_password_again") }}</h2>
+  <p class="hint">{{ t("capture.why_password_again") }}</p>
+  {% if error %}<div class="message error" role="alert">{{ tr(error) }}</div>{% endif %}
+  <form method="post" action="{{ url_for(target) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field-label" for="capture-password">{{ t("settings.current_password") }}</label>
+    <input class="input" id="capture-password" name="password" type="password" autocomplete="current-password" required autofocus>
+    <button class="btn" type="submit">{{ t("capture.open") }}</button>
+  </form>
+  <p class="hint">{{ t("capture.support_only") }}</p>
+</section>
+{% endblock %}

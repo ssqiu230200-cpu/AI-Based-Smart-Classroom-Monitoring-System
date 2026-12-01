@@ -1,0 +1,165 @@
+{# Evaluation page - proof with real use (Chapter 4 and 5). Filled by web/static/js/evaluation.js. #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% import "_privacy_modes.html" as privacy_texts with context %}
+{% block title %}{{ t("common.evaluation_ethics") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("eval.evaluation_ethics")) }}</h1>
+    <span class="pill high">{{ icons.lock() }} {{ t("capture.eval_pill_on") if capture_privacy else t("eval.only_numbers_are_saved_no_names") }}</span>
+  </div>
+</header>
+
+<div class="message" id="eval-message" role="status" hidden></div>
+
+{# Viewer account: the results can be read, nothing can be saved #}
+<fieldset class="read-only" {% if is_viewer %}disabled{% endif %}>
+<section class="eval-grid">
+
+  {# ---------- 1. Real-class check: observer vs system ---------- #}
+  <div class="card settings-card">
+    <h2 class="card-title">{{ icons.monitor_cam() }} {{ t("eval.real_class_check") }}</h2>
+    {# The sentence says "1 minute" (config.REAL_CHECK_TOLERANCE_MINUTES) #}
+    <p class="hint">{{ t("eval.during_a_real_lesson_a_second") }}</p>
+
+    <label class="field-label" for="check-session">{{ t("common.lesson") }}</label>
+    <select class="input" id="check-session"><option value="">{{ t("common.loading") }}</option></select>
+
+    <label class="field-label" for="check-minutes">{{ t("eval.minutes_the_class_looked_bored") }}</label>
+    <input class="input" id="check-minutes" placeholder="{{ t('eval.e_g_12_15_31_40') }}" maxlength="500">
+    <p class="hint">{{ t("eval.single_minutes_or_ranges_separated_by") }}</p>
+
+    <div class="button-row">
+      <button class="btn btn-small btn-light" id="check-compare" type="button">{{ t("eval.compare") }}</button>
+      <button class="btn btn-small" id="check-save" type="button">{{ t("eval.save_result") }}</button>
+    </div>
+
+    <div class="check-result" id="check-result" hidden>
+      <div class="check-numbers">
+        <div><b id="r-matches">0</b><span>{{ t("eval.matches") }}</span></div>
+        <div><b id="r-missed">0</b><span>{{ t("eval.missed") }}</span></div>
+        <div><b id="r-false">0</b><span>{{ t("eval.false_alerts") }}</span></div>
+      </div>
+      <p class="hint" id="r-text"></p>
+    </div>
+
+    <h3 class="sub-title">{{ t("eval.saved_checks") }} <a class="link-button" href="{{ url_for('real_checks_download') }}">{{ t("settings.export_csv") }}</a></h3>
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("common.lesson") }}</th><th>{{ t("eval.observed") }}</th><th>{{ t("common.alerts") }}</th>
+          <th>{{ t("eval.matches") }}</th><th>{{ t("eval.missed") }}</th><th>{{ t("eval.false") }}</th></tr></thead>
+        <tbody id="checks-body"><tr><td colspan="6" class="hint">{{ t("eval.no_checks_yet") }}</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ---------- 2. SUS questionnaire (teacher test) ---------- #}
+  <div class="card settings-card">
+    <h2 class="card-title">{{ icons.bulb() }} {{ t("eval.teacher_test_sus_questionnaire") }}</h2>
+    <p class="hint">{{ t("eval.after_trying_the_system_each_lecturer") }}
+      <a class="link-button" href="{{ url_for('sus_print') }}" target="_blank" rel="noopener">{{ t("eval.printable_form") }}</a></p>
+
+    <form id="sus-form">
+      <div class="sus-who">
+        <div>
+          <label class="field-label" for="sus-participant">{{ t("eval.participant_code") }}</label>
+          <input class="input" id="sus-participant" maxlength="10" placeholder="L1">
+        </div>
+        <div>
+          <label class="field-label" for="sus-role">{{ t("common.role") }}</label>
+          {# The values stay English (saved in the database); the text is translated #}
+          <select class="input" id="sus-role">
+            <option value="Lecturer">{{ t("eval.lecturer") }}</option>
+            <option value="Head of department">{{ t("common.head_of_department") }}</option>
+            <option value="Other">{{ t("common.other") }}</option>
+          </select>
+        </div>
+      </div>
+      <ol class="sus-list">
+        {% for question in questions %}
+          <li>
+            <span>{{ tr(question) }}</span>
+            <div class="sus-scale" role="radiogroup" aria-label="{{ t('common.question_n', n=loop.index) }}">
+              {% for value in range(1, 6) %}
+                <label><input type="radio" name="q{{ loop.index0 }}" value="{{ value }}" required> {{ value }}</label>
+              {% endfor %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+      <button class="btn btn-small" type="submit">{{ t("eval.save_answers") }}</button>
+    </form>
+
+    <h3 class="sub-title">{{ t("eval.results") }} <span class="muted small" id="sus-average"></span>
+      <a class="link-button" href="{{ url_for('sus_download') }}">{{ t("settings.export_csv") }}</a></h3>
+    <ul class="report-list" id="sus-results"><li class="hint">{{ t("eval.no_answers_yet") }}</li></ul>
+  </div>
+</section>
+</fieldset>
+
+{# ---------- Critical emotion capture: lecturer-confirmed precision (only when switched on; numbers only) ---------- #}
+{% if capture_stats %}
+{% set o = capture_stats.overall %}
+<section class="card settings-card" id="capture-precision">
+  <h2 class="card-title">{{ icons.chart() }} {{ t("capture.lecturer_confirmed_precision") }}</h2>
+  <p class="hint">{{ t("capture.counts_line", captured=o.captured, reviewed=o.reviewed, accepted=o.accepted,
+                       rejected=o.rejected, not_reviewed=o.not_reviewed) }}</p>
+  <p><b>{{ t("capture.precision_overall", n=o.precision if o.precision is not none else "–") }}</b></p>
+  {# Step H: false capture rate = the lecturer said No / all reviewed #}
+  <p id="false-capture-rate"><b>{{ t("capture.false_capture_rate", n=o.false_rate if o.false_rate is not none else "–") }}</b></p>
+  <ul class="bar-list">
+    {% for emotion, n in capture_stats.per_emotion.items() %}
+      <li><span class="bar-label">{{ tr(emotion | capitalize) }}</span>
+        <span class="bar-track"><span class="bar-fill high" style="width: {{ n.precision or 0 }}%"></span></span>
+        <span class="bar-value">{% if n.precision is not none %}{{ n.precision }}% ({{ n.accepted }}/{{ n.reviewed }}){% else %}–{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  <p class="hint">{{ t("capture.precision_explained") }}</p>
+  {# Which classes the head of department allowed for capture (consent per class) #}
+  {% if capture_class_list %}
+  <p class="hint">{{ t("capture.classes_allowed_line",
+      allowed=capture_class_list | selectattr("capture_allowed") | map(attribute="course_code") | join(", ") or "–",
+      not_allowed=capture_class_list | rejectattr("capture_allowed") | map(attribute="course_code") | join(", ") or "–") }}</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ---------- Observer study (upgrade Step D, only when config.OBSERVER_STUDY is on) ----------
+   2 observers vs the system's emotion_only and multi_cue rules: accuracy, macro-F1, Cohen's kappa #}
+{% if observer_study %}
+<section class="card settings-card" id="observer-study">
+  <h2 class="card-title">{{ icons.users() }} {{ t("obs.accuracy_title") }}</h2>
+  <p class="hint">{{ t("obs.accuracy_hint") }}</p>
+  <p><a class="btn btn-small btn-light" href="{{ url_for('observer_page') }}">{{ t("obs.open_observer_page") }}</a>
+     <a class="link-button" href="{{ url_for('observer_ratings_download') }}">{{ t("settings.export_csv") }}</a></p>
+  <p class="hint" id="obs-summary">{{ t("obs.no_ratings_yet") }}</p>
+  <p class="hint" id="obs-agreement" hidden></p>
+  <div class="table-wrap">
+    <table class="alerts-table observer-table" id="obs-table" hidden>
+      <thead><tr><th>{{ t("obs.rule") }}</th><th>{{ t("obs.three_levels") }}</th><th>{{ t("obs.two_classes") }}</th></tr></thead>
+      <tbody id="obs-body"></tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{# ---------- 3. Ethics ---------- #}
+<section class="card settings-card">
+  <h2 class="card-title">{{ icons.lock() }} {{ t("eval.ethics_informing_the_students") }}</h2>
+  <p>{{ t("eval.before_the_first_monitored_lesson_show") }} <i>{{ t("capture.eval_tell_students_on") if capture_privacy else t("eval.this_class_uses_emotion_monitoring_to") }}</i></p>
+  {# Privacy: both modes, always, + the current mode (web/templates/_privacy_modes.html) #}
+  {{ privacy_texts.privacy_modes(privacy_mode) }}
+  <div class="button-row">
+    <a class="btn btn-small btn-light" href="{{ url_for('student_notice') }}" target="_blank" rel="noopener">{{ t("eval.open_student_notice_print") }}</a>
+    <a class="btn btn-small btn-light" href="{{ url_for('settings') }}#ethics">{{ t("eval.tick_students_were_informed_in_settings") }}</a>
+  </div>
+  <p class="hint">{{ t("eval.a_real_lesson_can_only_be") }}</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/evaluation.js') }}"></script>
+{% endblock %}

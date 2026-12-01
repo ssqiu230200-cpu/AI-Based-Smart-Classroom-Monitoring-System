@@ -1,0 +1,133 @@
+{# Administrator (head of department) only: add teachers and their classes #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("common.manage_teachers") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="page-title">{{ title_html(t("manage.manage_teachers")) }}</h1>
+  <span class="pill high">{{ icons.lock() }} {{ t("manage.teachers_and_classes_only_no_student") }}</span>
+</header>
+
+<div class="message" id="manage-message" role="status" hidden></div>
+
+<section class="settings-grid manage-grid">
+  <div class="card settings-card">
+    <h2 class="card-title">{{ icons.users() }} {{ t("manage.add_a_teacher") }}</h2>
+    <form id="user-form">
+      <label class="field-label" for="u-name">{{ t("manage.full_name") }}</label>
+      <input class="input" id="u-name" maxlength="60" required>
+      <label class="field-label" for="u-email">{{ t("manage.email_used_to_log_in") }}</label>
+      <input class="input" id="u-email" type="email" maxlength="120" required>
+      <label class="field-label" for="u-password">{{ t("manage.first_password_8_characters_letters_and") }}</label>
+      <input class="input" id="u-password" type="text" minlength="8" required autocomplete="off">
+      <label class="field-label" for="u-role">{{ t("common.role") }}</label>
+      <select class="input" id="u-role">
+        {% for r in roles %}<option value="{{ r }}">{{ t("common.head_of_department") if r == "Administrator" else tr(r) }}</option>{% endfor %}
+      </select>
+      <div class="button-row"><button class="btn btn-small" type="submit">{{ t("manage.add_teacher") }}</button></div>
+    </form>
+  </div>
+
+  <div class="card settings-card">
+    <h2 class="card-title">{{ icons.chart() }} {{ t("manage.add_a_class") }}</h2>
+    <form id="class-form">
+      <label class="field-label" for="c-teacher">{{ t("common.teacher") }}</label>
+      <select class="input" id="c-teacher" required translate="no">
+        {% for u in users if u.role == "Teacher" %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}
+      </select>
+      <label class="field-label" for="c-code">{{ t("manage.course_code") }}</label>
+      <input class="input" id="c-code" maxlength="20" placeholder="{{ t('manage.e_g_csc584') }}" required>
+      <label class="field-label" for="c-name">{{ t("manage.course_name") }}</label>
+      <input class="input" id="c-name" maxlength="80" placeholder="{{ t('manage.e_g_artificial_intelligence') }}" required>
+      <label class="field-label" for="c-room">{{ t("manage.room") }}</label>
+      <input class="input" id="c-room" maxlength="40" placeholder="{{ t('manage.e_g_lab_2') }}">
+      <div class="button-row"><button class="btn btn-small" type="submit">{{ t("manage.add_class") }}</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="card weekly-card">
+  <h2 class="card-title">{{ icons.users() }} {{ t("manage.teachers_and_their_classes") }}</h2>
+  <div class="table-wrap">
+    <table class="alerts-table">
+      <thead><tr><th>{{ t("common.name") }}</th><th>{{ t("common.email") }}</th><th>{{ t("common.role") }}</th><th>{{ t("manage.classes") }}</th></tr></thead>
+      <tbody>
+        {# Names, emails and course names are typed by people: shown as written (translate="no") #}
+        {% for u in users %}
+          <tr>
+            <td translate="no"><b>{{ u.name }}</b></td>
+            <td translate="no">{{ u.email }}</td>
+            <td>{{ t("common.head_of_department") if u.role == "Administrator" else t("common.viewer") if u.role == "Viewer" else t("common.teacher") }}</td>
+            <td translate="no">
+              {% for c in classes if c.teacher_id == u.id %}
+                <span class="chip">{{ c.course_code }} · {{ c.course_name }}{% if c.room %} · {{ c.room }}{% endif %}
+                  {# critical emotion capture: the same per-class "Capture allowed" switch as on Settings & Help #}
+                  {% if capture_on %}<label class="chip-switch" translate="yes"><input type="checkbox" class="toggle toggle-small"
+                    data-class-capture="{{ c.id }}" {% if c.capture_allowed %}checked{% endif %}
+                    aria-label="{{ t('capture.class_capture_allowed') }}"> {{ t("capture.class_capture_allowed") }}</label>{% endif %}</span>
+              {% else %}<span class="muted">–</span>{% endfor %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card weekly-card">
+  <h2 class="card-title">{{ icons.lock() }} {{ t("manage.recent_sign_ins_security_log") }}</h2>
+  <div class="table-wrap">
+    <table class="alerts-table">
+      <thead><tr><th>{{ t("common.time") }}</th><th>{{ t("common.email") }}</th><th>{{ t("manage.result") }}</th><th>{{ t("manage.computer_address") }}</th></tr></thead>
+      <tbody>
+        {% for e in logins %}
+          <tr><td>{{ tr(e.time) }}</td><td translate="no">{{ e.email }}</td>
+            <td>{% if e.success %}<span class="pill high">{{ t("manage.signed_in") }}</span>{% else %}<span class="pill low">{{ t("common.wrong_password") }}</span>{% endif %}</td>
+            <td translate="no">{{ e.address }}</td></tr>
+        {% else %}
+          <tr><td colspan="4" class="table-empty">{{ t("manage.no_sign_ins") }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Add teacher / add class (administrator only). Sends the same header as the other pages.
+  async function send(url, body) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+      body: JSON.stringify(body),
+    });
+    const result = await response.json();
+    const message = document.getElementById("manage-message");
+    message.className = `message ${result.ok ? "ok" : "error"}`;
+    message.textContent = result.message;
+    message.hidden = false;
+    if (result.ok) setTimeout(() => location.reload(), 900);       // show the new row in the table
+  }
+  const value = (id) => document.getElementById(id).value;
+  document.getElementById("user-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    send("/api/users", { name: value("u-name"), email: value("u-email"), password: value("u-password"), role: value("u-role") });
+  });
+  // Critical emotion capture: per-class "Capture allowed" (saved at once, logged; same setting as Settings & Help)
+  document.querySelectorAll("[data-class-capture]").forEach((box) => {
+    box.addEventListener("change", async () => {
+      const response = await fetch(`/api/capture/class/${box.dataset.classCapture}`, {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+        body: JSON.stringify({ allowed: box.checked }),
+      });
+      if (!response.ok) box.checked = !box.checked;
+    });
+  });
+  document.getElementById("class-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    send("/api/classes", { teacher_id: Number(value("c-teacher")), course_code: value("c-code"),
+                           course_name: value("c-name"), room: value("c-room") });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{# Page 3 - Alerts History. Filled in by web/static/js/alerts.js. Only numbers come from the database. #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("common.alerts") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("alerts.alerts_history")) }}</h1>
+    <label class="session-picker">{{ t("live.session") }}
+      <select id="session-select"><option>{{ t("common.loading") }}</option></select>
+    </label>
+  </div>
+  <span class="pill high">{{ icons.lock() }} {{ t("capture.alerts_pill_on") if capture_privacy else t("alerts.only_numbers_are_saved_no_images") }}</span>
+</header>
+
+{# KPI cards #}
+<section class="kpis kpis-3">
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon low">{{ icons.bell() }}</span>
+      <div class="kpi-label">{{ t("alerts.alerts_this_session") }}</div>
+      <div class="kpi-value t-low" id="kpi-alerts">0</div>
+    </div>
+    <div class="kpi-foot" id="kpi-alerts-sub">{{ t("alerts.no_alerts_yet") }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon medium">{{ icons.trend_down() }}</span>
+      <div class="kpi-label">{{ t("alerts.highest_low_engagement") }}</div>
+      <div class="kpi-value" id="kpi-highest">–</div>
+    </div>
+    <div class="kpi-foot" id="kpi-highest-sub">–</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-body">
+      <span class="kpi-icon high">{{ icons.clock() }}</span>
+      <div class="kpi-label">{{ t("alerts.longest_low_period") }}</div>
+      <div class="kpi-value" id="kpi-longest">–</div>
+    </div>
+    <div class="kpi-foot" id="kpi-longest-sub">–</div>
+  </div>
+</section>
+
+{# Chart + tips #}
+<section class="alerts-row">
+  <div class="card chart-card">
+    <div class="card-head">
+      <b>{{ t("alerts.emotions_during_the_lesson") }}</b>
+      {# One entry per emotion of the model (filled by alerts.js from labels.json) #}
+      <span class="legend" id="emotion-legend"></span>
+    </div>
+    <div class="line-chart" id="line-chart"></div>
+    <p class="card-note" id="chart-note">{{ t("alerts.share_of_faces_showing_each_of") }}</p>
+  </div>
+
+  <div class="card tips-card" id="what-can-i-do">
+    <div class="card-head">
+      <b>{{ icons.spark() }} {{ t("alerts.what_can_i_do") }}</b>
+      {% if ai_assistant %}<span class="muted small" id="tips-source">{{ t("live.ai_teaching_assistant") }}</span>{% endif %}
+    </div>
+    {# Summary of the finished lesson + 1 idea for next time (filled by alerts.js) #}
+    <div class="lesson-summary" id="lesson-summary" hidden>
+      <div class="suggestions-head">
+        <span class="ai-label" id="summary-label">{{ t("alerts.lesson_summary") }}</span>
+      </div>
+      <p id="summary-text"></p>
+      <p class="lesson-idea"><b>{{ t("alerts.idea_for_the_next_lesson") }}</b> <span id="summary-idea"></span></p>
+    </div>
+    {# 3 suggestions for the current / last alert: standard tips or AI text (filled by alerts.js) #}
+    <div class="suggestions" id="suggestions" hidden>
+      <div class="suggestions-head">
+        <span class="ai-label" id="suggestion-label">{{ t("alerts.standard_tip") }}</span>
+        <span class="muted small" id="suggestion-for"></span>
+      </div>
+      <ol class="suggestion-list" id="suggestion-list"></ol>
+    </div>
+    {% if ai_assistant %}
+    <span class="field-label advice-title">{{ t("alerts.advice_during_this_lesson") }}</span>
+    {# Filled by alerts.js with the assistant's real advice from this lesson #}
+    <div class="insight-list" id="insight-list"></div>
+    {# Shown only when the assistant has no advice for this session yet #}
+    <p class="card-note no-insights" id="no-insights" hidden>{{ t("alerts.no_advice_in_this_lesson_yet") }}</p>
+    {% endif %}
+  </div>
+</section>
+
+{# Table #}
+<section class="card table-card">
+  <div class="card-head">
+    <b>{{ t("alerts.alert_history_this_session") }}</b>
+    <span class="muted small">{{ t("alerts.saved_as_numbers_only") }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="alerts-table">
+      <thead>
+        <tr><th>{{ t("common.time") }}</th><th>{{ t("alerts.low_engagement") }}</th><th>{{ t("alerts.not_participating") }}</th>
+          <th>{{ t("alerts.duration") }}</th><th>{{ t("alerts.main_emotion") }}</th><th>{{ t("common.status") }}</th></tr>
+      </thead>
+      <tbody id="alerts-body"></tbody>
+    </table>
+  </div>
+</section>
+
+{# Critical emotion capture (only when switched on): the lecturer's Yes / No numbers of this lesson.
+   Alerts the lecturer rejected are marked in the table and not counted above. Filled by alerts.js. #}
+{% if capture_on %}
+<section class="card settings-card" id="capture-box" hidden>
+  <h2 class="card-title">{{ icons.check() }} {{ t("capture.lecturer_review") }}</h2>
+  <p class="capture-box-counts"></p>
+  <p><b class="capture-box-precision"></b></p>
+  <p class="hint capture-box-emotions"></p>
+  <p class="hint">{{ t("capture.reports_count_only_accepted") }}</p>
+</section>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+{% endblock %}

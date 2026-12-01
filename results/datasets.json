@@ -1,0 +1,91 @@
+{
+  "FER2013": {
+    "train": {
+      "angry": 3995,
+      "disgust": 436,
+      "fear": 4097,
+      "happy": 7215,
+      "neutral": 4965,
+      "sad": 4830,
+      "surprise": 3171
+    },
+    "test": {
+      "angry": 958,
+      "disgust": 111,
+      "fear": 1024,
+      "happy": 1774,
+      "neutral": 1233,
+      "sad": 1247,
+      "surprise": 831
+    },
+    "total": 35887
+  },
+  "FER+": {
+    "train": {
+      "angry": 2697,
+      "disgust": 224,
+      "fear": 802,
+      "happy": 7608,
+      "neutral": 9941,
+      "sad": 3438,
+      "surprise": 3388
+    },
+    "test": {
+      "angry": 690,
+      "disgust": 67,
+      "fear": 207,
+      "happy": 1833,
+      "neutral": 2522,
+      "sad": 828,
+      "surprise": 869
+    },
+    "total": 35114
+  },
+  "RAF-DB": {
+    "train": {
+      "angry": 705,
+      "disgust": 717,
+      "fear": 281,
+      "happy": 4772,
+      "neutral": 2524,
+      "sad": 1982,
+      "surprise": 1290
+    },
+    "test": {
+      "angry": 162,
+      "disgust": 160,
+      "fear": 74,
+      "happy": 1185,
+      "neutral": 680,
+      "sad": 478,
+      "surprise": 329
+    },
+    "total": 15339
+  },
+  "KDEF": {
+    "train": {
+      "angry": 560,
+      "disgust": 560,
+      "fear": 560,
+      "happy": 560,
+      "neutral": 560,
+      "sad": 560,
+      "surprise": 560
+    },
+    "test": {
+      "angry": 140,
+      "disgust": 140,
+      "fear": 140,
+      "happy": 140,
+      "neutral": 140,
+      "sad": 139,
+      "surprise": 139
+    },
+    "angles": {
+      "0": 980,
+      "45": 1958,
+      "90": 1960
+    },
+    "total": 4898
+  }
+}

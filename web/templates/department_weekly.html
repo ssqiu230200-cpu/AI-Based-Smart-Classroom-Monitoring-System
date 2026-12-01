@@ -1,0 +1,49 @@
+{# Head of department: "Department weekly report" (web/weekly.py department_weekly). All classes, made
+   automatically from the teachers' lessons - teachers do not send anything. One row per class, sorted by
+   class name: NO ranking. Numbers only, estimated. "Export as PDF" = the browser's print window. #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("weekly.dept_title") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("weekly.dept_title")) }}</h1>
+    <p class="muted small">{{ t("weekly.dept_subtitle") }} · <bdi dir="ltr">{{ report.label }}</bdi></p>
+  </div>
+  <div class="header-buttons ta-no-print">
+    <a class="btn btn-light btn-small" href="?week={{ report.previous }}">{{ t("records.previous_week") }}</a>
+    <a class="btn btn-light btn-small" href="?week={{ report.next }}">{{ t("records.next_week") }}</a>
+    <a class="btn btn-light btn-small" href="{{ url_for('records') }}">{{ t("report.back_to_records") }}</a>
+    <button class="btn btn-small" type="button" id="export-pdf">{{ t("report.export_pdf") }}</button>
+  </div>
+</header>
+
+<section class="card table-card" id="department-weekly">
+  <div class="card-head"><b>{{ t("records.weekly_overview") }} · {{ t("records.lessons_n", n=report.lessons) }}</b></div>
+  <p class="ta-support"><b>{{ t("records.for_support_not_judging") }}</b> {{ t("weekly.no_ranking") }}</p>
+  <div class="table-wrap">
+    <table class="alerts-table">
+      <thead><tr><th>{{ t("records.class") }}</th><th>{{ t("records.lessons") }}</th>
+        <th>{{ t("records.avg_engagement") }}</th><th>{{ t("records.trend") }}</th>
+        <th>{{ t("records.negative_moments") }}</th><th>{{ t("records.accepted_cases") }}</th></tr></thead>
+      <tbody>
+        {% for r in report.rows %}
+        <tr><td translate="no">{{ r['class'] }}</td><td>{{ r.lessons }}</td><td>{{ r.engagement ~ '%' if r.engagement is not none else '–' }}</td>
+          <td>{% if r.trend is none %}{{ t("records.no_last_week") }}{% else %}
+            <span class="{{ 't-high' if r.trend >= 3 else 't-low' if r.trend <= -3 else '' }}">{{ '▲' if r.trend >= 0 else '▼' }} {{ "%+.1f"|format(r.trend) }} {{ t("records.points") }}</span>{% endif %}</td>
+          <td>{{ r.negative_moments }}</td><td>{{ r.accepted }}</td></tr>
+        {% else %}
+        <tr><td colspan="6" class="table-empty">{{ t("records.no_lessons_week") }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="card-note">{{ t("records.estimated_note") }}</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/lesson_report.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,40 @@
+{# Printable SUS questionnaire (paper version of the Evaluation page form). #}
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ t("sus.smart_classroom_monitor_system_usability_scale") }}</title>
+  {% include "_lang_head.html" %}
+  <style>
+    body { font-family: "DM Sans", "Noto Sans Arabic", system-ui, "Segoe UI", Arial, sans-serif; color: #0F1E36; margin: 32px; font-size: 13px; background: #fff; }
+    h1 { font-size: 22px; margin: 0 0 4px; color: #1B3B80; }
+    .sub { color: #5A6880; margin: 0 0 18px; }
+    .who { display: flex; gap: 40px; margin-bottom: 18px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { font-size: 11px; color: #5A6880; border-bottom: 2px solid #1B3B80; padding: 6px; text-align: center; }
+    th:first-child { text-align: start; }
+    td { padding: 9px 6px; border-bottom: 1px solid #DCE3EE; text-align: center; }
+    td:first-child { text-align: start; }
+    .box { display: inline-block; width: 14px; height: 14px; border: 1.5px solid #1B3B80; border-radius: 3px; }
+    .note { font-size: 11px; color: #5A6880; margin-top: 20px; }
+    @media print { body { margin: 12mm; } button { display: none; } }
+  </style>
+</head>
+<body>
+  <h1>{{ t("sus.smart_classroom_monitor_system_usability_scale") }}</h1>
+  <p class="sub">{{ t("sus.please_tick_one_box_per_statement") }}</p>
+  <div class="who"><span>{{ t("sus.participant_code") }} ________</span><span>{{ t("sus.role") }} ______________</span><span>{{ t("sus.date") }} ____________</span></div>
+  <table>
+    <thead><tr><th>{{ t("sus.statement") }}</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+    <tbody>
+    {% for question in questions %}
+      <tr><td>{{ loop.index }}. {{ tr(question) }}</td>
+        {% for _ in range(5) %}<td><span class="box"></span></td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="note">{{ t("sus.scoring_odd_statements_answer_1_even") }}</p>
+  <button type="button" id="print">{{ t("common.print") }}</button>
+  <script>document.getElementById("print").addEventListener("click", () => window.print());</script>
+</body>
+</html>

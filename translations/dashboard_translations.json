@@ -1,0 +1,2913 @@
+[
+ {
+  "page": "common",
+  "en": "Smart Classroom Monitor",
+  "ckb": "چاودێری پۆلی زیرەک",
+  "ms": "Pemantau Kelas Pintar"
+ },
+ {
+  "page": "common",
+  "en": "Live Monitor",
+  "ckb": "چاودێری ڕاستەوخۆ",
+  "ms": "Pemantauan Langsung"
+ },
+ {
+  "page": "common",
+  "en": "Alerts",
+  "ckb": "ئاگادارکردنەوەکان",
+  "ms": "Amaran"
+ },
+ {
+  "page": "common",
+  "en": "AI Model",
+  "ckb": "مۆدێلی زیرەک",
+  "ms": "Model AI"
+ },
+ {
+  "page": "common",
+  "en": "Settings & Help",
+  "ckb": "ڕێکخستن و یارمەتی",
+  "ms": "Tetapan & Bantuan"
+ },
+ {
+  "page": "common",
+  "en": "Manage teachers",
+  "ckb": "بەڕێوەبردنی مامۆستایان",
+  "ms": "Urus Pensyarah"
+ },
+ {
+  "page": "common",
+  "en": "Evaluation & Ethics",
+  "ckb": "هەڵسەنگاندن و ئەخلاق",
+  "ms": "Penilaian & Etika"
+ },
+ {
+  "page": "common",
+  "en": "Welcome,",
+  "ckb": "بەخێربێیت،",
+  "ms": "Selamat datang,"
+ },
+ {
+  "page": "common",
+  "en": "Administrator",
+  "ckb": "بەڕێوەبەر",
+  "ms": "Pentadbir"
+ },
+ {
+  "page": "common",
+  "en": "Teacher",
+  "ckb": "مامۆستا",
+  "ms": "Pensyarah"
+ },
+ {
+  "page": "common",
+  "en": "Head of department",
+  "ckb": "سەرۆکی بەش",
+  "ms": "Ketua Jabatan"
+ },
+ {
+  "page": "common",
+  "en": "Log out",
+  "ckb": "چوونەدەرەوە",
+  "ms": "Log keluar"
+ },
+ {
+  "page": "common",
+  "en": "Security: this account still uses its first (default) password. Please {link}change it in Settings & Help{/link} before using the dashboard at the university.",
+  "ckb": "ئاسایش: ئەم ئەکاونتە هێشتا یەکەم وشەی نهێنی (بنەڕەتی) بەکاردەهێنێت. تکایە پێش بەکارهێنانی داشبۆرد لە زانکۆ، {link}لە ڕێکخستن و یارمەتی بیگۆڕە{/link}.",
+  "ms": "Keselamatan: akaun ini masih menggunakan kata laluan pertama (lalai). Sila {link}tukar dalam Tetapan & Bantuan{/link} sebelum menggunakan papan pemuka di universiti."
+ },
+ {
+  "page": "common",
+  "en": "Cookies — This dashboard uses only {b}essential cookies{/b}: one to keep you signed in (protected, not readable by scripts) and one to remember that you saw this notice. No tracking, analytics or advertising cookies. No student data is stored in cookies.",
+  "ckb": "کووکی — ئەم داشبۆردە تەنها {b}کووکیی پێویست{/b} بەکاردەهێنێت: یەکێک بۆ ئەوەی لە ژوورەوە بمێنیتەوە (پارێزراوە و بەرنامەکان ناتوانن بیخوێننەوە) و یەکێک بۆ ئەوەی لەبیری بێت ئەم ئاگادارییەت بینیوە. هیچ کووکییەکی شوێنکەوتن، شیکاری یان ڕیکلام نییە. هیچ داتایەکی قوتابی لە کووکیدا پاشەکەوت ناکرێت.",
+  "ms": "Kuki — Papan pemuka ini hanya menggunakan {b}kuki penting{/b}: satu untuk mengekalkan log masuk anda (dilindungi, tidak boleh dibaca oleh skrip) dan satu untuk mengingati bahawa anda telah melihat notis ini. Tiada kuki penjejakan, analitik atau pengiklanan. Tiada data pelajar disimpan dalam kuki."
+ },
+ {
+  "page": "common",
+  "en": "OK",
+  "ckb": "باشە",
+  "ms": "Baik"
+ },
+ {
+  "page": "common",
+  "en": "Loading…",
+  "ckb": "باردەکرێت…",
+  "ms": "Memuatkan…"
+ },
+ {
+  "page": "common",
+  "en": "Cancel",
+  "ckb": "هەڵوەشاندنەوە",
+  "ms": "Batal"
+ },
+ {
+  "page": "common",
+  "en": "Print",
+  "ckb": "چاپکردن",
+  "ms": "Cetak"
+ },
+ {
+  "page": "common",
+  "en": "Time",
+  "ckb": "کات",
+  "ms": "Masa"
+ },
+ {
+  "page": "common",
+  "en": "Status",
+  "ckb": "دۆخ",
+  "ms": "Status"
+ },
+ {
+  "page": "common",
+  "en": "Date",
+  "ckb": "بەروار",
+  "ms": "Tarikh"
+ },
+ {
+  "page": "common",
+  "en": "Role",
+  "ckb": "ڕۆڵ",
+  "ms": "Peranan"
+ },
+ {
+  "page": "common",
+  "en": "Email",
+  "ckb": "ئیمەیڵ",
+  "ms": "E-mel"
+ },
+ {
+  "page": "common",
+  "en": "Name",
+  "ckb": "ناو",
+  "ms": "Nama"
+ },
+ {
+  "page": "common",
+  "en": "Class",
+  "ckb": "پۆل",
+  "ms": "Kelas"
+ },
+ {
+  "page": "common",
+  "en": "Lesson",
+  "ckb": "وانە",
+  "ms": "Kuliah"
+ },
+ {
+  "page": "common",
+  "en": "students",
+  "ckb": "قوتابی",
+  "ms": "pelajar"
+ },
+ {
+  "page": "common",
+  "en": "{n} of {total}",
+  "ckb": "{n} لە {total}",
+  "ms": "{n} daripada {total}"
+ },
+ {
+  "page": "common",
+  "en": "Other",
+  "ckb": "تر",
+  "ms": "Lain-lain"
+ },
+ {
+  "page": "common",
+  "en": "High",
+  "ckb": "بەرز",
+  "ms": "Tinggi"
+ },
+ {
+  "page": "common",
+  "en": "Medium",
+  "ckb": "مامناوەند",
+  "ms": "Sederhana"
+ },
+ {
+  "page": "common",
+  "en": "Low",
+  "ckb": "نزم",
+  "ms": "Rendah"
+ },
+ {
+  "page": "common",
+  "en": "Angry",
+  "ckb": "تووڕە",
+  "ms": "Marah"
+ },
+ {
+  "page": "common",
+  "en": "Disgust",
+  "ckb": "قێزلێبوونەوە",
+  "ms": "Jijik"
+ },
+ {
+  "page": "common",
+  "en": "Fear",
+  "ckb": "ترس",
+  "ms": "Takut"
+ },
+ {
+  "page": "common",
+  "en": "Happy",
+  "ckb": "دڵخۆش",
+  "ms": "Gembira"
+ },
+ {
+  "page": "common",
+  "en": "Neutral",
+  "ckb": "ئاسایی",
+  "ms": "Neutral"
+ },
+ {
+  "page": "common",
+  "en": "Sad",
+  "ckb": "خەمبار",
+  "ms": "Sedih"
+ },
+ {
+  "page": "common",
+  "en": "Surprise",
+  "ckb": "سەرسام",
+  "ms": "Terkejut"
+ },
+ {
+  "page": "common",
+  "en": "{emotion} → {level}",
+  "ckb": "{emotion} ← {level}",
+  "ms": "{emotion} → {level}"
+ },
+ {
+  "page": "common",
+  "en": "Wrong password",
+  "ckb": "وشەی نهێنی هەڵە",
+  "ms": "Kata laluan salah"
+ },
+ {
+  "page": "common",
+  "en": "Locked",
+  "ckb": "قفڵ کرا",
+  "ms": "Dikunci"
+ },
+ {
+  "page": "common",
+  "en": "You do not have permission to see this page.",
+  "ckb": "مۆڵەتی بینینی ئەم پەڕەیەت نییە.",
+  "ms": "Anda tiada kebenaran untuk melihat halaman ini."
+ },
+ {
+  "page": "common",
+  "en": "Page not found.",
+  "ckb": "پەڕەکە نەدۆزرایەوە.",
+  "ms": "Halaman tidak dijumpai."
+ },
+ {
+  "page": "common",
+  "en": "Something went wrong. Please try again.",
+  "ckb": "هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵبدەرەوە.",
+  "ms": "Sesuatu tidak kena. Sila cuba lagi."
+ },
+ {
+  "page": "common",
+  "en": "Language",
+  "ckb": "زمان",
+  "ms": "Bahasa"
+ },
+ {
+  "page": "login",
+  "en": "AI-based classroom analytics",
+  "ckb": "شیکاری پۆل بە زیرەکی دەستکرد",
+  "ms": "Analitik bilik darjah berasaskan AI"
+ },
+ {
+  "page": "login",
+  "en": "See how your class is engaging, as it happens.",
+  "ckb": "ببینە پۆلەکەت چەند بەشدارە، هەر لە هەمان کاتدا.",
+  "ms": "Lihat penglibatan kelas anda, ketika ia berlaku."
+ },
+ {
+  "page": "login",
+  "en": "Live emotion and engagement summary for the whole class",
+  "ckb": "پوختەی ڕاستەوخۆی هەست و بەشداری بۆ هەموو پۆلەکە",
+  "ms": "Ringkasan emosi dan penglibatan secara langsung untuk seluruh kelas"
+ },
+ {
+  "page": "login",
+  "en": "Automatic alert when low engagement goes above your threshold",
+  "ckb": "ئاگادارکردنەوەی خۆکار کاتێک بەشداری نزم لە سنوورەکەت تێدەپەڕێت",
+  "ms": "Amaran automatik apabila penglibatan rendah melebihi had anda"
+ },
+ {
+  "page": "login",
+  "en": "Privacy by design: no images, video or biometric data stored",
+  "ckb": "تایبەتمەندی لە بنەڕەتەوە: هیچ وێنە، ڤیدیۆ یان داتای بایۆمەتری پاشەکەوت ناکرێت",
+  "ms": "Privasi sejak reka bentuk: tiada imej, video atau data biometrik disimpan"
+ },
+ {
+  "page": "login",
+  "en": "Own CNN",
+  "ckb": "مۆدێلی تایبەت",
+  "ms": "CNN sendiri"
+ },
+ {
+  "page": "login",
+  "en": "trained for this project",
+  "ckb": "ڕاهێنراو بۆ ئەم پرۆژەیە",
+  "ms": "dilatih untuk projek ini"
+ },
+ {
+  "page": "login",
+  "en": "7 emotions",
+  "ckb": "٧ هەست",
+  "ms": "7 emosi"
+ },
+ {
+  "page": "login",
+  "en": "→ 3 engagement levels",
+  "ckb": "← ٣ ئاستی بەشداری",
+  "ms": "→ 3 tahap penglibatan"
+ },
+ {
+  "page": "login",
+  "en": "FER2013 face images",
+  "ckb": "وێنەی ڕووخساری FER2013",
+  "ms": "imej wajah FER2013"
+ },
+ {
+  "page": "login",
+  "en": "0 images",
+  "ckb": "0 وێنە",
+  "ms": "0 imej"
+ },
+ {
+  "page": "login",
+  "en": "stored on disk",
+  "ckb": "لەسەر دیسک پاشەکەوت کراوە",
+  "ms": "disimpan dalam cakera"
+ },
+ {
+  "page": "login",
+  "en": "AI-Based Smart Classroom Monitoring System · Final Year Project",
+  "ckb": "سیستەمی چاودێری پۆلی زیرەک بە زیرەکی دەستکرد · پرۆژەی دەرچوون",
+  "ms": "Sistem Pemantauan Kelas Pintar Berasaskan AI · Projek Tahun Akhir"
+ },
+ {
+  "page": "login",
+  "en": "Welcome back",
+  "ckb": "بەخێربێیتەوە",
+  "ms": "Selamat kembali"
+ },
+ {
+  "page": "login",
+  "en": "Sign in to your teacher dashboard",
+  "ckb": "بچۆ ژوورەوە بۆ داشبۆردی مامۆستا",
+  "ms": "Log masuk ke papan pemuka pensyarah"
+ },
+ {
+  "page": "login",
+  "en": "Password",
+  "ckb": "وشەی نهێنی",
+  "ms": "Kata laluan"
+ },
+ {
+  "page": "login",
+  "en": "Enter your password",
+  "ckb": "وشەی نهێنییەکەت بنووسە",
+  "ms": "Masukkan kata laluan anda"
+ },
+ {
+  "page": "login",
+  "en": "Remember me",
+  "ckb": "لەبیرم بێت",
+  "ms": "Ingat saya"
+ },
+ {
+  "page": "login",
+  "en": "Forgot password?",
+  "ckb": "وشەی نهێنیت لەبیرچووە؟",
+  "ms": "Lupa kata laluan?"
+ },
+ {
+  "page": "login",
+  "en": "Sign in",
+  "ckb": "چوونەژوورەوە",
+  "ms": "Log masuk"
+ },
+ {
+  "page": "login",
+  "en": "Only class-level summaries are shown. Individual students are never identified.",
+  "ckb": "تەنها پوختەی ئاستی پۆل پیشان دەدرێت. هەرگیز هیچ قوتابییەک بە تاک ناناسرێتەوە.",
+  "ms": "Hanya ringkasan peringkat kelas dipaparkan. Pelajar individu tidak pernah dikenal pasti."
+ },
+ {
+  "page": "login",
+  "en": "Email or password is incorrect",
+  "ckb": "ئیمەیڵ یان وشەی نهێنی هەڵەیە",
+  "ms": "E-mel atau kata laluan tidak betul"
+ },
+ {
+  "page": "login",
+  "en": "Too many wrong tries. Please wait 15 minutes.",
+  "ckb": "چەند جار بە هەڵە هەوڵت دا. تکایە 15 خولەک چاوەڕێ بکە.",
+  "ms": "Terlalu banyak cubaan salah. Sila tunggu 15 minit."
+ },
+ {
+  "page": "live",
+  "en": "LIVE MONITOR DASHBOARD",
+  "ckb": "داشبۆردی چاودێری ڕاستەوخۆ",
+  "ms": "PAPAN PEMUKA PEMANTAUAN LANGSUNG"
+ },
+ {
+  "page": "live",
+  "en": "Class:",
+  "ckb": "پۆل:",
+  "ms": "Kelas:"
+ },
+ {
+  "page": "live",
+  "en": "Session:",
+  "ckb": "وانە:",
+  "ms": "Sesi:"
+ },
+ {
+  "page": "live",
+  "en": "not started",
+  "ckb": "دەستی پێنەکردووە",
+  "ms": "belum bermula"
+ },
+ {
+  "page": "live",
+  "en": "Updates:",
+  "ckb": "نوێکردنەوە:",
+  "ms": "Kemas kini:"
+ },
+ {
+  "page": "live",
+  "en": "every second",
+  "ckb": "هەر چرکەیەک",
+  "ms": "setiap saat"
+ },
+ {
+  "page": "live",
+  "en": "Reset filters",
+  "ckb": "سڕینەوەی پاڵاوتنەکان",
+  "ms": "Set semula penapis"
+ },
+ {
+  "page": "live",
+  "en": "Lecture",
+  "ckb": "وانە",
+  "ms": "Kuliah"
+ },
+ {
+  "page": "live",
+  "en": "Group work",
+  "ckb": "کاری گروپی",
+  "ms": "Kerja berkumpulan"
+ },
+ {
+  "page": "live",
+  "en": "Quiz / Exam",
+  "ckb": "کویز / ئیمتیحان",
+  "ms": "Kuiz / Peperiksaan"
+ },
+ {
+  "page": "live",
+  "en": "Video",
+  "ckb": "ڤیدیۆ",
+  "ms": "Video"
+ },
+ {
+  "page": "live",
+  "en": "Presenting",
+  "ckb": "پیشاندانی سلاید",
+  "ms": "Sedang membentang"
+ },
+ {
+  "page": "live",
+  "en": "Start session",
+  "ckb": "دەستپێکردنی وانە",
+  "ms": "Mulakan sesi"
+ },
+ {
+  "page": "live",
+  "en": "Processed in memory · no images stored",
+  "ckb": "تەنها لە یادگەدا کاری لەسەر دەکرێت · هیچ وێنەیەک پاشەکەوت ناکرێت",
+  "ms": "Diproses dalam memori · tiada imej disimpan"
+ },
+ {
+  "page": "live",
+  "en": "Low engagement alert",
+  "ckb": "ئاگادارکردنەوەی بەشداری نزم",
+  "ms": "Amaran penglibatan rendah"
+ },
+ {
+  "page": "live",
+  "en": "Consider a quick check-in or a change of pace.",
+  "ckb": "بیر لە پرسیارێکی خێرا یان گۆڕینی خێرایی وانەکە بکەرەوە.",
+  "ms": "Pertimbangkan semakan ringkas atau ubah rentak."
+ },
+ {
+  "page": "live",
+  "en": "I'll try it",
+  "ckb": "تاقیدەکەمەوە",
+  "ms": "Saya akan cuba"
+ },
+ {
+  "page": "live",
+  "en": "Another idea",
+  "ckb": "بیرۆکەیەکی تر",
+  "ms": "Idea lain"
+ },
+ {
+  "page": "live",
+  "en": "Details",
+  "ckb": "وردەکاری",
+  "ms": "Butiran"
+ },
+ {
+  "page": "live",
+  "en": "Quiet 15 min",
+  "ckb": "بێدەنگ 15 خولەک",
+  "ms": "Senyap 15 minit"
+ },
+ {
+  "page": "live",
+  "en": "Dismiss",
+  "ckb": "داخستن",
+  "ms": "Tutup"
+ },
+ {
+  "page": "live",
+  "en": "Monitoring is running",
+  "ckb": "چاودێری بەردەوامە",
+  "ms": "Pemantauan sedang berjalan"
+ },
+ {
+  "page": "live",
+  "en": "No tip right now - keep teaching.",
+  "ckb": "ئێستا هیچ ئامۆژگارییەک نییە — بەردەوام بە لە وانە وتنەوە.",
+  "ms": "Tiada tip buat masa ini — teruskan mengajar."
+ },
+ {
+  "page": "live",
+  "en": "Camera view, student list and percentages are hidden while you present. Nothing is stored.",
+  "ckb": "لە کاتی پیشاندانی سلاید، وێنەی کامێرا، لیستی قوتابیان و ڕێژەکان شاراوەن. هیچ شتێک پاشەکەوت ناکرێت.",
+  "ms": "Paparan kamera, senarai pelajar dan peratusan disembunyikan semasa anda membentang. Tiada apa-apa disimpan."
+ },
+ {
+  "page": "live",
+  "en": "Camera not connected",
+  "ckb": "کامێرا پەیوەست نییە",
+  "ms": "Kamera tidak bersambung"
+ },
+ {
+  "page": "live",
+  "en": "Camera connected",
+  "ckb": "کامێرا پەیوەستە",
+  "ms": "Kamera bersambung"
+ },
+ {
+  "page": "live",
+  "en": "Retry",
+  "ckb": "دووبارە هەوڵبدەرەوە",
+  "ms": "Cuba lagi"
+ },
+ {
+  "page": "live",
+  "en": "Choose a video file",
+  "ckb": "فایلێکی ڤیدیۆ هەڵبژێرە",
+  "ms": "Pilih fail video"
+ },
+ {
+  "page": "live",
+  "en": "Start a lesson",
+  "ckb": "دەستپێکردنی وانەیەک",
+  "ms": "Mulakan kuliah"
+ },
+ {
+  "page": "live",
+  "en": "Which class are you teaching now? The lesson is saved under this class.",
+  "ckb": "ئێستا وانە بە کام پۆل دەڵێیتەوە؟ وانەکە لە ژێر ئەم پۆلەدا پاشەکەوت دەکرێت.",
+  "ms": "Kelas mana yang anda ajar sekarang? Kuliah disimpan di bawah kelas ini."
+ },
+ {
+  "page": "live",
+  "en": "You have no classes yet. Ask the head of department to add one.",
+  "ckb": "هێشتا هیچ پۆلێکت نییە. داوا لە سەرۆکی بەش بکە یەکێک زیاد بکات.",
+  "ms": "Anda belum mempunyai kelas. Minta ketua jabatan menambahnya."
+ },
+ {
+  "page": "live",
+  "en": "Students must be informed first ({link}student notice{/link}).",
+  "ckb": "سەرەتا دەبێت قوتابیان ئاگادار بکرێنەوە ({link}ئاگاداری قوتابیان{/link}).",
+  "ms": "Pelajar mesti dimaklumkan dahulu ({link}notis pelajar{/link})."
+ },
+ {
+  "page": "live",
+  "en": "Start lesson",
+  "ckb": "دەستپێکردنی وانە",
+  "ms": "Mulakan kuliah"
+ },
+ {
+  "page": "live",
+  "key": "ai_teaching_assistant",
+  "en": "Class engagement advisor",
+  "ckb": "ڕاوێژکاری بەشداری پۆل",
+  "ms": "Penasihat penglibatan kelas"
+ },
+ {
+  "page": "live",
+  "en": "Reads the emotions of the whole class in real time · runs on this computer · never about one student",
+  "ckb": "هەستی هەموو پۆلەکە لە هەمان کاتدا دەخوێنێتەوە · لەسەر ئەم کۆمپیوتەرە کار دەکات · هەرگیز دەربارەی یەک قوتابی نییە",
+  "ms": "Membaca emosi seluruh kelas secara masa nyata · berjalan pada komputer ini · tidak pernah tentang seorang pelajar"
+ },
+ {
+  "page": "live",
+  "en": "Ask now · F9",
+  "ckb": "ئێستا بپرسە · F9",
+  "ms": "Tanya sekarang · F9"
+ },
+ {
+  "page": "live",
+  "en": "Break taken",
+  "ckb": "پشوو درا",
+  "ms": "Rehat telah diambil"
+ },
+ {
+  "page": "live",
+  "en": "Desktop notifications",
+  "ckb": "ئاگادارکردنەوەی سەر شاشە",
+  "ms": "Pemberitahuan desktop"
+ },
+ {
+  "page": "live",
+  "en": "Start a session to get real-time advice.",
+  "ckb": "وانەیەک دەست پێبکە بۆ وەرگرتنی ئامۆژگاری ڕاستەوخۆ.",
+  "ms": "Mulakan sesi untuk mendapat nasihat masa nyata."
+ },
+ {
+  "page": "live",
+  "en": "Students detected",
+  "ckb": "قوتابیانی دۆزراوە",
+  "ms": "Pelajar dikesan"
+ },
+ {
+  "page": "live",
+  "en": "Participating",
+  "ckb": "بەشدار",
+  "ms": "Mengambil bahagian"
+ },
+ {
+  "page": "live",
+  "en": "Class engagement",
+  "ckb": "بەشداری پۆل",
+  "ms": "Penglibatan kelas"
+ },
+ {
+  "page": "live",
+  "en": "High {n} · Medium {n} · Low {n}",
+  "ckb": "بەرز {n} · مامناوەند {n} · نزم {n}",
+  "ms": "Tinggi {n} · Sederhana {n} · Rendah {n}"
+ },
+ {
+  "page": "live",
+  "en": "Low-engagement share",
+  "ckb": "ڕێژەی بەشداری نزم",
+  "ms": "Peratus penglibatan rendah"
+ },
+ {
+  "page": "live",
+  "en": "Most common emotion",
+  "ckb": "باوترین هەست",
+  "ms": "Emosi paling kerap"
+ },
+ {
+  "page": "live",
+  "en": "Live camera view",
+  "ckb": "وێنەی ڕاستەوخۆی کامێرا",
+  "ms": "Paparan kamera langsung"
+ },
+ {
+  "page": "live",
+  "en": "Hide labels",
+  "ckb": "شاردنەوەی ناونیشانەکان",
+  "ms": "Sembunyikan label"
+ },
+ {
+  "page": "live",
+  "en": "Full screen",
+  "ckb": "پڕ بە شاشە",
+  "ms": "Skrin penuh"
+ },
+ {
+  "page": "live",
+  "en": "LIVE",
+  "ckb": "ڕاستەوخۆ",
+  "ms": "LANGSUNG"
+ },
+ {
+  "page": "live",
+  "en": "Session stopped. Press {b}Start session{/b} to begin.",
+  "ckb": "وانەکە وەستاوە. بۆ دەستپێکردن {b}دەستپێکردنی وانە{/b} دابگرە.",
+  "ms": "Sesi dihentikan. Tekan {b}Mulakan sesi{/b} untuk bermula."
+ },
+ {
+  "page": "live",
+  "en": "Frames are discarded after classification",
+  "ckb": "وێنەکان دوای ناسینەوەی هەست دەسڕدرێنەوە",
+  "ms": "Bingkai dibuang selepas pengelasan"
+ },
+ {
+  "page": "live",
+  "en": "Participating students",
+  "ckb": "قوتابیانی بەشدار",
+  "ms": "Pelajar yang mengambil bahagian"
+ },
+ {
+  "page": "live",
+  "en": "All ·",
+  "ckb": "هەموو ·",
+  "ms": "Semua ·"
+ },
+ {
+  "page": "live",
+  "en": "Participating ·",
+  "ckb": "بەشدار ·",
+  "ms": "Mengambil bahagian ·"
+ },
+ {
+  "page": "live",
+  "en": "Not participating ·",
+  "ckb": "بەشدار نین ·",
+  "ms": "Tidak mengambil bahagian ·"
+ },
+ {
+  "page": "live",
+  "en": "Participating = high or medium engagement. Anonymous IDs reset every session; no names or photos are kept.",
+  "ckb": "بەشدار = بەشداری بەرز یان مامناوەند. ناسنامە بێناوەکان لە هەر وانەیەکدا نوێ دەبنەوە؛ هیچ ناو یان وێنەیەک ناهێڵدرێتەوە.",
+  "ms": "Mengambil bahagian = penglibatan tinggi atau sederhana. ID tanpa nama ditetapkan semula setiap sesi; tiada nama atau foto disimpan."
+ },
+ {
+  "page": "live",
+  "en": "Engagement over the last 8 minutes",
+  "ckb": "بەشداری لە 8 خولەکی ڕابردوودا",
+  "ms": "Penglibatan dalam 8 minit terakhir"
+ },
+ {
+  "page": "live",
+  "en": "students per level",
+  "ckb": "قوتابی بۆ هەر ئاستێک",
+  "ms": "pelajar mengikut tahap"
+ },
+ {
+  "page": "live",
+  "en": "Engagement levels",
+  "ckb": "ئاستەکانی بەشداری",
+  "ms": "Tahap penglibatan"
+ },
+ {
+  "page": "live",
+  "en": "Emotion distribution",
+  "ckb": "دابەشبوونی هەستەکان",
+  "ms": "Taburan emosi"
+ },
+ {
+  "page": "live",
+  "en": "Bar colour = engagement level (teal High, blue Medium, orange Low)",
+  "ckb": "ڕەنگی ستوون = ئاستی بەشداری (سەوزی شین بەرز، شین مامناوەند، پرتەقاڵی نزم)",
+  "ms": "Warna bar = tahap penglibatan (hijau kebiruan Tinggi, biru Sederhana, oren Rendah)"
+ },
+ {
+  "page": "alerts",
+  "en": "ALERTS HISTORY",
+  "ckb": "مێژووی ئاگادارکردنەوەکان",
+  "ms": "SEJARAH AMARAN"
+ },
+ {
+  "page": "alerts",
+  "en": "Only numbers are saved · no images or names",
+  "ckb": "تەنها ژمارە پاشەکەوت دەکرێت · هیچ وێنە یان ناوێک نییە",
+  "ms": "Hanya nombor disimpan · tiada imej atau nama"
+ },
+ {
+  "page": "alerts",
+  "en": "Alerts this session",
+  "ckb": "ئاگادارکردنەوەکانی ئەم وانەیە",
+  "ms": "Amaran sesi ini"
+ },
+ {
+  "page": "alerts",
+  "en": "No alerts yet",
+  "ckb": "هێشتا هیچ ئاگادارکردنەوەیەک نییە",
+  "ms": "Belum ada amaran"
+ },
+ {
+  "page": "alerts",
+  "en": "Highest low-engagement",
+  "ckb": "بەرزترین بەشداری نزم",
+  "ms": "Penglibatan rendah tertinggi"
+ },
+ {
+  "page": "alerts",
+  "en": "Longest low period",
+  "ckb": "درێژترین ماوەی نزم",
+  "ms": "Tempoh rendah terpanjang"
+ },
+ {
+  "page": "alerts",
+  "en": "Emotions during the lesson",
+  "ckb": "هەستەکان لە کاتی وانەدا",
+  "ms": "Emosi sepanjang kuliah"
+ },
+ {
+  "page": "alerts",
+  "en": "Share of faces showing each of the 7 emotions (your CNN's real output). Orange areas = low-engagement alerts.",
+  "ckb": "ڕێژەی ئەو ڕووخسارانەی هەر یەک لە ٧ هەستەکە پیشان دەدەن (ئەنجامی ڕاستەقینەی مۆدێلەکەت). ناوچە پرتەقاڵییەکان = ئاگادارکردنەوەی بەشداری نزم.",
+  "ms": "Peratus wajah yang menunjukkan setiap 7 emosi (output sebenar CNN anda). Kawasan oren = amaran penglibatan rendah."
+ },
+ {
+  "page": "alerts",
+  "en": "What can I do?",
+  "ckb": "چی بکەم؟",
+  "ms": "Apa yang boleh saya lakukan?"
+ },
+ {
+  "page": "alerts",
+  "en": "Lesson summary",
+  "ckb": "پوختەی وانە",
+  "ms": "Ringkasan kuliah"
+ },
+ {
+  "page": "alerts",
+  "en": "Idea for the next lesson:",
+  "ckb": "بیرۆکە بۆ وانەی داهاتوو:",
+  "ms": "Idea untuk kuliah seterusnya:"
+ },
+ {
+  "page": "alerts",
+  "en": "Standard tip",
+  "ckb": "ئامۆژگاری ئاسایی",
+  "ms": "Tip biasa"
+ },
+ {
+  "page": "alerts",
+  "en": "I tried this",
+  "ckb": "تاقیمکردەوە",
+  "ms": "Saya sudah cuba"
+ },
+ {
+  "page": "alerts",
+  "en": "Not useful",
+  "ckb": "سوودی نییە",
+  "ms": "Tidak berguna"
+ },
+ {
+  "page": "alerts",
+  "en": "Advice during this lesson",
+  "ckb": "ئامۆژگارییەکانی ئەم وانەیە",
+  "ms": "Nasihat sepanjang kuliah ini"
+ },
+ {
+  "page": "alerts",
+  "en": "No advice in this lesson yet. The advisor gives advice from the real-time emotions after about 20 seconds of a running session with faces in view.",
+  "ckb": "هێشتا لەم وانەیەدا هیچ ئامۆژگارییەک نییە. ڕاوێژکارەکە نزیکەی 20 چرکە دوای دەستپێکردنی وانە، کاتێک ڕووخسارەکان دیارن، لە هەستە ڕاستەوخۆکانەوە ئامۆژگاری دەدات.",
+  "ms": "Belum ada nasihat dalam kuliah ini. Penasihat memberi nasihat daripada emosi masa nyata selepas kira-kira 20 saat sesi berjalan dengan wajah kelihatan."
+ },
+ {
+  "page": "alerts",
+  "en": "Alert history (this session)",
+  "ckb": "مێژووی ئاگادارکردنەوەکان (ئەم وانەیە)",
+  "ms": "Sejarah amaran (sesi ini)"
+ },
+ {
+  "page": "alerts",
+  "en": "Saved as numbers only",
+  "ckb": "تەنها وەک ژمارە پاشەکەوت کراوە",
+  "ms": "Disimpan sebagai nombor sahaja"
+ },
+ {
+  "page": "alerts",
+  "en": "Low-engagement",
+  "ckb": "بەشداری نزم",
+  "ms": "Penglibatan rendah"
+ },
+ {
+  "page": "alerts",
+  "en": "Not participating",
+  "ckb": "بەشدار نین",
+  "ms": "Tidak mengambil bahagian"
+ },
+ {
+  "page": "alerts",
+  "en": "Duration",
+  "ckb": "ماوە",
+  "ms": "Tempoh"
+ },
+ {
+  "page": "alerts",
+  "en": "Main emotion",
+  "ckb": "هەستی سەرەکی",
+  "ms": "Emosi utama"
+ },
+ {
+  "page": "alerts",
+  "en": "Active",
+  "ckb": "چالاک",
+  "ms": "Aktif"
+ },
+ {
+  "page": "alerts",
+  "en": "Resolved",
+  "ckb": "چارەسەرکراو",
+  "ms": "Selesai"
+ },
+ {
+  "page": "alerts",
+  "en": "ongoing",
+  "ckb": "بەردەوامە",
+  "ms": "sedang berlaku"
+ },
+ {
+  "page": "model",
+  "en": "AI MODEL & DATASET",
+  "ckb": "مۆدێلی زیرەک و کۆمەڵە داتا",
+  "ms": "MODEL AI & SET DATA"
+ },
+ {
+  "page": "model",
+  "en": "My own CNN, trained on FER2013 · the same model runs the Live Monitor",
+  "ckb": "مۆدێلی خۆم، ڕاهێنراو لەسەر FER2013 · هەمان مۆدێل چاودێری ڕاستەوخۆ بەڕێوەدەبات",
+  "ms": "CNN saya sendiri, dilatih dengan FER2013 · model yang sama menjalankan Pemantauan Langsung"
+ },
+ {
+  "page": "model",
+  "en": "Live model",
+  "ckb": "مۆدێلی ئێستا",
+  "ms": "Model semasa"
+ },
+ {
+  "page": "model",
+  "en": "CNN V3",
+  "ckb": "مۆدێلی وەشانی 3",
+  "ms": "CNN V3"
+ },
+ {
+  "page": "model",
+  "en": "Test accuracy",
+  "ckb": "دروستی لە تاقیکردنەوەدا",
+  "ms": "Ketepatan ujian"
+ },
+ {
+  "page": "model",
+  "en": "{n} test faces · mirror averaging",
+  "ckb": "{n} ڕووخساری تاقیکردنەوە · تێکڕای وێنەی ئاسایی و هەڵگەڕاوە",
+  "ms": "{n} wajah ujian · purata cermin"
+ },
+ {
+  "page": "model",
+  "en": "Macro F1-score",
+  "ckb": "نمرەی F1 (تێکڕا)",
+  "ms": "Skor F1 makro"
+ },
+ {
+  "page": "model",
+  "en": "average over the 7 emotions",
+  "ckb": "تێکڕای ٧ هەستەکە",
+  "ms": "purata 7 emosi"
+ },
+ {
+  "page": "model",
+  "en": "Trained on",
+  "ckb": "ڕاهێنراو لەسەر",
+  "ms": "Dilatih dengan"
+ },
+ {
+  "page": "model",
+  "en": "FER2013 faces, 48×48 grayscale",
+  "ckb": "ڕووخساری FER2013، 48×48 ڕەش و سپی",
+  "ms": "wajah FER2013, 48×48 skala kelabu"
+ },
+ {
+  "page": "model",
+  "en": "Speed on this laptop",
+  "ckb": "خێرایی لەسەر ئەم لاپتۆپە",
+  "ms": "Kelajuan pada komputer riba ini"
+ },
+ {
+  "page": "model",
+  "en": "{n} fps",
+  "ckb": "{n} وێنە لە چرکەیەکدا",
+  "ms": "{n} bingkai sesaat"
+ },
+ {
+  "page": "model",
+  "en": "{n} ms per picture · CPU only",
+  "ckb": "{n} میلیچرکە بۆ هەر وێنەیەک · تەنها پرۆسێسەر",
+  "ms": "{n} ms setiap gambar · CPU sahaja"
+ },
+ {
+  "page": "model",
+  "en": "Try the model",
+  "ckb": "مۆدێلەکە تاقی بکەرەوە",
+  "ms": "Cuba model"
+ },
+ {
+  "page": "model",
+  "en": "Classify 8 random test faces",
+  "ckb": "ناسینەوەی هەستی 8 ڕووخساری هەڕەمەکی",
+  "ms": "Kelaskan 8 wajah ujian rawak"
+ },
+ {
+  "page": "model",
+  "en": "My CNN classifies random faces from the FER2013 {b}test set{/b} (faces it never saw in training), exactly like the live camera: 48×48 grayscale, scaled 0-1, mirror averaging. The pictures are read from the dataset and shown from memory only - nothing is saved.",
+  "ckb": "مۆدێلەکەم هەستی ڕووخساری هەڕەمەکی لە {b}بەشی تاقیکردنەوەی{/b} FER2013 دەناسێتەوە (ڕووخسارێک کە لە کاتی ڕاهێناندا نەیبینیوە)، ڕێک وەک کامێرای ڕاستەوخۆ: 48×48 ڕەش و سپی، پێوانەکراو لە 0 تا 1، تێکڕای وێنەی ئاسایی و هەڵگەڕاوە. وێنەکان لە کۆمەڵە داتاکەوە دەخوێنرێنەوە و تەنها لە یادگەوە پیشان دەدرێن — هیچ شتێک پاشەکەوت ناکرێت.",
+  "ms": "CNN saya mengelaskan wajah rawak daripada {b}set ujian{/b} FER2013 (wajah yang tidak pernah dilihat semasa latihan), sama seperti kamera langsung: 48×48 skala kelabu, skala 0-1, purata cermin. Gambar dibaca daripada set data dan dipaparkan dari memori sahaja — tiada apa-apa disimpan."
+ },
+ {
+  "page": "model",
+  "en": "From camera to engagement",
+  "ckb": "لە کامێراوە بۆ بەشداری",
+  "ms": "Dari kamera ke penglibatan"
+ },
+ {
+  "page": "model",
+  "en": "Camera frame",
+  "ckb": "وێنەی کامێرا",
+  "ms": "Bingkai kamera"
+ },
+ {
+  "page": "model",
+  "en": "in memory only",
+  "ckb": "تەنها لە یادگەدا",
+  "ms": "dalam memori sahaja"
+ },
+ {
+  "page": "model",
+  "en": "Face detection",
+  "ckb": "دۆزینەوەی ڕووخسار",
+  "ms": "Pengesanan wajah"
+ },
+ {
+  "page": "model",
+  "en": "Anonymous ID",
+  "ckb": "ناسنامەی بێناو",
+  "ms": "ID tanpa nama"
+ },
+ {
+  "page": "model",
+  "en": "S01, S02 … by position",
+  "ckb": "S01، S02 … بەپێی شوێن",
+  "ms": "S01, S02 … mengikut kedudukan"
+ },
+ {
+  "page": "model",
+  "en": "My CNN",
+  "ckb": "مۆدێلەکەم",
+  "ms": "CNN saya"
+ },
+ {
+  "page": "model",
+  "en": "48×48 grayscale → 7 emotions",
+  "ckb": "48×48 ڕەش و سپی ← ٧ هەست",
+  "ms": "48×48 skala kelabu → 7 emosi"
+ },
+ {
+  "page": "model",
+  "en": "Smoothing",
+  "ckb": "هێمنکردنەوە",
+  "ms": "Pelicinan"
+ },
+ {
+  "page": "model",
+  "en": "last 10 predictions",
+  "ckb": "10 پێشبینی کۆتایی",
+  "ms": "10 ramalan terakhir"
+ },
+ {
+  "page": "model",
+  "en": "Engagement",
+  "ckb": "بەشداری",
+  "ms": "Penglibatan"
+ },
+ {
+  "page": "model",
+  "en": "High / Medium / Low → class %",
+  "ckb": "بەرز / مامناوەند / نزم ← ڕێژەی پۆل",
+  "ms": "Tinggi / Sederhana / Rendah → % kelas"
+ },
+ {
+  "page": "model",
+  "en": "Dataset: FER2013",
+  "ckb": "کۆمەڵە داتا: FER2013",
+  "ms": "Set data: FER2013"
+ },
+ {
+  "page": "model",
+  "en": "{a} train · {b} test",
+  "ckb": "{a} ڕاهێنان · {b} تاقیکردنەوە",
+  "ms": "{a} latihan · {b} ujian"
+ },
+ {
+  "page": "model",
+  "en": "Train / test images per emotion. The classes are not balanced (happy ≈ 16× disgust), so V2 and V3 use class weights. Data preparation: 48×48 grayscale, pixels 0-1, augmentation (flip, rotate, zoom).",
+  "ckb": "وێنەی ڕاهێنان / تاقیکردنەوە بۆ هەر هەستێک. هەستەکان یەکسان نین (دڵخۆش ≈ 16 هێندەی قێزلێبوونەوە)، بۆیە وەشانی 2 و 3 کێشی هەستەکان بەکاردەهێنن. ئامادەکردنی داتا: 48×48 ڕەش و سپی، پیکسڵ لە 0 تا 1، زیادکردنی وێنە (هەڵگەڕاندنەوە، سووڕاندن، گەورەکردن).",
+  "ms": "Imej latihan / ujian bagi setiap emosi. Kelas tidak seimbang (gembira ≈ 16× jijik), jadi V2 dan V3 menggunakan pemberat kelas. Penyediaan data: 48×48 skala kelabu, piksel 0-1, penambahan data (balik, putar, zum)."
+ },
+ {
+  "page": "model",
+  "en": "My 4 trained models",
+  "ckb": "٤ مۆدێلە ڕاهێنراوەکەم",
+  "ms": "4 model saya yang telah dilatih"
+ },
+ {
+  "page": "model",
+  "en": "same {n} test faces",
+  "ckb": "هەمان {n} ڕووخساری تاقیکردنەوە",
+  "ms": "{n} wajah ujian yang sama"
+ },
+ {
+  "page": "model",
+  "en": "Model",
+  "ckb": "مۆدێل",
+  "ms": "Model"
+ },
+ {
+  "page": "model",
+  "en": "Parameters",
+  "ckb": "ژمارەی پارامیتەر",
+  "ms": "Parameter"
+ },
+ {
+  "page": "model",
+  "en": "Accuracy",
+  "ckb": "دروستی",
+  "ms": "Ketepatan"
+ },
+ {
+  "page": "model",
+  "en": "+ mirror",
+  "ckb": "+ هەڵگەڕاوە",
+  "ms": "+ cermin"
+ },
+ {
+  "page": "model",
+  "en": "Macro F1",
+  "ckb": "F1 ی تێکڕا",
+  "ms": "F1 makro"
+ },
+ {
+  "page": "model",
+  "en": "Baseline CNN",
+  "ckb": "مۆدێلی سەرەتایی",
+  "ms": "CNN asas"
+ },
+ {
+  "page": "model",
+  "en": "CNN best",
+  "ckb": "باشترینی یەکەم",
+  "ms": "CNN terbaik"
+ },
+ {
+  "page": "model",
+  "en": "CNN V2",
+  "ckb": "وەشانی 2",
+  "ms": "CNN V2"
+ },
+ {
+  "page": "model",
+  "en": "live",
+  "ckb": "ئێستا بەکاردێت",
+  "ms": "sedang digunakan"
+ },
+ {
+  "page": "model",
+  "en": "Custom CNN: Conv + BatchNorm + MaxPool + Dropout + Dense, softmax, Adam, categorical cross-entropy.",
+  "ckb": "مۆدێلی تایبەت: چینەکانی Conv + BatchNorm + MaxPool + Dropout + Dense، softmax، Adam، categorical cross-entropy.",
+  "ms": "CNN tersuai: Conv + BatchNorm + MaxPool + Dropout + Dense, softmax, Adam, categorical cross-entropy."
+ },
+ {
+  "page": "model",
+  "en": "Precision, recall and F1 per emotion",
+  "ckb": "وردی، گەڕانەوە و F1 بۆ هەر هەستێک",
+  "ms": "Kepersisan, dapatan semula dan F1 bagi setiap emosi"
+ },
+ {
+  "page": "model",
+  "en": "Emotion",
+  "ckb": "هەست",
+  "ms": "Emosi"
+ },
+ {
+  "page": "model",
+  "en": "Precision",
+  "ckb": "وردی",
+  "ms": "Kepersisan"
+ },
+ {
+  "page": "model",
+  "en": "Recall",
+  "ckb": "گەڕانەوە",
+  "ms": "Dapatan semula"
+ },
+ {
+  "page": "model",
+  "en": "F1-score",
+  "ckb": "نمرەی F1",
+  "ms": "Skor F1"
+ },
+ {
+  "page": "model",
+  "en": "Test faces",
+  "ckb": "ڕووخساری تاقیکردنەوە",
+  "ms": "Wajah ujian"
+ },
+ {
+  "page": "model",
+  "en": "Confusion matrix",
+  "ckb": "خشتەی تێکەڵبوون",
+  "ms": "Matriks kekeliruan"
+ },
+ {
+  "page": "model",
+  "en": "rows = true emotion · % of each row",
+  "ckb": "ڕیزەکان = هەستی ڕاستەقینە · % ی هەر ڕیزێک",
+  "ms": "baris = emosi sebenar · % setiap baris"
+ },
+ {
+  "page": "model",
+  "en": "True \\ Predicted",
+  "ckb": "ڕاستەقینە \\ پێشبینیکراو",
+  "ms": "Sebenar \\ Ramalan"
+ },
+ {
+  "page": "model",
+  "en": "Ang",
+  "ckb": "تووڕە",
+  "ms": "Mar"
+ },
+ {
+  "page": "model",
+  "en": "Dis",
+  "ckb": "قێز",
+  "ms": "Jij"
+ },
+ {
+  "page": "model",
+  "en": "Fea",
+  "ckb": "ترس",
+  "ms": "Tak"
+ },
+ {
+  "page": "model",
+  "en": "Hap",
+  "ckb": "دڵخۆش",
+  "ms": "Gem"
+ },
+ {
+  "page": "model",
+  "en": "Neu",
+  "ckb": "ئاسایی",
+  "ms": "Neu"
+ },
+ {
+  "page": "model",
+  "en": "Sad (short)",
+  "ckb": "خەمبار",
+  "ms": "Sed"
+ },
+ {
+  "page": "model",
+  "en": "Sur",
+  "ckb": "سەرسام",
+  "ms": "Ter"
+ },
+ {
+  "page": "model",
+  "en": "Diagonal = correct. Fear and sad are confused most often (with neutral and each other).",
+  "ckb": "هێڵی لار = دروست. ترس و خەمبار زۆرترین تێکەڵ دەکرێن (لەگەڵ ئاسایی و یەکتری).",
+  "ms": "Pepenjuru = betul. Takut dan sedih paling kerap dikelirukan (dengan neutral dan antara satu sama lain)."
+ },
+ {
+  "page": "model",
+  "en": "Face detector and light",
+  "ckb": "دۆزەرەوەی ڕووخسار و ڕووناکی",
+  "ms": "Pengesan wajah dan cahaya"
+ },
+ {
+  "page": "model",
+  "en": "used",
+  "ckb": "بەکاردێت",
+  "ms": "digunakan"
+ },
+ {
+  "page": "model",
+  "en": "Faces found among 300 test faces (normal light).",
+  "ckb": "ڕووخسارە دۆزراوەکان لە 300 ڕووخساری تاقیکردنەوە (ڕووناکی ئاسایی).",
+  "ms": "Wajah dijumpai daripada 300 wajah ujian (cahaya biasa)."
+ },
+ {
+  "page": "model",
+  "en": "Light",
+  "ckb": "ڕووناکی",
+  "ms": "Cahaya"
+ },
+ {
+  "page": "model",
+  "en": "Emotion accuracy",
+  "ckb": "دروستی هەست",
+  "ms": "Ketepatan emosi"
+ },
+ {
+  "page": "model",
+  "en": "Speed (laptop CPU, no graphics card)",
+  "ckb": "خێرایی (پرۆسێسەری لاپتۆپ، بێ کارتی گرافیک)",
+  "ms": "Kelajuan (CPU komputer riba, tanpa kad grafik)"
+ },
+ {
+  "page": "model",
+  "en": "Faces",
+  "ckb": "ڕووخسار",
+  "ms": "Wajah"
+ },
+ {
+  "page": "model",
+  "en": "FPS",
+  "ckb": "وێنە لە چرکەیەکدا",
+  "ms": "FPS"
+ },
+ {
+  "page": "model",
+  "en": "Delay (mean)",
+  "ckb": "دواکەوتن (تێکڕا)",
+  "ms": "Kelewatan (purata)"
+ },
+ {
+  "page": "model",
+  "en": "Delay (95%)",
+  "ckb": "دواکەوتن (95%)",
+  "ms": "Kelewatan (95%)"
+ },
+ {
+  "page": "model",
+  "en": "CNN every 3 frames. Numbers update once per second, so this is fast enough.",
+  "ckb": "مۆدێلەکە هەر 3 وێنە جارێک کار دەکات. ژمارەکان چرکەی جارێک نوێ دەبنەوە، بۆیە ئەم خێراییە بەسە.",
+  "ms": "CNN setiap 3 bingkai. Nombor dikemas kini sekali sesaat, jadi ini cukup pantas."
+ },
+ {
+  "page": "model",
+  "en": "Loading my model (first time up to 30 s)…",
+  "ckb": "مۆدێلەکەم باردەکرێت (یەکەم جار تا 30 چرکە)…",
+  "ms": "Memuatkan model saya (kali pertama sehingga 30 s)…"
+ },
+ {
+  "page": "model",
+  "en": "Classifying…",
+  "ckb": "ناسینەوەی هەست…",
+  "ms": "Mengelaskan…"
+ },
+ {
+  "page": "model",
+  "en": "This round {n} of {total} correct",
+  "ckb": "ئەم جارە {n} لە {total} دروست بوون",
+  "ms": "Pusingan ini {n} daripada {total} betul"
+ },
+ {
+  "page": "model",
+  "en": "✓ correct",
+  "ckb": "✓ دروست",
+  "ms": "✓ betul"
+ },
+ {
+  "page": "model",
+  "en": "✗ wrong",
+  "ckb": "✗ هەڵە",
+  "ms": "✗ salah"
+ },
+ {
+  "page": "model",
+  "en": "True: {emotion}",
+  "ckb": "ڕاستەقینە: {emotion}",
+  "ms": "Sebenar: {emotion}"
+ },
+ {
+  "page": "settings",
+  "en": "SETTINGS & HELP",
+  "ckb": "ڕێکخستن و یارمەتی",
+  "ms": "TETAPAN & BANTUAN"
+ },
+ {
+  "page": "settings",
+  "en": "Alert settings",
+  "ckb": "ڕێکخستنی ئاگادارکردنەوە",
+  "ms": "Tetapan amaran"
+ },
+ {
+  "page": "settings",
+  "en": "Low-engagement threshold",
+  "ckb": "سنووری بەشداری نزم",
+  "ms": "Had penglibatan rendah"
+ },
+ {
+  "page": "settings",
+  "en": "Alert when more than this share of students is not participating.",
+  "ckb": "ئاگادارم بکەرەوە کاتێک زیاتر لەم ڕێژەیەی قوتابیان بەشدار نین.",
+  "ms": "Beri amaran apabila lebih daripada peratus pelajar ini tidak mengambil bahagian."
+ },
+ {
+  "page": "settings",
+  "en": "Trigger the alert after",
+  "ckb": "ئاگادارکردنەوە دوای ئەم ماوەیە",
+  "ms": "Cetuskan amaran selepas"
+ },
+ {
+  "page": "settings",
+  "en": "30 seconds",
+  "ckb": "30 چرکە",
+  "ms": "30 saat"
+ },
+ {
+  "page": "settings",
+  "en": "60 seconds (recommended)",
+  "ckb": "60 چرکە (پێشنیارکراو)",
+  "ms": "60 saat (disyorkan)"
+ },
+ {
+  "page": "settings",
+  "en": "90 seconds",
+  "ckb": "90 چرکە",
+  "ms": "90 saat"
+ },
+ {
+  "page": "settings",
+  "en": "2 minutes",
+  "ckb": "2 خولەک",
+  "ms": "2 minit"
+ },
+ {
+  "page": "settings",
+  "en": "Play a sound with the alert",
+  "ckb": "لەگەڵ ئاگادارکردنەوە دەنگ لێبدە",
+  "ms": "Mainkan bunyi bersama amaran"
+ },
+ {
+  "page": "settings",
+  "en": "Discreet messages (only the tip - no low %, no \"not participating\")",
+  "ckb": "پەیامی نهێنی (تەنها ئامۆژگاری — بێ ڕێژەی نزم و بێ «بەشدار نین»)",
+  "ms": "Mesej berhemah (tip sahaja — tiada % rendah, tiada \"tidak mengambil bahagian\")"
+ },
+ {
+  "page": "settings",
+  "en": "Recommended when students may see the screen.",
+  "ckb": "پێشنیار دەکرێت کاتێک قوتابیان ڕەنگە شاشەکە ببینن.",
+  "ms": "Disyorkan apabila pelajar mungkin melihat skrin."
+ },
+ {
+  "page": "settings",
+  "en": "Before the lesson",
+  "ckb": "پێش وانە",
+  "ms": "Sebelum kuliah"
+ },
+ {
+  "page": "settings",
+  "en": "Press {b}Windows + P{/b} and choose {b}Extend{/b}: slides on the projector, the dashboard stays on your laptop only.",
+  "ckb": "{b}Windows + P{/b} دابگرە و {b}Extend{/b} هەڵبژێرە: سلاید لەسەر پرۆجێکتەر، داشبۆرد تەنها لەسەر لاپتۆپەکەت دەمێنێتەوە.",
+  "ms": "Tekan {b}Windows + P{/b} dan pilih {b}Extend{/b}: slaid pada projektor, papan pemuka kekal pada komputer riba anda sahaja."
+ },
+ {
+  "page": "settings",
+  "en": "Open the Live Monitor on the laptop and choose the activity (Lecture, Group work, Quiz / Exam, Video).",
+  "ckb": "چاودێری ڕاستەوخۆ لەسەر لاپتۆپ بکەرەوە و چالاکییەکە هەڵبژێرە (وانە، کاری گروپی، کویز / ئیمتیحان، ڤیدیۆ).",
+  "ms": "Buka Pemantauan Langsung pada komputer riba dan pilih aktiviti (Kuliah, Kerja berkumpulan, Kuiz / Peperiksaan, Video)."
+ },
+ {
+  "page": "settings",
+  "en": "If the dashboard must be on the shared screen, press {b}Presenting{/b} - the camera, list and % are hidden.",
+  "ckb": "ئەگەر داشبۆرد دەبێت لەسەر شاشەی گشتی بێت، {b}پیشاندانی سلاید{/b} دابگرە — کامێرا، لیست و ڕێژەکان دەشاردرێنەوە.",
+  "ms": "Jika papan pemuka mesti berada pada skrin kongsi, tekan {b}Sedang membentang{/b} — kamera, senarai dan % disembunyikan."
+ },
+ {
+  "page": "settings",
+  "en": "{b}F9{/b} on any page to ask the Coach for a tip.",
+  "ckb": "لە هەر پەڕەیەک {b}F9{/b} دابگرە بۆ ئەوەی ڕاهێنەر ئامۆژگارییەکت بداتێ.",
+  "ms": "{b}F9{/b} pada mana-mana halaman untuk meminta tip daripada Jurulatih."
+ },
+ {
+  "page": "settings",
+  "en": "Test (sound + sample message)",
+  "ckb": "تاقیکردنەوە (دەنگ + پەیامی نموونە)",
+  "ms": "Uji (bunyi + mesej contoh)"
+ },
+ {
+  "page": "settings",
+  "en": "Camera",
+  "ckb": "کامێرا",
+  "ms": "Kamera"
+ },
+ {
+  "page": "settings",
+  "en": "Camera, video file or demo",
+  "ckb": "کامێرا، فایلی ڤیدیۆ یان نموونەی تاقیکردنەوە",
+  "ms": "Kamera, fail video atau demo"
+ },
+ {
+  "page": "settings",
+  "en": "Camera {n} · built-in webcam",
+  "ckb": "کامێرا {n} · کامێرای ناو لاپتۆپ",
+  "ms": "Kamera {n} · kamera web terbina dalam"
+ },
+ {
+  "page": "settings",
+  "en": "Camera {n} · USB camera",
+  "ckb": "کامێرا {n} · کامێرای USB",
+  "ms": "Kamera {n} · kamera USB"
+ },
+ {
+  "page": "settings",
+  "en": "Camera {n}",
+  "ckb": "کامێرا {n}",
+  "ms": "Kamera {n}"
+ },
+ {
+  "page": "settings",
+  "en": "No camera? Put a video file (.mp4) of a real lesson in the {b}test_videos{/b} folder and choose it here. Videos are only read, never changed or copied.",
+  "ckb": "کامێرات نییە؟ فایلێکی ڤیدیۆ (.mp4) ی وانەیەکی ڕاستەقینە بخەرە ناو فۆڵدەری {b}test_videos{/b} و لێرە هەڵیبژێرە. ڤیدیۆکان تەنها دەخوێنرێنەوە، هەرگیز ناگۆڕدرێن و کۆپی ناکرێن.",
+  "ms": "Tiada kamera? Letakkan fail video (.mp4) kuliah sebenar dalam folder {b}test_videos{/b} dan pilih di sini. Video hanya dibaca, tidak pernah diubah atau disalin."
+ },
+ {
+  "page": "settings",
+  "en": "Checking…",
+  "ckb": "پشکنین…",
+  "ms": "Menyemak…"
+ },
+ {
+  "page": "settings",
+  "en": "Test camera",
+  "ckb": "تاقیکردنەوەی کامێرا",
+  "ms": "Uji kamera"
+ },
+ {
+  "page": "settings",
+  "en": "Account",
+  "ckb": "ئەکاونت",
+  "ms": "Akaun"
+ },
+ {
+  "page": "settings",
+  "en": "Change password",
+  "ckb": "گۆڕینی وشەی نهێنی",
+  "ms": "Tukar kata laluan"
+ },
+ {
+  "page": "settings",
+  "en": "Current password",
+  "ckb": "وشەی نهێنی ئێستا",
+  "ms": "Kata laluan semasa"
+ },
+ {
+  "page": "settings",
+  "en": "New password (8+ characters, letters and a number)",
+  "ckb": "وشەی نهێنی نوێ (8 پیت یان زیاتر، پیت و ژمارە)",
+  "ms": "Kata laluan baharu (8+ aksara, huruf dan nombor)"
+ },
+ {
+  "page": "settings",
+  "en": "New password again",
+  "ckb": "دووبارە وشەی نهێنی نوێ",
+  "ms": "Kata laluan baharu sekali lagi"
+ },
+ {
+  "page": "settings",
+  "en": "Save new password",
+  "ckb": "پاشەکەوتکردنی وشەی نهێنی نوێ",
+  "ms": "Simpan kata laluan baharu"
+ },
+ {
+  "page": "settings",
+  "en": "Privacy",
+  "ckb": "تایبەتمەندی",
+  "ms": "Privasi"
+ },
+ {
+  "page": "settings",
+  "en": "Face images and video are never stored",
+  "ckb": "وێنەی ڕووخسار و ڤیدیۆ هەرگیز پاشەکەوت ناکرێن",
+  "ms": "Imej wajah dan video tidak pernah disimpan"
+ },
+ {
+  "page": "settings",
+  "en": "Students shown as anonymous IDs (reset every session)",
+  "ckb": "قوتابیان وەک ناسنامەی بێناو پیشان دەدرێن (لە هەر وانەیەکدا نوێ دەبنەوە)",
+  "ms": "Pelajar dipaparkan sebagai ID tanpa nama (ditetapkan semula setiap sesi)"
+ },
+ {
+  "page": "settings",
+  "en": "Save alert numbers only (time and percentage)",
+  "ckb": "تەنها ژمارەی ئاگادارکردنەوە پاشەکەوت بکە (کات و ڕێژە)",
+  "ms": "Simpan nombor amaran sahaja (masa dan peratus)"
+ },
+ {
+  "page": "settings",
+  "en": "These rules are fixed by the system design to protect students.",
+  "ckb": "ئەم یاسایانە بە دیزاینی سیستەمەکە جێگیرن بۆ پاراستنی قوتابیان.",
+  "ms": "Peraturan ini ditetapkan oleh reka bentuk sistem untuk melindungi pelajar."
+ },
+ {
+  "page": "settings",
+  "en": "Students were informed (student notice shown or handed out)",
+  "ckb": "قوتابیان ئاگادار کرانەوە (ئاگاداری قوتابیان پیشان درا یان دابەشکرا)",
+  "ms": "Pelajar telah dimaklumkan (notis pelajar dipaparkan atau diedarkan)"
+ },
+ {
+  "page": "settings",
+  "en": "Open the student notice",
+  "ckb": "کردنەوەی ئاگاداری قوتابیان",
+  "ms": "Buka notis pelajar"
+ },
+ {
+  "page": "settings",
+  "en": "Evaluation: real-class check & SUS questionnaire",
+  "ckb": "هەڵسەنگاندن: پشکنینی پۆلی ڕاستەقینە و پرسیارنامەی SUS",
+  "ms": "Penilaian: semakan kelas sebenar & soal selidik SUS"
+ },
+ {
+  "page": "settings",
+  "en": "Cookies & security: only essential cookies (sign-in, protected and not readable by scripts). Passwords are stored as secure hashes. Sign-in pauses after 5 wrong passwords, and you are signed out after 30 minutes without activity (unless \"Remember me\").",
+  "ckb": "کووکی و ئاسایش: تەنها کووکیی پێویست (چوونەژوورەوە، پارێزراو و بەرنامەکان ناتوانن بیخوێننەوە). وشە نهێنییەکان بە شێوەیەکی شاراوە و پارێزراو پاشەکەوت دەکرێن. دوای 5 وشەی نهێنی هەڵە چوونەژوورەوە ڕادەگیرێت، و دوای 30 خولەک بێکاری دەردەکرێیت (مەگەر «لەبیرم بێت» هەڵبژێردرابێت).",
+  "ms": "Kuki & keselamatan: kuki penting sahaja (log masuk, dilindungi dan tidak boleh dibaca oleh skrip). Kata laluan disimpan sebagai cincangan selamat. Log masuk dijeda selepas 5 kata laluan salah, dan anda dilog keluar selepas 30 minit tanpa aktiviti (kecuali \"Ingat saya\")."
+ },
+ {
+  "page": "settings",
+  "en": "Report a problem",
+  "ckb": "ڕاپۆرتکردنی کێشە",
+  "ms": "Laporkan masalah"
+ },
+ {
+  "page": "settings",
+  "en": "What is not working? (tick all that apply)",
+  "ckb": "چی کار ناکات؟ (هەموو ئەوانەی ڕاستن نیشانە بکە)",
+  "ms": "Apa yang tidak berfungsi? (tandakan semua yang berkenaan)"
+ },
+ {
+  "page": "settings",
+  "en": "Camera not detected",
+  "ckb": "کامێرا نەدۆزرایەوە",
+  "ms": "Kamera tidak dikesan"
+ },
+ {
+  "page": "settings",
+  "en": "No faces found",
+  "ckb": "هیچ ڕووخسارێک نەدۆزرایەوە",
+  "ms": "Tiada wajah dikesan"
+ },
+ {
+  "page": "settings",
+  "en": "Student count looks wrong",
+  "ckb": "ژمارەی قوتابیان هەڵە دیارە",
+  "ms": "Bilangan pelajar kelihatan salah"
+ },
+ {
+  "page": "settings",
+  "en": "Too many alerts",
+  "ckb": "ئاگادارکردنەوە زۆرە",
+  "ms": "Terlalu banyak amaran"
+ },
+ {
+  "page": "settings",
+  "en": "Too few alerts",
+  "ckb": "ئاگادارکردنەوە کەمە",
+  "ms": "Terlalu sedikit amaran"
+ },
+ {
+  "page": "settings",
+  "en": "Emotions look wrong",
+  "ckb": "هەستەکان هەڵە دیارن",
+  "ms": "Emosi kelihatan salah"
+ },
+ {
+  "page": "settings",
+  "en": "Dashboard is slow or freezes",
+  "ckb": "داشبۆرد خاوە یان دەوەستێت",
+  "ms": "Papan pemuka perlahan atau tergantung"
+ },
+ {
+  "page": "settings",
+  "en": "Write your problem",
+  "ckb": "کێشەکەت بنووسە",
+  "ms": "Tulis masalah anda"
+ },
+ {
+  "page": "settings",
+  "en": "More details (optional)",
+  "ckb": "وردەکاری زیاتر (ئارەزوومەندانە)",
+  "ms": "Butiran lanjut (pilihan)"
+ },
+ {
+  "page": "settings",
+  "en": "How serious?",
+  "ckb": "چەند گرنگە؟",
+  "ms": "Tahap keseriusan?"
+ },
+ {
+  "page": "settings",
+  "en": "Send feedback",
+  "ckb": "ناردنی تێبینی",
+  "ms": "Hantar maklum balas"
+ },
+ {
+  "page": "settings",
+  "en": "Thank you, your feedback was sent",
+  "ckb": "سوپاس، تێبینییەکەت نێردرا",
+  "ms": "Terima kasih, maklum balas anda telah dihantar"
+ },
+ {
+  "page": "settings",
+  "en": "My reports",
+  "ckb": "ڕاپۆرتەکانم",
+  "ms": "Laporan saya"
+ },
+ {
+  "page": "settings",
+  "en": "No reports yet.",
+  "ckb": "هێشتا هیچ ڕاپۆرتێک نییە.",
+  "ms": "Belum ada laporan."
+ },
+ {
+  "page": "settings",
+  "en": "New",
+  "ckb": "نوێ",
+  "ms": "Baharu"
+ },
+ {
+  "page": "settings",
+  "en": "Seen",
+  "ckb": "بینراو",
+  "ms": "Dilihat"
+ },
+ {
+  "page": "settings",
+  "en": "Fixed",
+  "ckb": "چاککراو",
+  "ms": "Telah dibaiki"
+ },
+ {
+  "page": "settings",
+  "en": "You have unsaved changes.",
+  "ckb": "گۆڕانکاری پاشەکەوتنەکراوت هەیە.",
+  "ms": "Anda mempunyai perubahan yang belum disimpan."
+ },
+ {
+  "page": "settings",
+  "en": "Reset to default",
+  "ckb": "گەڕانەوە بۆ بنەڕەت",
+  "ms": "Tetapkan semula ke lalai"
+ },
+ {
+  "page": "settings",
+  "en": "Save changes",
+  "ckb": "پاشەکەوتکردنی گۆڕانکارییەکان",
+  "ms": "Simpan perubahan"
+ },
+ {
+  "page": "settings",
+  "en": "Settings saved and applied.",
+  "ckb": "ڕێکخستنەکان پاشەکەوت و جێبەجێ کران.",
+  "ms": "Tetapan disimpan dan digunakan."
+ },
+ {
+  "page": "settings",
+  "en": "Weekly report",
+  "ckb": "ڕاپۆرتی هەفتانە",
+  "ms": "Laporan mingguan"
+ },
+ {
+  "page": "settings",
+  "en": "Export CSV",
+  "ckb": "داگرتن وەک خشتە",
+  "ms": "Eksport CSV"
+ },
+ {
+  "page": "settings",
+  "en": "Export PDF",
+  "ckb": "داگرتن وەک PDF",
+  "ms": "Eksport PDF"
+ },
+ {
+  "page": "settings",
+  "en": "One row per class of every teacher. Click a row for details. Numbers only - no names of students, no images.",
+  "ckb": "یەک ڕیز بۆ هەر پۆلێکی هەر مامۆستایەک. بۆ وردەکاری کرتە لە ڕیزێک بکە. تەنها ژمارە — بێ ناوی قوتابی و بێ وێنە.",
+  "ms": "Satu baris bagi setiap kelas setiap pensyarah. Klik baris untuk butiran. Nombor sahaja — tiada nama pelajar, tiada imej."
+ },
+ {
+  "page": "settings",
+  "en": "Lessons",
+  "ckb": "وانەکان",
+  "ms": "Kuliah"
+ },
+ {
+  "page": "settings",
+  "en": "Minutes",
+  "ckb": "خولەک",
+  "ms": "Minit"
+ },
+ {
+  "page": "settings",
+  "en": "Avg engagement",
+  "ckb": "تێکڕای بەشداری",
+  "ms": "Purata penglibatan"
+ },
+ {
+  "page": "settings",
+  "en": "vs last week",
+  "ckb": "بەراورد بە هەفتەی پێشوو",
+  "ms": "berbanding minggu lepas"
+ },
+ {
+  "page": "settings",
+  "en": "No lessons recorded this week",
+  "ckb": "لەم هەفتەیەدا هیچ وانەیەک تۆمار نەکراوە",
+  "ms": "Tiada kuliah direkodkan minggu ini"
+ },
+ {
+  "page": "settings",
+  "en": "All feedback from teachers",
+  "ckb": "هەموو تێبینییەکانی مامۆستایان",
+  "ms": "Semua maklum balas daripada pensyarah"
+ },
+ {
+  "page": "settings",
+  "en": "Problems",
+  "ckb": "کێشەکان",
+  "ms": "Masalah"
+ },
+ {
+  "page": "settings",
+  "en": "Serious",
+  "ckb": "گرنگی",
+  "ms": "Keseriusan"
+ },
+ {
+  "page": "eval",
+  "en": "EVALUATION & ETHICS",
+  "ckb": "هەڵسەنگاندن و ئەخلاق",
+  "ms": "PENILAIAN & ETIKA"
+ },
+ {
+  "page": "eval",
+  "en": "Only numbers are saved · no names of students, no images",
+  "ckb": "تەنها ژمارە پاشەکەوت دەکرێت · بێ ناوی قوتابی، بێ وێنە",
+  "ms": "Hanya nombor disimpan · tiada nama pelajar, tiada imej"
+ },
+ {
+  "page": "eval",
+  "en": "Real-class check",
+  "ckb": "پشکنینی پۆلی ڕاستەقینە",
+  "ms": "Semakan kelas sebenar"
+ },
+ {
+  "page": "eval",
+  "en": "During a real lesson, a second person (e.g. your supervisor) writes down the minutes when the class {b}looked bored{/b}, counted from the start of the lesson (paper form: {code}results/real_class_check.md{/code}). After the lesson, enter them here to compare with the system's alerts. Observer and system may differ by 1 minute.",
+  "ckb": "لە کاتی وانەیەکی ڕاستەقینەدا، کەسێکی دووەم (بۆ نموونە سەرپەرشتیارەکەت) ئەو خولەکانە دەنووسێت کە پۆلەکە {b}بێزار دیار بوو{/b}، لە سەرەتای وانەوە دەژمێردرێت (فۆرمی کاغەز: {code}results/real_class_check.md{/code}). دوای وانە، لێرە بیاننووسە بۆ بەراوردکردن لەگەڵ ئاگادارکردنەوەکانی سیستەم. چاودێر و سیستەم ڕەنگە 1 خولەک جیاوازییان هەبێت.",
+  "ms": "Semasa kuliah sebenar, orang kedua (cth. penyelia anda) mencatat minit apabila kelas {b}kelihatan bosan{/b}, dikira dari permulaan kuliah (borang kertas: {code}results/real_class_check.md{/code}). Selepas kuliah, masukkan di sini untuk dibandingkan dengan amaran sistem. Pemerhati dan sistem mungkin berbeza 1 minit."
+ },
+ {
+  "page": "eval",
+  "en": "Minutes the class looked bored",
+  "ckb": "ئەو خولەکانەی پۆلەکە بێزار دیار بوو",
+  "ms": "Minit kelas kelihatan bosan"
+ },
+ {
+  "page": "eval",
+  "en": "e.g. 12-15, 31, 40-42",
+  "ckb": "بۆ نموونە 12-15، 31، 40-42",
+  "ms": "cth. 12-15, 31, 40-42"
+ },
+ {
+  "page": "eval",
+  "en": "Single minutes or ranges, separated by commas. Minute 0 = the first minute of the lesson.",
+  "ckb": "خولەکی تاک یان ماوە، بە فاریزە جیاکراوە. خولەکی 0 = یەکەم خولەکی وانە.",
+  "ms": "Minit tunggal atau julat, dipisahkan dengan koma. Minit 0 = minit pertama kuliah."
+ },
+ {
+  "page": "eval",
+  "en": "Compare",
+  "ckb": "بەراوردکردن",
+  "ms": "Bandingkan"
+ },
+ {
+  "page": "eval",
+  "en": "Save result",
+  "ckb": "پاشەکەوتکردنی ئەنجام",
+  "ms": "Simpan keputusan"
+ },
+ {
+  "page": "eval",
+  "en": "Matches",
+  "ckb": "هاوتا",
+  "ms": "Padanan"
+ },
+ {
+  "page": "eval",
+  "en": "Missed",
+  "ckb": "لەدەستچوو",
+  "ms": "Terlepas"
+ },
+ {
+  "page": "eval",
+  "en": "False alerts",
+  "ckb": "ئاگادارکردنەوەی هەڵە",
+  "ms": "Amaran palsu"
+ },
+ {
+  "page": "eval",
+  "en": "Saved checks",
+  "ckb": "پشکنینە پاشەکەوتکراوەکان",
+  "ms": "Semakan yang disimpan"
+ },
+ {
+  "page": "eval",
+  "en": "Observed",
+  "ckb": "بینراو",
+  "ms": "Diperhatikan"
+ },
+ {
+  "page": "eval",
+  "en": "False",
+  "ckb": "هەڵە",
+  "ms": "Palsu"
+ },
+ {
+  "page": "eval",
+  "en": "No checks yet.",
+  "ckb": "هێشتا هیچ پشکنینێک نییە.",
+  "ms": "Belum ada semakan."
+ },
+ {
+  "page": "eval",
+  "en": "Teacher test · SUS questionnaire",
+  "ckb": "تاقیکردنەوەی مامۆستا · پرسیارنامەی SUS",
+  "ms": "Ujian pensyarah · soal selidik SUS"
+ },
+ {
+  "page": "eval",
+  "en": "After trying the system, each lecturer answers 10 short statements (1 = strongly disagree, 5 = strongly agree). The System Usability Scale gives a score out of 100 (68 = average). Use a code like {b}L1{/b} instead of a name.",
+  "ckb": "دوای تاقیکردنەوەی سیستەمەکە، هەر مامۆستایەک وەڵامی 10 ڕستەی کورت دەداتەوە (1 = زۆر ناڕازیم، 5 = زۆر ڕازیم). پێوەری بەکارهێنانی سیستەم (SUS) نمرەیەک لە 100 دەدات (68 = ناوەند). لە جیاتی ناو کۆدێکی وەک {b}L1{/b} بەکاربهێنە.",
+  "ms": "Selepas mencuba sistem, setiap pensyarah menjawab 10 pernyataan pendek (1 = sangat tidak setuju, 5 = sangat setuju). Skala Kebolehgunaan Sistem memberi skor daripada 100 (68 = purata). Gunakan kod seperti {b}L1{/b} dan bukan nama."
+ },
+ {
+  "page": "eval",
+  "en": "Printable form",
+  "ckb": "فۆرمی چاپکردن",
+  "ms": "Borang boleh cetak"
+ },
+ {
+  "page": "eval",
+  "en": "Participant code",
+  "ckb": "کۆدی بەشداربوو",
+  "ms": "Kod peserta"
+ },
+ {
+  "page": "eval",
+  "en": "Lecturer",
+  "ckb": "مامۆستای زانکۆ",
+  "ms": "Pensyarah"
+ },
+ {
+  "page": "eval",
+  "en": "Save answers",
+  "ckb": "پاشەکەوتکردنی وەڵامەکان",
+  "ms": "Simpan jawapan"
+ },
+ {
+  "page": "eval",
+  "en": "Results",
+  "ckb": "ئەنجامەکان",
+  "ms": "Keputusan"
+ },
+ {
+  "page": "eval",
+  "en": "No answers yet.",
+  "ckb": "هێشتا هیچ وەڵامێک نییە.",
+  "ms": "Belum ada jawapan."
+ },
+ {
+  "page": "eval",
+  "en": "Ethics · informing the students",
+  "ckb": "ئەخلاق · ئاگادارکردنەوەی قوتابیان",
+  "ms": "Etika · memaklumkan pelajar"
+ },
+ {
+  "page": "eval",
+  "en": "Before the first monitored lesson, show or hand out the student notice:",
+  "ckb": "پێش یەکەم وانەی چاودێریکراو، ئاگاداری قوتابیان پیشان بدە یان دابەشی بکە:",
+  "ms": "Sebelum kuliah pertama yang dipantau, paparkan atau edarkan notis pelajar:"
+ },
+ {
+  "page": "eval",
+  "en": "\"This class uses emotion monitoring to help the lecturer. No images or videos are saved. Students are anonymous IDs only.\"",
+  "ckb": "«ئەم پۆلە چاودێری هەست بەکاردەهێنێت بۆ یارمەتیدانی مامۆستا. هیچ وێنە یان ڤیدیۆیەک پاشەکەوت ناکرێت. قوتابیان تەنها ناسنامەی بێناون.»",
+  "ms": "\"Kelas ini menggunakan pemantauan emosi untuk membantu pensyarah. Tiada imej atau video disimpan. Pelajar hanya ID tanpa nama.\""
+ },
+ {
+  "page": "eval",
+  "en": "Open student notice (print)",
+  "ckb": "کردنەوەی ئاگاداری قوتابیان (چاپ)",
+  "ms": "Buka notis pelajar (cetak)"
+ },
+ {
+  "page": "eval",
+  "en": "Tick \"Students were informed\" in Settings",
+  "ckb": "لە ڕێکخستنەکان «قوتابیان ئاگادار کرانەوە» نیشانە بکە",
+  "ms": "Tandakan \"Pelajar telah dimaklumkan\" dalam Tetapan"
+ },
+ {
+  "page": "eval",
+  "en": "A real lesson can only be started after \"Students were informed\" is ticked. Every lesson saves whether this was confirmed.",
+  "ckb": "وانەی ڕاستەقینە تەنها دوای نیشانەکردنی «قوتابیان ئاگادار کرانەوە» دەست پێدەکات. هەر وانەیەک پاشەکەوت دەکات ئایا ئەمە پشتڕاستکرابووەوە.",
+  "ms": "Kuliah sebenar hanya boleh dimulakan selepas \"Pelajar telah dimaklumkan\" ditanda. Setiap kuliah merekodkan sama ada ini telah disahkan."
+ },
+ {
+  "page": "sus",
+  "en": "I think that I would like to use this system frequently.",
+  "ckb": "پێم وایە حەز دەکەم زۆرجار ئەم سیستەمە بەکاربهێنم.",
+  "ms": "Saya rasa saya ingin menggunakan sistem ini dengan kerap."
+ },
+ {
+  "page": "sus",
+  "en": "I found the system unnecessarily complex.",
+  "ckb": "سیستەمەکەم بەبێ پێویست ئاڵۆز بینی.",
+  "ms": "Saya dapati sistem ini terlalu kompleks tanpa perlu."
+ },
+ {
+  "page": "sus",
+  "en": "I thought the system was easy to use.",
+  "ckb": "پێم وابوو بەکارهێنانی سیستەمەکە ئاسانە.",
+  "ms": "Saya rasa sistem ini mudah digunakan."
+ },
+ {
+  "page": "sus",
+  "en": "I think that I would need the support of a technical person to be able to use this system.",
+  "ckb": "پێم وایە بۆ بەکارهێنانی ئەم سیستەمە پێویستم بە یارمەتی کەسێکی تەکنیکی دەبێت.",
+  "ms": "Saya rasa saya memerlukan bantuan orang teknikal untuk menggunakan sistem ini."
+ },
+ {
+  "page": "sus",
+  "en": "I found the various functions in this system were well integrated.",
+  "ckb": "بینیم بەشە جیاوازەکانی ئەم سیستەمە بە باشی پێکەوە گونجاون.",
+  "ms": "Saya dapati pelbagai fungsi dalam sistem ini disepadukan dengan baik."
+ },
+ {
+  "page": "sus",
+  "en": "I thought there was too much inconsistency in this system.",
+  "ckb": "پێم وابوو ناڕێکی زۆر لەم سیستەمەدا هەیە.",
+  "ms": "Saya rasa terdapat terlalu banyak ketidakkonsistenan dalam sistem ini."
+ },
+ {
+  "page": "sus",
+  "en": "I would imagine that most people would learn to use this system very quickly.",
+  "ckb": "وای دادەنێم زۆربەی خەڵک زۆر بە خێرایی فێری بەکارهێنانی ئەم سیستەمە دەبن.",
+  "ms": "Saya bayangkan kebanyakan orang akan belajar menggunakan sistem ini dengan cepat."
+ },
+ {
+  "page": "sus",
+  "en": "I found the system very cumbersome to use.",
+  "ckb": "بەکارهێنانی سیستەمەکەم زۆر قورس و ماندووکەر بینی.",
+  "ms": "Saya dapati sistem ini sangat rumit untuk digunakan."
+ },
+ {
+  "page": "sus",
+  "en": "I felt very confident using the system.",
+  "ckb": "لە کاتی بەکارهێنانی سیستەمەکەدا زۆر متمانەم بە خۆم هەبوو.",
+  "ms": "Saya berasa sangat yakin menggunakan sistem ini."
+ },
+ {
+  "page": "sus",
+  "en": "I needed to learn a lot of things before I could get going with this system.",
+  "ckb": "پێش ئەوەی بتوانم ئەم سیستەمە بەکاربهێنم، پێویست بوو زۆر شت فێر ببم.",
+  "ms": "Saya perlu mempelajari banyak perkara sebelum boleh menggunakan sistem ini."
+ },
+ {
+  "page": "sus",
+  "en": "Smart Classroom Monitor · System Usability Scale (SUS)",
+  "ckb": "چاودێری پۆلی زیرەک · پێوەری بەکارهێنانی سیستەم (SUS)",
+  "ms": "Pemantau Kelas Pintar · Skala Kebolehgunaan Sistem (SUS)"
+ },
+ {
+  "page": "sus",
+  "en": "Please tick one box per statement after trying the system. 1 = strongly disagree, 5 = strongly agree.",
+  "ckb": "تکایە دوای تاقیکردنەوەی سیستەمەکە، بۆ هەر ڕستەیەک یەک خانە نیشانە بکە. 1 = زۆر ناڕازیم، 5 = زۆر ڕازیم.",
+  "ms": "Sila tandakan satu kotak bagi setiap pernyataan selepas mencuba sistem. 1 = sangat tidak setuju, 5 = sangat setuju."
+ },
+ {
+  "page": "sus",
+  "en": "Participant code:",
+  "ckb": "کۆدی بەشداربوو:",
+  "ms": "Kod peserta:"
+ },
+ {
+  "page": "sus",
+  "en": "Role:",
+  "ckb": "ڕۆڵ:",
+  "ms": "Peranan:"
+ },
+ {
+  "page": "sus",
+  "en": "Date:",
+  "ckb": "بەروار:",
+  "ms": "Tarikh:"
+ },
+ {
+  "page": "sus",
+  "en": "Statement",
+  "ckb": "ڕستە",
+  "ms": "Pernyataan"
+ },
+ {
+  "page": "sus",
+  "en": "Scoring: odd statements = answer − 1, even statements = 5 − answer; sum × 2.5 = score out of 100 (68 = average). Enter the answers on the Evaluation page to calculate and save the score. No names needed.",
+  "ckb": "نمرەدان: ڕستە تاکەکان = وەڵام − 1، ڕستە جووتەکان = 5 − وەڵام؛ کۆ × 2.5 = نمرە لە 100 (68 = ناوەند). وەڵامەکان لە پەڕەی هەڵسەنگاندن بنووسە بۆ ژماردن و پاشەکەوتکردنی نمرەکە. پێویست بە ناو نییە.",
+  "ms": "Pemarkahan: pernyataan ganjil = jawapan − 1, pernyataan genap = 5 − jawapan; jumlah × 2.5 = skor daripada 100 (68 = purata). Masukkan jawapan di halaman Penilaian untuk mengira dan menyimpan skor. Nama tidak diperlukan."
+ },
+ {
+  "page": "manage",
+  "en": "MANAGE TEACHERS",
+  "ckb": "بەڕێوەبردنی مامۆستایان",
+  "ms": "URUS PENSYARAH"
+ },
+ {
+  "page": "manage",
+  "en": "Teachers and classes only · no student data",
+  "ckb": "تەنها مامۆستا و پۆل · هیچ داتایەکی قوتابی نییە",
+  "ms": "Pensyarah dan kelas sahaja · tiada data pelajar"
+ },
+ {
+  "page": "manage",
+  "en": "Add a teacher",
+  "ckb": "زیادکردنی مامۆستایەک",
+  "ms": "Tambah pensyarah"
+ },
+ {
+  "page": "manage",
+  "en": "Full name",
+  "ckb": "ناوی تەواو",
+  "ms": "Nama penuh"
+ },
+ {
+  "page": "manage",
+  "en": "Email (used to log in)",
+  "ckb": "ئیمەیڵ (بۆ چوونەژوورەوە)",
+  "ms": "E-mel (untuk log masuk)"
+ },
+ {
+  "page": "manage",
+  "en": "First password (8+ characters, letters and a number)",
+  "ckb": "یەکەم وشەی نهێنی (8 پیت یان زیاتر، پیت و ژمارە)",
+  "ms": "Kata laluan pertama (8+ aksara, huruf dan nombor)"
+ },
+ {
+  "page": "manage",
+  "en": "Add teacher",
+  "ckb": "زیادکردنی مامۆستا",
+  "ms": "Tambah pensyarah"
+ },
+ {
+  "page": "manage",
+  "en": "Add a class",
+  "ckb": "زیادکردنی پۆلێک",
+  "ms": "Tambah kelas"
+ },
+ {
+  "page": "manage",
+  "en": "Course code",
+  "ckb": "کۆدی کۆرس",
+  "ms": "Kod kursus"
+ },
+ {
+  "page": "manage",
+  "en": "e.g. CSC584",
+  "ckb": "بۆ نموونە CSC584",
+  "ms": "cth. CSC584"
+ },
+ {
+  "page": "manage",
+  "en": "Course name",
+  "ckb": "ناوی کۆرس",
+  "ms": "Nama kursus"
+ },
+ {
+  "page": "manage",
+  "en": "e.g. Artificial Intelligence",
+  "ckb": "بۆ نموونە زیرەکی دەستکرد",
+  "ms": "cth. Kecerdasan Buatan"
+ },
+ {
+  "page": "manage",
+  "en": "Room",
+  "ckb": "ژوور",
+  "ms": "Bilik"
+ },
+ {
+  "page": "manage",
+  "en": "e.g. Lab 2",
+  "ckb": "بۆ نموونە تاقیگەی 2",
+  "ms": "cth. Makmal 2"
+ },
+ {
+  "page": "manage",
+  "en": "Add class",
+  "ckb": "زیادکردنی پۆل",
+  "ms": "Tambah kelas"
+ },
+ {
+  "page": "manage",
+  "en": "Teachers and their classes",
+  "ckb": "مامۆستایان و پۆلەکانیان",
+  "ms": "Pensyarah dan kelas mereka"
+ },
+ {
+  "page": "manage",
+  "en": "Classes",
+  "ckb": "پۆلەکان",
+  "ms": "Kelas"
+ },
+ {
+  "page": "manage",
+  "en": "Recent sign-ins (security log)",
+  "ckb": "دوایین چوونەژوورەوەکان (تۆماری ئاسایش)",
+  "ms": "Log masuk terkini (log keselamatan)"
+ },
+ {
+  "page": "manage",
+  "en": "Result",
+  "ckb": "ئەنجام",
+  "ms": "Keputusan"
+ },
+ {
+  "page": "manage",
+  "en": "Computer address",
+  "ckb": "ناونیشانی کۆمپیوتەر",
+  "ms": "Alamat komputer"
+ },
+ {
+  "page": "manage",
+  "en": "Signed in",
+  "ckb": "چووە ژوورەوە",
+  "ms": "Berjaya log masuk"
+ },
+ {
+  "page": "notice",
+  "en": "Notice: emotion monitoring in this class",
+  "ckb": "ئاگاداری: چاودێری هەست لەم پۆلەدا",
+  "ms": "Notis: pemantauan emosi dalam kelas ini"
+ },
+ {
+  "page": "notice",
+  "en": "This class uses a camera with emotion monitoring to help the lecturer see how engaged the class is. No images or videos are saved.",
+  "ckb": "ئەم پۆلە کامێرایەک بە چاودێری هەست بەکاردەهێنێت بۆ ئەوەی یارمەتی مامۆستا بدات ببینێت پۆلەکە چەند بەشدارە. هیچ وێنە یان ڤیدیۆیەک پاشەکەوت ناکرێت.",
+  "ms": "Kelas ini menggunakan kamera dengan pemantauan emosi untuk membantu pensyarah melihat tahap penglibatan kelas. Tiada imej atau video disimpan."
+ },
+ {
+  "page": "notice",
+  "en": "The camera picture is processed {b}in memory only{/b} and thrown away at once. Nothing is recorded.",
+  "ckb": "وێنەی کامێرا {b}تەنها لە یادگەدا{/b} کاری لەسەر دەکرێت و یەکسەر فڕێ دەدرێت. هیچ شتێک تۆمار ناکرێت.",
+  "ms": "Gambar kamera diproses {b}dalam memori sahaja{/b} dan terus dibuang. Tiada apa-apa dirakam."
+ },
+ {
+  "page": "notice",
+  "en": "There is {b}no face recognition{/b}: the system does not know who you are. You appear only as an anonymous ID (e.g. S03) that is reset every lesson.",
+  "ckb": "{b}هیچ ناسینەوەی ڕووخسار{/b} نییە: سیستەمەکە نازانێت تۆ کێیت. تەنها وەک ناسنامەیەکی بێناو (بۆ نموونە S03) دەردەکەویت کە لە هەر وانەیەکدا نوێ دەبێتەوە.",
+  "ms": "Tiada {b}pengecaman wajah{/b}: sistem tidak tahu siapa anda. Anda hanya muncul sebagai ID tanpa nama (cth. S03) yang ditetapkan semula setiap kuliah."
+ },
+ {
+  "page": "notice",
+  "en": "Only {b}numbers about the whole class{/b} are saved (for example \"60% engaged at 10:15\").",
+  "ckb": "تەنها {b}ژمارە دەربارەی هەموو پۆلەکە{/b} پاشەکەوت دەکرێت (بۆ نموونە «60% بەشدار لە کاتژمێر 10:15»).",
+  "ms": "Hanya {b}nombor tentang seluruh kelas{/b} disimpan (contohnya \"60% terlibat pada 10:15\")."
+ },
+ {
+  "page": "notice",
+  "en": "It is {b}not used for marks{/b} or to judge any student. Facial expressions are not a diagnosis.",
+  "ckb": "{b}بۆ نمرە بەکارناهێنرێت{/b} و بۆ هەڵسەنگاندنی هیچ قوتابییەک نییە. دەربڕینی ڕووخسار دەستنیشانکردنی نەخۆشی نییە.",
+  "ms": "Ia {b}tidak digunakan untuk markah{/b} atau untuk menilai mana-mana pelajar. Ekspresi wajah bukan diagnosis."
+ },
+ {
+  "page": "notice",
+  "en": "If you have a question or do not want to be in view of the camera, please talk to your lecturer.",
+  "ckb": "ئەگەر پرسیارێکت هەیە یان ناتەوێت لە بەرچاوی کامێرادا بیت، تکایە لەگەڵ مامۆستاکەت قسە بکە.",
+  "ms": "Jika anda ada soalan atau tidak mahu berada dalam pandangan kamera, sila berbincang dengan pensyarah anda."
+ },
+ {
+  "page": "notice",
+  "en": "Lecturer: after informing the class, tick \"Students were informed\" in Settings & Help.",
+  "ckb": "مامۆستا: دوای ئاگادارکردنەوەی پۆلەکە، لە ڕێکخستن و یارمەتی «قوتابیان ئاگادار کرانەوە» نیشانە بکە.",
+  "ms": "Pensyarah: selepas memaklumkan kelas, tandakan \"Pelajar telah dimaklumkan\" dalam Tetapan & Bantuan."
+ },
+ {
+  "page": "messages",
+  "en": "Low engagement alert — {n} of {total} students ({pct}%) are not participating (threshold {t}%).",
+  "ckb": "ئاگادارکردنەوەی بەشداری نزم — {n} لە {total} قوتابی ({pct}%) بەشدار نین (سنوور {t}%).",
+  "ms": "Amaran penglibatan rendah — {n} daripada {total} pelajar ({pct}%) tidak mengambil bahagian (had {t}%)."
+ },
+ {
+  "page": "messages",
+  "en": "Small class: {n} of {total} students are not participating.",
+  "ckb": "پۆلی بچووک: {n} لە {total} قوتابی بەشدار نین.",
+  "ms": "Kelas kecil: {n} daripada {total} pelajar tidak mengambil bahagian."
+ },
+ {
+  "page": "messages",
+  "en": "Suggestion — {tip}",
+  "ckb": "پێشنیار — {tip}",
+  "ms": "Cadangan — {tip}"
+ },
+ {
+  "page": "messages",
+  "en": "Good",
+  "ckb": "باش",
+  "ms": "Baik"
+ },
+ {
+  "page": "messages",
+  "en": "Watch",
+  "ckb": "ئاگادار بە",
+  "ms": "Perhatikan"
+ },
+ {
+  "page": "messages",
+  "en": "Act",
+  "ckb": "هەنگاو بنێ",
+  "ms": "Bertindak"
+ },
+ {
+  "page": "messages",
+  "en": "Engagement {pct}% ▼ · Try: {tip}",
+  "ckb": "بەشداری {pct}% ▼ · تاقیبکەرەوە: {tip}",
+  "ms": "Penglibatan {pct}% ▼ · Cuba: {tip}"
+ },
+ {
+  "page": "messages",
+  "en": "Last 10 min: {a}% → {b}% ▼",
+  "ckb": "10 خولەکی ڕابردوو: لە {a}% بۆ {b}% ▼",
+  "ms": "10 minit terakhir: {a}% → {b}% ▼"
+ },
+ {
+  "page": "messages",
+  "en": "3 min later: {a}% → {b}%",
+  "ckb": "3 خولەک دواتر: لە {a}% بۆ {b}%",
+  "ms": "3 minit kemudian: {a}% → {b}%"
+ },
+ {
+  "page": "messages",
+  "en": "Back to {pct}% ▲ — it worked · Keep this activity going.",
+  "ckb": "گەڕایەوە بۆ {pct}% ▲ — سوودی هەبوو · بەردەوام بە لەم چالاکییە.",
+  "ms": "Kembali ke {pct}% ▲ — ia berkesan · Teruskan aktiviti ini."
+ },
+ {
+  "page": "messages",
+  "en": "{n} of {total} students engaged (small class)",
+  "ckb": "{n} لە {total} قوتابی بەشدارن (پۆلی بچووک)",
+  "ms": "{n} daripada {total} pelajar terlibat (kelas kecil)"
+ },
+ {
+  "page": "messages",
+  "en": "Keep going - the class is with you.",
+  "ckb": "بەردەوام بە — پۆلەکە لەگەڵتە.",
+  "ms": "Teruskan — kelas bersama anda."
+ },
+ {
+  "page": "messages",
+  "en": "Signs of fatigue: {n} minutes without a break.",
+  "ckb": "نیشانەکانی ماندوویی: {n} خولەک بەبێ پشوو.",
+  "ms": "Tanda-tanda keletihan: {n} minit tanpa rehat."
+ },
+ {
+  "page": "messages",
+  "en": "engagement has been falling for about 10 minutes",
+  "ckb": "بەشداری بۆ نزیکەی 10 خولەک دابەزیوە",
+  "ms": "penglibatan menurun selama kira-kira 10 minit"
+ },
+ {
+  "page": "messages",
+  "en": "more faces look neutral or sad than 10 minutes ago",
+  "ckb": "ڕووخساری ئاسایی یان خەمبار لە 10 خولەک پێش ئێستا زیاترن",
+  "ms": "lebih banyak wajah kelihatan neutral atau sedih berbanding 10 minit lalu"
+ },
+ {
+  "page": "messages",
+  "en": "It helped in your earlier lessons.",
+  "ckb": "لە وانەکانی پێشووتدا سوودی هەبوو.",
+  "ms": "Ia membantu dalam kuliah anda sebelum ini."
+ },
+ {
+  "page": "messages",
+  "en": "No faces in view yet · Check that the camera can see the class.",
+  "ckb": "هێشتا هیچ ڕووخسارێک دیار نییە · دڵنیابە کامێرا پۆلەکە دەبینێت.",
+  "ms": "Belum ada wajah kelihatan · Pastikan kamera dapat melihat kelas."
+ },
+ {
+  "page": "messages",
+  "en": "Teaching mode",
+  "ckb": "دۆخی وانە وتنەوە",
+  "ms": "Mod mengajar"
+ },
+ {
+  "page": "messages",
+  "en": "{n} min since the last break",
+  "ckb": "{n} خولەک لە دوایین پشووەوە",
+  "ms": "{n} minit sejak rehat terakhir"
+ },
+ {
+  "page": "messages",
+  "en": "Quiet, {n} min left",
+  "ckb": "بێدەنگ، {n} خولەک ماوە",
+  "ms": "Senyap, tinggal {n} minit"
+ },
+ {
+  "page": "messages",
+  "en": "Resume",
+  "ckb": "دەستپێکردنەوە",
+  "ms": "Sambung semula"
+ },
+ {
+  "page": "messages",
+  "en": "Session stopped",
+  "ckb": "وانەکە وەستا",
+  "ms": "Sesi dihentikan"
+ },
+ {
+  "page": "messages",
+  "en": "Waiting for faces in front of the camera…",
+  "ckb": "چاوەڕێی ڕووخسار لە بەردەم کامێرا…",
+  "ms": "Menunggu wajah di hadapan kamera…"
+ },
+ {
+  "page": "messages",
+  "en": "Reading the class emotions… the first advice appears after about 20 seconds.",
+  "ckb": "خوێندنەوەی هەستی پۆل… یەکەم ئامۆژگاری دوای نزیکەی 20 چرکە دەردەکەوێت.",
+  "ms": "Membaca emosi kelas… nasihat pertama muncul selepas kira-kira 20 saat."
+ },
+ {
+  "page": "messages",
+  "en": "Please inform the students first (student notice), then tick 'Students were informed' in Settings & Help.",
+  "ckb": "تکایە سەرەتا قوتابیان ئاگادار بکەرەوە (ئاگاداری قوتابیان)، پاشان لە ڕێکخستن و یارمەتی «قوتابیان ئاگادار کرانەوە» نیشانە بکە.",
+  "ms": "Sila maklumkan pelajar dahulu (notis pelajar), kemudian tandakan 'Pelajar telah dimaklumkan' dalam Tetapan & Bantuan."
+ },
+ {
+  "page": "messages",
+  "en": "Please choose one of your classes.",
+  "ckb": "تکایە یەکێک لە پۆلەکانت هەڵبژێرە.",
+  "ms": "Sila pilih salah satu kelas anda."
+ },
+ {
+  "page": "messages",
+  "en": "Noted - engagement is checked again in 3 minutes.",
+  "ckb": "تۆمار کرا — بەشداری 3 خولەکی تر دووبارە دەپشکنرێتەوە.",
+  "ms": "Dicatat — penglibatan akan disemak semula dalam 3 minit."
+ },
+ {
+  "page": "messages",
+  "en": "Quiet for 15 minutes.",
+  "ckb": "15 خولەک بێدەنگ.",
+  "ms": "Senyap selama 15 minit."
+ },
+ {
+  "page": "messages",
+  "en": "Coach messages are on again.",
+  "ckb": "پەیامەکانی ڕاهێنەر دووبارە هەڵکران.",
+  "ms": "Mesej Jurulatih dihidupkan semula."
+ },
+ {
+  "page": "messages",
+  "en": "Break noted - the break timer starts again.",
+  "ckb": "پشوو تۆمار کرا — کاتژمێری پشوو دووبارە دەست پێدەکاتەوە.",
+  "ms": "Rehat dicatat — pemasa rehat bermula semula."
+ },
+ {
+  "page": "summary",
+  "en": "How the lesson went",
+  "ckb": "وانەکە چۆن بوو",
+  "ms": "Bagaimana kuliah berjalan"
+ },
+ {
+  "page": "summary",
+  "en": "Idea for the next lesson",
+  "ckb": "بیرۆکە بۆ وانەی داهاتوو",
+  "ms": "Idea untuk kuliah seterusnya"
+ },
+ {
+  "page": "summary",
+  "en": "This {len}-minute {time_of_day} lesson had an average engagement of {avg}%. Engagement was lowest around minute {min} ({low}%), and there were {n} low-engagement alerts.",
+  "ckb": "ئەم وانە {len} خولەکییەی {time_of_day} تێکڕای بەشداری {avg}% بوو. بەشداری لە نزیکەی خولەکی {min} دا نزمترین بوو ({low}%)، و {n} ئاگادارکردنەوەی بەشداری نزم هەبوو.",
+  "ms": "Kuliah {time_of_day} selama {len} minit ini mempunyai purata penglibatan {avg}%. Penglibatan paling rendah sekitar minit ke-{min} ({low}%), dan terdapat {n} amaran penglibatan rendah."
+ },
+ {
+  "page": "summary",
+  "en": "morning",
+  "ckb": "بەیانی",
+  "ms": "pagi"
+ },
+ {
+  "page": "summary",
+  "en": "afternoon",
+  "ckb": "دوانیوەڕۆ",
+  "ms": "petang"
+ },
+ {
+  "page": "summary",
+  "en": "evening",
+  "ckb": "ئێوارە",
+  "ms": "malam"
+ },
+ {
+  "page": "summary",
+  "en": "Plan a short activity or 2-minute break around minute {m}.",
+  "ckb": "چالاکییەکی کورت یان پشوویەکی 2 خولەکی لە نزیکەی خولەکی {m} دا پلان بکە.",
+  "ms": "Rancang aktiviti ringkas atau rehat 2 minit sekitar minit ke-{m}."
+ },
+ {
+  "page": "advice",
+  "en": "Needs attention",
+  "ckb": "پێویستی بە سەرنجە",
+  "ms": "Perlu perhatian"
+ },
+ {
+  "page": "advice",
+  "en": "Info",
+  "ckb": "زانیاری",
+  "ms": "Maklumat"
+ },
+ {
+  "page": "advice",
+  "en": "Going well",
+  "ckb": "باش دەڕوات",
+  "ms": "Berjalan lancar"
+ },
+ {
+  "page": "advice",
+  "en": "Many students look sad or tired",
+  "ckb": "زۆرێک لە قوتابیان خەمبار یان ماندوو دیارن",
+  "ms": "Ramai pelajar kelihatan sedih atau letih"
+ },
+ {
+  "page": "advice",
+  "en": "Take a 2-minute break or a short stretch.",
+  "ckb": "پشوویەکی 2 خولەکی یان لەش ڕاکێشانێکی کورت بکەن.",
+  "ms": "Berehat 2 minit atau buat regangan ringkas."
+ },
+ {
+  "page": "advice",
+  "en": "Check in with the class: ask how they are doing with the topic.",
+  "ckb": "لە پۆلەکە بپرسە بابەتەکە چۆن دەڕوات بۆیان.",
+  "ms": "Semak dengan kelas: tanya bagaimana mereka dengan topik ini."
+ },
+ {
+  "page": "advice",
+  "en": "Switch to a lighter or more active task for a few minutes.",
+  "ckb": "بۆ چەند خولەکێک بگۆڕە بۆ کارێکی سووکتر یان چالاکتر.",
+  "ms": "Tukar kepada tugasan yang lebih ringan atau aktif selama beberapa minit."
+ },
+ {
+  "page": "advice",
+  "en": "Some students look worried",
+  "ckb": "هەندێک قوتابی نیگەران دیارن",
+  "ms": "Sesetengah pelajar kelihatan risau"
+ },
+ {
+  "page": "advice",
+  "en": "Slow down and recap the last point step by step.",
+  "ckb": "هێواشتر بڕۆ و خاڵی کۆتایی هەنگاو بە هەنگاو دووبارە بکەرەوە.",
+  "ms": "Perlahankan dan ulang kaji perkara terakhir langkah demi langkah."
+ },
+ {
+  "page": "advice",
+  "en": "Invite questions without pressure (in pairs or anonymously).",
+  "ckb": "بەبێ فشار داوای پرسیار بکە (دوو بە دوو یان بێناو).",
+  "ms": "Jemput soalan tanpa tekanan (berpasangan atau tanpa nama)."
+ },
+ {
+  "page": "advice",
+  "en": "Reassure the class about what is expected of them.",
+  "ckb": "دڵنیایی بە پۆلەکە بدە کە چییان لێ چاوەڕێ دەکرێت.",
+  "ms": "Yakinkan kelas tentang apa yang diharapkan daripada mereka."
+ },
+ {
+  "page": "advice",
+  "en": "Signs of frustration in the class",
+  "ckb": "نیشانەکانی بێتاقەتی لە پۆلەکەدا",
+  "ms": "Tanda-tanda kekecewaan dalam kelas"
+ },
+ {
+  "page": "advice",
+  "en": "Check if the task is too hard: show a worked example.",
+  "ckb": "بپشکنە ئایا ئەرکەکە زۆر قورسە: نموونەیەکی چارەسەرکراو پیشان بدە.",
+  "ms": "Semak sama ada tugasan terlalu sukar: tunjukkan contoh yang diselesaikan."
+ },
+ {
+  "page": "advice",
+  "en": "Let students work in pairs or small groups.",
+  "ckb": "با قوتابیان دوو بە دوو یان لە گروپی بچووکدا کار بکەن.",
+  "ms": "Biarkan pelajar bekerja berpasangan atau dalam kumpulan kecil."
+ },
+ {
+  "page": "advice",
+  "en": "Check the room: heat, noise and light.",
+  "ckb": "ژوورەکە بپشکنە: گەرما، دەنگ و ڕووناکی.",
+  "ms": "Semak bilik: suhu, bunyi dan cahaya."
+ },
+ {
+  "page": "advice",
+  "en": "Many students show low engagement",
+  "ckb": "زۆرێک لە قوتابیان بەشدارییان نزمە",
+  "ms": "Ramai pelajar menunjukkan penglibatan rendah"
+ },
+ {
+  "page": "advice",
+  "en": "Ask the class a quick question or run a short poll.",
+  "ckb": "پرسیارێکی خێرا لە پۆلەکە بکە یان ڕاپرسییەکی کورت ئەنجام بدە.",
+  "ms": "Tanya soalan ringkas kepada kelas atau jalankan undian pendek."
+ },
+ {
+  "page": "advice",
+  "en": "Switch the activity for a few minutes: an example, pair work or a demo.",
+  "ckb": "بۆ چەند خولەکێک چالاکییەکە بگۆڕە: نموونەیەک، کاری دوو بە دوو یان پیشاندانێک.",
+  "ms": "Tukar aktiviti selama beberapa minit: contoh, kerja berpasangan atau demonstrasi."
+ },
+ {
+  "page": "advice",
+  "en": "Engagement is dropping",
+  "ckb": "بەشداری دادەبەزێت",
+  "ms": "Penglibatan semakin menurun"
+ },
+ {
+  "page": "advice",
+  "en": "Change the pace or the activity now.",
+  "ckb": "ئێستا خێرایی یان چالاکییەکە بگۆڕە.",
+  "ms": "Ubah rentak atau aktiviti sekarang."
+ },
+ {
+  "page": "advice",
+  "en": "Summarise the key point and ask the class a question.",
+  "ckb": "خاڵی سەرەکی کورت بکەرەوە و پرسیارێک لە پۆلەکە بکە.",
+  "ms": "Ringkaskan perkara utama dan tanya kelas satu soalan."
+ },
+ {
+  "page": "advice",
+  "en": "The class looks passive",
+  "ckb": "پۆلەکە بێجووڵە دیارە",
+  "ms": "Kelas kelihatan pasif"
+ },
+ {
+  "page": "advice",
+  "en": "Ask a direct question or run a quick poll.",
+  "ckb": "پرسیارێکی ڕاستەوخۆ بکە یان ڕاپرسییەکی خێرا ئەنجام بدە.",
+  "ms": "Tanya soalan terus atau jalankan undian pantas."
+ },
+ {
+  "page": "advice",
+  "en": "Use a short activity: think-pair-share or a mini quiz.",
+  "ckb": "چالاکییەکی کورت بەکاربهێنە: بیرکردنەوە، دوو بە دوو، بەشکردن، یان کویزێکی بچووک.",
+  "ms": "Gunakan aktiviti ringkas: fikir-pasang-kongsi atau kuiz mini."
+ },
+ {
+  "page": "advice",
+  "en": "Show an example, a short video or a demo.",
+  "ckb": "نموونەیەک، ڤیدیۆیەکی کورت یان پیشاندانێک نیشان بدە.",
+  "ms": "Tunjukkan contoh, video pendek atau demonstrasi."
+ },
+ {
+  "page": "advice",
+  "en": "Fewer faces are visible",
+  "ckb": "ڕووخساری کەمتر دیارە",
+  "ms": "Lebih sedikit wajah kelihatan"
+ },
+ {
+  "page": "advice",
+  "en": "Check the camera angle and whether students are looking away or have left.",
+  "ckb": "گۆشەی کامێرا بپشکنە و بزانە ئایا قوتابیان سەیری شوێنێکی تر دەکەن یان ڕۆیشتوون.",
+  "ms": "Semak sudut kamera dan sama ada pelajar memandang ke arah lain atau telah keluar."
+ },
+ {
+  "page": "advice",
+  "en": "Strong reactions in the class",
+  "ckb": "کاردانەوەی بەهێز لە پۆلەکەدا",
+  "ms": "Reaksi kuat dalam kelas"
+ },
+ {
+  "page": "advice",
+  "en": "Good moment to ask what surprised them and check understanding.",
+  "ckb": "کاتێکی باشە بپرسیت چی سەرسامی کردن و تێگەیشتنیان بپشکنیت.",
+  "ms": "Masa yang baik untuk bertanya apa yang mengejutkan mereka dan menyemak kefahaman."
+ },
+ {
+  "page": "advice",
+  "en": "Engagement is recovering",
+  "ckb": "بەشداری باشتر دەبێتەوە",
+  "ms": "Penglibatan semakin pulih"
+ },
+ {
+  "page": "advice",
+  "en": "Your last change worked - keep this activity going.",
+  "ckb": "دوایین گۆڕانکارییەکەت سوودی هەبوو — بەردەوام بە لەم چالاکییە.",
+  "ms": "Perubahan terakhir anda berkesan — teruskan aktiviti ini."
+ },
+ {
+  "page": "advice",
+  "en": "The class is engaged",
+  "ckb": "پۆلەکە بەشدارە",
+  "ms": "Kelas terlibat"
+ },
+ {
+  "page": "advice",
+  "en": "Keep going: good moment for a harder question or new content.",
+  "ckb": "بەردەوام بە: کاتێکی باشە بۆ پرسیارێکی قورستر یان بابەتێکی نوێ.",
+  "ms": "Teruskan: masa yang baik untuk soalan lebih sukar atau kandungan baharu."
+ },
+ {
+  "page": "advice",
+  "en": "Current class mood",
+  "ckb": "دۆخی ئێستای پۆل",
+  "ms": "Suasana kelas semasa"
+ },
+ {
+  "page": "advice",
+  "en": "The class is in a good mood: keep the current activity going.",
+  "ckb": "پۆلەکە دۆخێکی باشی هەیە: بەردەوام بە لە چالاکییەکەی ئێستا.",
+  "ms": "Kelas dalam suasana baik: teruskan aktiviti semasa."
+ },
+ {
+  "page": "advice",
+  "en": "Use this moment to introduce something new or more challenging.",
+  "ckb": "ئەم کاتە بەکاربهێنە بۆ ناساندنی شتێکی نوێ یان قورستر.",
+  "ms": "Gunakan masa ini untuk memperkenalkan sesuatu yang baharu atau lebih mencabar."
+ },
+ {
+  "page": "advice",
+  "en": "Students are reacting strongly: ask what surprised them.",
+  "ckb": "قوتابیان کاردانەوەی بەهێزیان هەیە: بپرسە چی سەرسامی کردن.",
+  "ms": "Pelajar bertindak balas dengan kuat: tanya apa yang mengejutkan mereka."
+ },
+ {
+  "page": "advice",
+  "en": "Check understanding with a quick question.",
+  "ckb": "بە پرسیارێکی خێرا تێگەیشتنیان بپشکنە.",
+  "ms": "Semak kefahaman dengan soalan pantas."
+ },
+ {
+  "page": "advice",
+  "en": "The class is calm and focused: keep them involved with a question every few minutes.",
+  "ckb": "پۆلەکە ئارام و سەرنجدارە: بە پرسیارێک هەر چەند خولەکێک جارێک بەشداریان پێ بکە.",
+  "ms": "Kelas tenang dan fokus: libatkan mereka dengan soalan setiap beberapa minit."
+ },
+ {
+  "page": "advice",
+  "en": "A short example or a quick poll keeps attention high.",
+  "ckb": "نموونەیەکی کورت یان ڕاپرسییەکی خێرا سەرنج بەرز دەهێڵێتەوە.",
+  "ms": "Contoh ringkas atau undian pantas mengekalkan perhatian."
+ },
+ {
+  "page": "advice",
+  "en": "Some students look low: a short check-in or an encouraging word can help.",
+  "ckb": "هەندێک قوتابی بێتاقەت دیارن: پرسیارێکی کورت یان وشەیەکی هاندەر یارمەتیدەرە.",
+  "ms": "Sesetengah pelajar kelihatan murung: semakan ringkas atau kata-kata galakan boleh membantu."
+ },
+ {
+  "page": "advice",
+  "en": "Consider a lighter or more active task soon.",
+  "ckb": "بەم زووانە بیر لە کارێکی سووکتر یان چالاکتر بکەرەوە.",
+  "ms": "Pertimbangkan tugasan yang lebih ringan atau aktif tidak lama lagi."
+ },
+ {
+  "page": "advice",
+  "en": "Some students look unsure: recap the last point and invite questions.",
+  "ckb": "هەندێک قوتابی دوودڵ دیارن: خاڵی کۆتایی دووبارە بکەرەوە و داوای پرسیار بکە.",
+  "ms": "Sesetengah pelajar kelihatan tidak pasti: ulang kaji perkara terakhir dan jemput soalan."
+ },
+ {
+  "page": "advice",
+  "en": "Some students look annoyed: check if the task is clear and not too hard.",
+  "ckb": "هەندێک قوتابی بێزار دیارن: بپشکنە ئایا ئەرکەکە ڕوونە و زۆر قورس نییە.",
+  "ms": "Sesetengah pelajar kelihatan jengkel: semak sama ada tugasan jelas dan tidak terlalu sukar."
+ },
+ {
+  "page": "advice",
+  "en": "Some students look uncomfortable: check the topic and the room (heat, noise, light).",
+  "ckb": "هەندێک قوتابی ناڕەحەت دیارن: بابەتەکە و ژوورەکە بپشکنە (گەرما، دەنگ، ڕووناکی).",
+  "ms": "Sesetengah pelajar kelihatan tidak selesa: semak topik dan bilik (suhu, bunyi, cahaya)."
+ },
+ {
+  "page": "tips",
+  "en": "Ask the class a quick question.",
+  "ckb": "پرسیارێکی خێرا لە پۆلەکە بکە.",
+  "ms": "Tanya kelas satu soalan pantas."
+ },
+ {
+  "page": "tips",
+  "en": "Run a short poll with a show of hands.",
+  "ckb": "ڕاپرسییەکی کورت بە بەرزکردنەوەی دەست ئەنجام بدە.",
+  "ms": "Jalankan undian pendek dengan angkat tangan."
+ },
+ {
+  "page": "tips",
+  "en": "Give a 2-minute stretch break.",
+  "ckb": "پشوویەکی 2 خولەکی بۆ لەش ڕاکێشان بدە.",
+  "ms": "Beri rehat regangan 2 minit."
+ },
+ {
+  "page": "tips",
+  "en": "Switch the activity: an example, group work or a demo.",
+  "ckb": "چالاکییەکە بگۆڕە: نموونەیەک، کاری گروپی یان پیشاندانێک.",
+  "ms": "Tukar aktiviti: contoh, kerja berkumpulan atau demonstrasi."
+ },
+ {
+  "page": "tips",
+  "en": "Use think-pair-share for one question.",
+  "ckb": "بۆ یەک پرسیار شێوازی «بیرکردنەوە، دوو بە دوو، بەشکردن» بەکاربهێنە.",
+  "ms": "Gunakan fikir-pasang-kongsi untuk satu soalan."
+ },
+ {
+  "page": "tips",
+  "en": "Give a 3-question mini quiz.",
+  "ckb": "کویزێکی بچووکی 3 پرسیاری بکە.",
+  "ms": "Beri kuiz mini 3 soalan."
+ },
+ {
+  "page": "tips",
+  "en": "Show a real-life example of the topic.",
+  "ckb": "نموونەیەکی ژیانی ڕاستەقینەی بابەتەکە پیشان بدە.",
+  "ms": "Tunjukkan contoh kehidupan sebenar bagi topik ini."
+ },
+ {
+  "page": "tips",
+  "en": "Do a short live demo.",
+  "ckb": "پیشاندانێکی ڕاستەوخۆی کورت بکە.",
+  "ms": "Buat demonstrasi langsung yang ringkas."
+ },
+ {
+  "page": "tips",
+  "en": "Let students work in pairs for a few minutes.",
+  "ckb": "با قوتابیان بۆ چەند خولەکێک دوو بە دوو کار بکەن.",
+  "ms": "Biarkan pelajar bekerja berpasangan selama beberapa minit."
+ },
+ {
+  "page": "tips",
+  "en": "Summarise the last point in simple words.",
+  "ckb": "خاڵی کۆتایی بە وشەی سادە کورت بکەرەوە.",
+  "ms": "Ringkaskan perkara terakhir dengan perkataan mudah."
+ },
+ {
+  "page": "tips",
+  "en": "Ask everyone to write down one question.",
+  "ckb": "داوا لە هەمووان بکە یەک پرسیار بنووسن.",
+  "ms": "Minta semua orang menulis satu soalan."
+ },
+ {
+  "page": "tips",
+  "en": "Slow down and recap the last step.",
+  "ckb": "هێواشتر بڕۆ و دوایین هەنگاو دووبارە بکەرەوە.",
+  "ms": "Perlahankan dan ulang kaji langkah terakhir."
+ },
+ {
+  "page": "tips",
+  "en": "Give the class a short word of encouragement.",
+  "ckb": "وشەیەکی کورتی هاندەر بە پۆلەکە بڵێ.",
+  "ms": "Beri kelas kata-kata galakan yang ringkas."
+ },
+ {
+  "page": "tips",
+  "en": "Ask the class how the pace feels.",
+  "ckb": "لە پۆلەکە بپرسە خێرایی وانەکە چۆنە بۆیان.",
+  "ms": "Tanya kelas bagaimana rentak kuliah."
+ },
+ {
+  "page": "tips",
+  "en": "Solve one example step by step together.",
+  "ckb": "پێکەوە نموونەیەک هەنگاو بە هەنگاو چارەسەر بکەن.",
+  "ms": "Selesaikan satu contoh langkah demi langkah bersama."
+ },
+ {
+  "page": "tips",
+  "en": "Invite students to move closer or change seats.",
+  "ckb": "داوا لە قوتابیان بکە نزیکتر ببنەوە یان شوێنیان بگۆڕن.",
+  "ms": "Jemput pelajar duduk lebih dekat atau tukar tempat duduk."
+ },
+ {
+  "page": "tips",
+  "en": "Share a short story or a light moment.",
+  "ckb": "چیرۆکێکی کورت یان ساتێکی خۆش باس بکە.",
+  "ms": "Kongsi cerita pendek atau saat santai."
+ },
+ {
+  "page": "tips",
+  "en": "Say what students can do in the next 10 minutes.",
+  "ckb": "بڵێ قوتابیان لە 10 خولەکی داهاتوودا چی دەتوانن بکەن.",
+  "ms": "Nyatakan apa yang pelajar boleh lakukan dalam 10 minit seterusnya."
+ },
+ {
+  "page": "tips",
+  "en": "Allow a 1-minute water break.",
+  "ckb": "پشوویەکی 1 خولەکی بۆ ئاو خواردنەوە بدە.",
+  "ms": "Benarkan rehat minum air 1 minit."
+ }
+]

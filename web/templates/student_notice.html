@@ -1,0 +1,45 @@
+{# Printable student notice (ethics): show on the projector or hand out before the first monitored lesson. #}
+{% import "_privacy_modes.html" as privacy_texts with context %}
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ t("notice.notice_emotion_monitoring_in_this_class") }} · {{ t("common.smart_classroom_monitor") }}</title>
+  {% include "_lang_head.html" %}
+  <style>
+    body { font-family: "DM Sans", "Noto Sans Arabic", system-ui, "Segoe UI", Arial, sans-serif; color: #0F1E36; margin: 48px auto;
+           max-width: 720px; font-size: 16px; line-height: 1.55; padding: 0 24px; background: #fff; }
+    h1 { font-size: 28px; margin: 0 0 6px; color: #1B3B80; }
+    .sub { color: #5A6880; margin: 0 0 26px; }
+    ul { padding-left: 22px; }
+    [dir="rtl"] ul { padding-left: 0; padding-right: 22px; }
+    li { margin-bottom: 8px; }
+    .box { border: 2px solid #1B3B80; border-radius: 12px; padding: 18px 22px; margin: 22px 0; background: #F1F4F9; }
+    .note { font-size: 13px; color: #5A6880; margin-top: 26px; }
+    @media print { body { margin: 15mm auto; } button { display: none; } }
+    .privacy-modes svg { width: 15px; height: 15px; vertical-align: -2px; color: #1B3B80; }
+  </style>
+</head>
+<body>
+  <h1>{{ t("notice.notice_emotion_monitoring_in_this_class") }}</h1>
+  <p class="sub">{{ t("login.ai_based_smart_classroom_monitoring_system") }}</p>
+  <div class="box">
+    <b>{{ t("capture.notice_heading_on") if capture_privacy else t("notice.this_class_uses_a_camera_with") }}</b>
+  </div>
+  <ul>
+    <li>{{ t("capture.privacy_on") if capture_privacy else t("notice.the_camera_picture_is_processed_in") }}</li>
+    <li>{{ t("notice.there_is_no_face_recognition_the") }}</li>
+    <li>{{ t("capture.notice_numbers_on") if capture_privacy else t("notice.only_numbers_about_the_whole_class") }}</li>
+    {# Only when the critical emotion capture is switched on (config.CAPTURE_CRITICAL) #}
+    {% if capture_on %}<li><b>{{ t("notice.photos_of_critical_moments_kept") }}</b></li>{% endif %}
+    <li>{{ t("notice.online_numbers_only") }}</li>
+    <li>{{ t("notice.it_is_not_used_for_marks") }}</li>
+    <li>{{ t("notice.if_you_have_a_question_or") }}</li>
+  </ul>
+  {# Privacy: both modes, always, + the current mode (web/templates/_privacy_modes.html) #}
+  <div class="box">{{ privacy_texts.privacy_modes(privacy_mode) }}</div>
+  <p class="note">{{ t("notice.lecturer_after_informing_the_class_tick") }}</p>
+  <button type="button" id="print">{{ t("common.print") }}</button>
+  <script>document.getElementById("print").addEventListener("click", () => window.print());</script>
+</body>
+</html>

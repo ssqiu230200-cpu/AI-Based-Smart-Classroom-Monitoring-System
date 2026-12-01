@@ -1,0 +1,25 @@
+{
+  "note": "Classroom tips for the 'What can I do?' card. The AI must choose from this list; without AI the best-fitting tips are chosen in code. Each tip: id (never change it - statistics use it), action (max 12 words), fits (situations it suits). Situations: many_sad, many_neutral, worried, frustrated, falling, low_engagement, long_lesson, afternoon. You can add or edit tips.",
+  "tips": [
+    {"id": "quick_question", "action": "Ask the class a quick question.", "fits": ["falling", "many_neutral", "low_engagement"]},
+    {"id": "short_poll", "action": "Run a short poll with a show of hands.", "fits": ["many_neutral", "falling", "long_lesson"]},
+    {"id": "stretch_break", "action": "Give a 2-minute stretch break.", "fits": ["long_lesson", "afternoon", "many_sad"]},
+    {"id": "change_activity", "action": "Switch the activity: an example, group work or a demo.", "fits": ["falling", "many_neutral", "long_lesson"]},
+    {"id": "check_room", "action": "Check the room: heat, noise and light.", "fits": ["frustrated", "many_sad", "afternoon"]},
+    {"id": "think_pair_share", "action": "Use think-pair-share for one question.", "fits": ["many_neutral", "low_engagement"]},
+    {"id": "quick_quiz", "action": "Give a 3-question mini quiz.", "fits": ["falling", "many_neutral"]},
+    {"id": "real_example", "action": "Show a real-life example of the topic.", "fits": ["many_neutral", "worried", "falling"]},
+    {"id": "live_demo", "action": "Do a short live demo.", "fits": ["many_neutral", "falling"]},
+    {"id": "pair_work", "action": "Let students work in pairs for a few minutes.", "fits": ["many_sad", "frustrated", "low_engagement"]},
+    {"id": "summarise", "action": "Summarise the last point in simple words.", "fits": ["worried", "frustrated", "falling"]},
+    {"id": "write_question", "action": "Ask everyone to write down one question.", "fits": ["worried", "many_neutral"]},
+    {"id": "recap_slowly", "action": "Slow down and recap the last step.", "fits": ["worried", "frustrated"]},
+    {"id": "encourage", "action": "Give the class a short word of encouragement.", "fits": ["many_sad", "worried"]},
+    {"id": "check_in", "action": "Ask the class how the pace feels.", "fits": ["many_sad", "worried", "low_engagement"]},
+    {"id": "worked_example", "action": "Solve one example step by step together.", "fits": ["frustrated", "worried"]},
+    {"id": "move_closer", "action": "Invite students to move closer or change seats.", "fits": ["low_engagement", "long_lesson"]},
+    {"id": "short_story", "action": "Share a short story or a light moment.", "fits": ["many_sad", "afternoon"]},
+    {"id": "set_goal", "action": "Say what students can do in the next 10 minutes.", "fits": ["falling", "low_engagement"]},
+    {"id": "water_break", "action": "Allow a 1-minute water break.", "fits": ["afternoon", "long_lesson"]}
+  ]
+}

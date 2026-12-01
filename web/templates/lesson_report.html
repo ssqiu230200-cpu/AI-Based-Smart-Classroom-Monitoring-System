@@ -1,0 +1,214 @@
+{# Part 1 E - AI Teaching Assistant report of ONE lesson (web/lesson_report.py makes the numbers).
+   Opens after Stop on Live Monitor and from Records. Numbers and charts only: no faces, no photos.
+   "Export as PDF" = the browser's print window -> "Save as PDF" (print layout: css/report.css). #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% set h = report.header %}
+{% block title %}{{ t("report.title_short") }} · {{ h['class'] }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("report.title")) }}</h1>
+    <p class="muted small">{{ t("report.made_offline") }}</p>
+  </div>
+  <div class="header-buttons ta-no-print">
+    <a class="btn btn-light btn-small" href="{{ url_for('records') }}">{{ t("report.back_to_records") }}</a>
+    <button class="btn btn-small" type="button" id="export-pdf">{{ t("report.export_pdf") }}</button>
+  </div>
+</header>
+
+{# 1. Header #}
+<section class="kpis ta-head">
+  <div class="card kpi"><div class="kpi-body"><div class="kpi-label">{{ t("records.class") }}</div>
+    <div class="kpi-value ta-small-value">{{ h['class'] }}</div></div>
+    <div class="kpi-foot">{{ h.date }} · {{ h.start }}–{{ h.end }} · {{ t("records.n_min", n=h.duration) }}</div></div>
+  <div class="card kpi"><div class="kpi-body"><div class="kpi-label">{{ t("report.avg_engagement_estimated") }}</div>
+    <div class="kpi-value">{{ h.engagement }}%</div></div>
+    <div class="kpi-foot">{{ t("report.faces_counted_n", n=h.faces) }}</div></div>
+  <div class="card kpi"><div class="kpi-body"><div class="kpi-label">{{ t("report.main_emotion_estimated") }}</div>
+    <div class="kpi-value ta-small-value">{{ t("common." + h.main_emotion) if h.main_emotion else "–" }}</div></div>
+    <div class="kpi-foot">{{ t("report.negative_moments_n", n=report.moments|length) }} · {{ t("report.captures_n", n=report.captures|length, a=report.accepted) }}</div></div>
+</section>
+{% if h.demo %}<p class="demo-banner">{{ t("common.demo_simulated_data") }}</p>{% endif %}
+
+{# 2 + 3 + 6. Timeline, heatmap strip, negative-emotion moments and captures on the same time line #}
+<section class="card">
+  <div class="card-head"><b>{{ t("report.engagement_timeline") }}</b>
+    <span class="legend">
+      <span class="legend-item"><i class="dot ta-dot-line"></i>{{ t("report.engagement_per_minute") }}</span>
+      <span class="legend-item"><i class="dot ta-dot-moment"></i>{{ t("report.negative_moment") }}</span>
+      <span class="legend-item">▲ {{ t("report.capture") }}</span>
+      <span class="legend-item">✔ {{ t("report.accepted_case") }}</span>
+    </span></div>
+  {% if report.minutes %}
+  <svg class="ta-chart" viewBox="-30 -14 {{ report.chart.width + 40 }} {{ report.chart.height + 34 }}" role="img"
+       aria-label="{{ t('report.engagement_timeline') }}">
+    {% for y in (0, 25, 50, 75, 100) %}
+      {% set py = report.chart.height - report.chart.height * y / 100 %}
+      <line class="ta-grid" x1="0" x2="{{ report.chart.width }}" y1="{{ py }}" y2="{{ py }}"></line>
+      <text class="ta-axis" x="-6" y="{{ py + 3 }}" text-anchor="end">{{ y }}%</text>
+    {% endfor %}
+    {% for m in report.moments %}
+      <rect class="ta-moment" x="{{ m.x1 - 3 }}" y="0" width="{{ [m.x2 - m.x1 + 6, 6]|max }}" height="{{ report.chart.height }}"></rect>
+    {% endfor %}
+    <polyline class="ta-line" points="{{ report.chart.points }}"></polyline>
+    {% for c in report.captures %}
+      <text class="ta-capture {{ 'accepted' if c.status == 'accepted' }}" x="{{ c.x }}" y="-3" text-anchor="middle">{{ '✔' if c.status == 'accepted' else '▲' }}</text>
+    {% endfor %}
+    {% set every = ((report.minutes|length) / 8)|round(0, 'ceil')|int or 1 %}
+    {% for m in report.minutes %}{% if loop.index0 % every == 0 %}
+      <text class="ta-axis" x="{{ loop.index0 * report.chart.step }}" y="{{ report.chart.height + 14 }}" text-anchor="middle">{{ m.clock }}</text>
+    {% endif %}{% endfor %}
+  </svg>
+  {# 3. Heatmap strip: one box per minute #}
+  <div class="ta-heatmap" aria-label="{{ t('report.heatmap') }}">
+    {% for m in report.minutes %}<span class="ta-box {{ m.level or 'none' }}" title="{{ m.clock }} · {{ m.engagement }}%"></span>{% endfor %}
+  </div>
+  <p class="legend ta-legend-row">
+    <span class="legend-item"><i class="dot high"></i>{{ t("common.high") }}</span>
+    <span class="legend-item"><i class="dot medium"></i>{{ t("common.medium") }}</span>
+    <span class="legend-item"><i class="dot low"></i>{{ t("common.low") }}</span>
+    <span class="muted small">{{ t("report.heatmap_note") }}</span></p>
+  {% else %}
+  <p class="table-empty">{{ t("report.no_minutes") }}</p>
+  {% endif %}
+</section>
+
+<section class="ta-two">
+  {# 4. Strongest and weakest moments #}
+  <div class="card">
+    <div class="card-head"><b>{{ t("report.strongest_weakest") }}</b></div>
+    <h3 class="sub-title t-high">{{ t("report.strongest_3") }}</h3>
+    <ul class="ta-list">
+      {% for m in report.strongest %}<li><b>{{ m.clock }}</b> · {{ t("report.minute_line", pct=m.engagement|round|int, h=m.high|round|int, m=m.medium|round|int, l=m.low|round|int) }}{% if m.main %} · {{ t("common." + m.main) }}{% endif %}</li>
+      {% else %}<li class="muted">{{ t("report.not_enough_data") }}</li>{% endfor %}
+    </ul>
+    <h3 class="sub-title t-low">{{ t("report.weakest_3") }}</h3>
+    <ul class="ta-list">
+      {% for m in report.weakest %}<li><b>{{ m.clock }}</b> · {{ t("report.minute_line", pct=m.engagement|round|int, h=m.high|round|int, m=m.medium|round|int, l=m.low|round|int) }}{% if m.main %} · {{ t("common." + m.main) }}{% endif %}</li>
+      {% else %}<li class="muted">{{ t("report.not_enough_data") }}</li>{% endfor %}
+    </ul>
+  </div>
+
+  {# 5. Emotion mix + how it changed #}
+  <div class="card">
+    <div class="card-head"><b>{{ t("report.emotion_mix") }}</b></div>
+    {% for e in report.mix %}
+      <div class="ta-bar"><span class="ta-bar-name">{{ t("common." + e.emotion) }}</span>
+        <span class="ta-bar-track"><span class="ta-bar-fill {{ model_labels.levels[e.emotion]|lower }}" style="width: {{ e.pct }}%"></span></span>
+        <span class="ta-bar-value">{{ e.pct }}%</span></div>
+    {% else %}<p class="muted">{{ t("report.not_enough_data") }}</p>{% endfor %}
+    {% if report.changes %}
+    <h3 class="sub-title">{{ t("report.how_emotions_changed") }}</h3>
+    <div class="table-wrap"><table class="alerts-table ta-compact">
+      <thead><tr><th></th><th>{{ t("report.part_start") }}</th><th>{{ t("report.part_middle") }}</th><th>{{ t("report.part_end") }}</th></tr></thead>
+      <tbody>{% for e in report.emotions %}<tr><td>{{ t("common." + e) }}</td>
+        {% for part in ("start", "middle", "end") %}<td>{{ report.changes[part].get(e, 0) }}%</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  </div>
+</section>
+
+{# 6. Negative-emotion moments (numbers only) #}
+<section class="card table-card">
+  <div class="card-head"><b>{{ t("report.negative_moments_title") }}</b>
+    <span class="muted small">{{ t("report.negative_moments_rule", pct=config_negative_pct) }}</span></div>
+  <div class="table-wrap"><table class="alerts-table">
+    <thead><tr><th>{{ t("common.time") }}</th><th>{{ t("records.duration") }}</th><th>{{ t("report.peak") }}</th>
+      <th>{{ t("records.main_emotion") }}</th><th>{{ t("records.captures") }}</th><th>{{ t("records.accepted_cases") }}</th></tr></thead>
+    <tbody>
+      {% for m in report.moments %}<tr><td>{{ m.clock }}</td><td>{{ t("records.n_min", n=m.minutes) }}</td><td>{{ m.peak }}%</td>
+        <td>{{ t("common." + m.main) if m.main else "–" }}</td><td>{{ m.captures }}</td><td>{{ m.accepted }}</td></tr>
+      {% else %}<tr><td colspan="6" class="table-empty">{{ t("report.no_negative_moments") }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+{# Job 3 + 6: most helpful AI Coach tips (👍/👎 + engagement 5 min after) and the learning states (estimated) #}
+<section class="ta-two">
+  <div class="card" id="helpful-tips">
+    <div class="card-head"><b>{{ t("aicoach.most_helpful") }}</b></div>
+    {% if report.helpful_tips %}
+    <div class="table-wrap"><table class="alerts-table ta-compact">
+      <thead><tr><th>{{ t("report.suggestion") }}</th><th>👍</th><th>👎</th><th>{{ t("aicoach.change_after") }}</th></tr></thead>
+      <tbody>{% for tip in report.helpful_tips %}<tr><td>{{ tr(tip.text) }}</td><td>{{ tip.useful }}</td><td>{{ tip.not_useful }}</td>
+        <td>{% if tip.change is not none %}<span class="{{ 't-high' if tip.change >= 3 else 't-low' if tip.change <= -3 else 'muted' }}">{{ "%+.1f"|format(tip.change) }}</span>{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="muted small">{{ t("aicoach.helpful_note") }}</p>
+    {% else %}<p>{{ t("aicoach.no_votes") }}</p>{% endif %}
+  </div>
+  <div class="card" id="learning-states">
+    <div class="card-head"><b>{{ t("aicoach.states_title") }}</b></div>
+    {% if report.states %}
+    <ul class="ta-list">
+      <li>{{ t("aicoach.distracted") }}: <b>{{ report.states.distracted }}%</b></li>
+      <li>{{ t("aicoach.bored") }}: <b>{{ report.states.bored }}%</b></li>
+      <li>{{ t("aicoach.confused") }}: <b>{{ report.states.confused }}%</b></li>
+    </ul>
+    <p class="muted small">{{ t("aicoach.states_note") }}</p>
+    {% else %}<p>{{ t("report.not_enough_data") }}</p>{% endif %}
+  </div>
+</section>
+
+<section class="ta-two">
+  {# 7. Coach suggestion effect #}
+  <div class="card">
+    <div class="card-head"><b>{{ t("report.suggestion_effect") }}</b></div>
+    <p class="muted small">{{ t("report.suggestion_effect_note") }}</p>
+    {% if report.effects and report.effects_enough %}
+    <div class="table-wrap"><table class="alerts-table ta-compact">
+      <thead><tr><th>{{ t("common.time") }}</th><th>{{ t("report.suggestion") }}</th><th>{{ t("report.before_5") }}</th><th>{{ t("report.after_5") }}</th></tr></thead>
+      <tbody>{% for e in report.effects %}<tr><td>{{ e.time }}</td><td>{{ tr(e.action) if e.action else t("report.coach_message") }}</td>
+        {% if e.enough %}<td>{{ e.before }}%</td><td>{{ e.after }}% <span class="{{ 't-high' if e.change >= 3 else 't-low' if e.change <= -3 else 'muted' }}">({{ "%+.1f"|format(e.change) }})</span></td>
+        {% else %}<td colspan="2" class="muted">{{ t("report.not_enough_data") }}</td>{% endif %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p>{{ t("report.not_enough_data_effect") }}</p>{% endif %}
+    <p class="muted small">{{ t("report.instant_alerts_n", n=report.instant|length) }}</p>
+  </div>
+
+  {# 8. Comparison with the previous lesson + 9. patterns #}
+  <div class="card">
+    <div class="card-head"><b>{{ t("report.compared_previous") }}</b></div>
+    {% set c = report.compared %}
+    {% if c %}
+      <p class="muted small">{{ t("report.previous_lesson_on", date=c.date) }}</p>
+      <ul class="ta-list">
+        <li>{{ t("report.diff_engagement", d="%+.1f"|format(c.engagement)) }}</li>
+        <li>{{ t("report.diff_low", d="%+.1f"|format(c.low)) }}</li>
+        {% if not c.negative_same_as_low %}<li>{{ t("report.diff_negative", d="%+.1f"|format(c.negative)) }}</li>{% endif %}
+      </ul>
+    {% else %}<p>{{ t("report.no_previous") }}</p>{% endif %}
+    <h3 class="sub-title">{{ t("report.patterns") }}</h3>
+    {% if report.patterns.enough %}
+      <ul class="ta-list">{% for line in report.patterns.lines %}<li>{{ tr(line) }}</li>{% endfor %}</ul>
+    {% else %}<p>{{ t("report.more_lessons_needed", n=report.patterns.count, k=pattern_lessons) }}</p>{% endif %}
+  </div>
+</section>
+
+<section class="ta-two">
+  {# 10. Three tips for the next lesson #}
+  <div class="card">
+    <div class="card-head"><b>{{ t("report.tips_next_lesson") }}</b></div>
+    <ol class="ta-list">{% for tip in report.tips %}<li>{{ tr(tip) }}</li>{% endfor %}</ol>
+  </div>
+  {# 11. Quick questions (offline, from the numbers of this lesson) #}
+  <div class="card ta-no-print">
+    <div class="card-head"><b>{{ t("report.quick_questions") }}</b></div>
+    <div class="button-row ta-questions">
+      <button class="btn btn-light btn-small" type="button" data-answer="{{ tr(report.answers.lowest) }}">{{ t("report.q_lowest") }}</button>
+      <button class="btn btn-light btn-small" type="button" data-answer="{{ tr(report.answers.better) }}">{{ t("report.q_better") }}</button>
+      <button class="btn btn-light btn-small" type="button" data-answer="{{ tr(report.answers.helped) }}">{{ t("report.q_helped") }}</button>
+      <button class="btn btn-light btn-small" type="button" data-answer="{{ tr(report.answers.change) }}">{{ t("report.q_change") }}</button>
+    </div>
+    <p class="ta-answer" id="quick-answer" aria-live="polite" hidden></p>
+  </div>
+</section>
+
+<p class="card-note">{{ t("report.privacy_note") }}</p>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/lesson_report.js') }}"></script>
+{% endblock %}

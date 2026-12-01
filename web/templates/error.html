@@ -1,0 +1,26 @@
+{# Error page (403 / 404 / 500 / expired form) in the teacher's language - see error_page() in app.py #}
+{% import "_icons.html" as icons %}
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ code }} · {{ t("common.smart_classroom_monitor") }}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  {% include "_lang_head.html" %}
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<main style="min-height: 100vh; display: grid; place-items: center; padding: 24px;">
+  <div class="card login-card" style="text-align: center;">
+    <span class="logo">{{ icons.logo() }}</span>
+    <h2>{{ code }}</h2>
+    <p class="subtitle">{{ text }}</p>
+    <a class="btn" href="{{ url_for('index') }}">{{ t("common.back_to_the_dashboard") }}</a>
+  </div>
+</main>
+</body>
+</html>

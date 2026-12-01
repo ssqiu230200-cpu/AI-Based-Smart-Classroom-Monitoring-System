@@ -1,0 +1,393 @@
+{# AI Model page - my own CNN, the FER2013 dataset and the evaluation results (web/model_page.py). #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("common.ai_model") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+
+{% block content %}
+{% set r = data.report %}
+{# Short emotion names for the confusion matrix columns (English: the first 3 letters) #}
+{% set short = {"angry": "model.ang", "disgust": "model.dis", "fear": "model.fea", "happy": "model.hap",
+                "neutral": "model.neu", "sad": "model.sad_short", "surprise": "model.sur"} %}
+{# "CNN best (train_model.py)": the name is translated, the training file name stays as it is #}
+{% macro model_name(name) %}{% set parts = name.split(' (', 1) %}{{ tr(parts[0]) }}{% if parts | length > 1 %} <span translate="no">({{ parts[1] }}</span>{% endif %}{% endmacro %}
+
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("model.ai_model_dataset")) }}</h1>
+    <span class="pill high">{{ icons.spark() }} {{ t("model.pill_mix_v6b") if data.v6b else t("model.pill_mix_v6") if data.new_mix else t("model.pill_mix") if data.live_mix else t("model.my_own_cnn_trained_on_fer2013") }}</span>
+  </div>
+</header>
+
+{% if not r %}
+  <div class="message error">{{ t("model.no_results") }}</div>
+{% else %}
+{% set h = data.headline %}
+
+{# KPI cards: the live mix (config.LIVE_MODEL_SET), real measured numbers from results/*.json (web/model_page.py) #}
+<section class="kpis">
+  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.spark() }}</span>
+    <div class="kpi-label">{{ t("model.live_model") }}</div>
+    <div class="kpi-value small-value" translate="no">{{ data.mix_name }}</div></div>
+    <div class="kpi-foot">{{ t("model.pose_size_aware") if data.live_mix else data.model_file }}</div></div>
+  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon high">{{ icons.chart() }}</span>
+    <div class="kpi-label">{{ t("model.main_accuracy") }}</div>
+    <div class="kpi-value">{{ h.ferplus.accuracy if h.ferplus else "–" }}%</div></div>
+    <div class="kpi-foot">{% if h.ferplus %}{{ t("model.main_accuracy_foot", f=h.ferplus.macro_f1) }}{% endif %}</div></div>
+  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.users() }}</span>
+    <div class="kpi-label">{{ t("model.raf_card") }}</div>
+    <div class="kpi-value">{{ h.raf.accuracy if h.raf else "–" }}%</div></div>
+    <div class="kpi-foot">{% if h.raf %}{{ t("model.raf_foot", n="{:,}".format(data.raf_test_faces or 0), f=h.raf.macro_f1) }}{% endif %}</div></div>
+  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.pulse() }}</span>
+    <div class="kpi-label">{{ t("model.speed_25") }}</div>
+    <div class="kpi-value">{% if h.speed %}{{ t("model.n_fps", n=h.speed.fps) }}{% else %}–{% endif %}</div></div>
+    <div class="kpi-foot">{% if h.speed and h.v6b %}{{ t("model.speed_25_foot_v6b", ms=h.speed.latency_ms | round | int, old=h.speed.old_fps) }}{% elif h.speed and h.new_mix %}{{ t("model.speed_25_foot_v6", ms=h.speed.latency_ms | round | int, old=h.speed.old_fps) }}{% elif h.speed %}{{ t("model.speed_25_foot", ms=h.speed.latency_ms | round | int) }}{% endif %}</div></div>
+  {% if h.side %}
+  {# v3 + v6b: side faces (KDEF 90 deg, 14 test people never trained on) instead of the calibration card #}
+  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon high">{{ icons.gauge() }}</span>
+    <div class="kpi-label">{{ t("model.side_card") }}</div>
+    <div class="kpi-value">{{ h.side.new.accuracy }}%</div></div>
+    <div class="kpi-foot">{{ t("model.side_foot", f=h.side.new.macro_f1, old=h.side.old.accuracy) }}</div></div>
+  {% else %}
+  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon high">{{ icons.gauge() }}</span>
+    <div class="kpi-label">{{ t("model.ece_card") }}</div>
+    <div class="kpi-value">{% if h.ece %}{{ "%.1f" | format(h.ece.after.ece) }}%{% else %}–{% endif %}</div></div>
+    <div class="kpi-foot">{% if h.ece %}{{ t("model.ece_foot_v6" if h.new_mix else "model.ece_foot", before="%.1f" | format(h.ece.before.ece)) }}{% endif %}</div></div>
+  {% endif %}
+</section>
+
+{# Side-face model: previous live mix v3 + v6-arch vs v3 + v6b on the same test faces (results/model_v6b/comparison.json) #}
+{% set v6 = data.v6b_upgrade %}
+{% if v6 %}
+{% set v6_labels = {"ferplus": "model.up_ferplus", "raf": "model.up_raf", "kdef": "model.up_kdef", "kdef45": "model.up_kdef45",
+                    "kdef90": "model.up_kdef90"} %}
+{% macro sc(s) %}{% if s %}<b>{{ s.accuracy }}%</b> · {{ s.macro_f1 }}%{% else %}<span class="muted">–</span>{% endif %}{% endmacro %}
+{% macro tag(on, key) %}{% if on %} <span class="pill {{ 'high' if key == 'live' else 'medium' }}">{{ t("model.status_live") if key == "live" else t("model.status_previous") }}</span>{% endif %}{% endmacro %}
+<section class="model-grid" id="model-v6b">
+  <div class="card">
+    <div class="card-head"><b>{{ icons.chart() }} {{ t("model.v6b_title") }}</b><span class="muted small">{{ t("model.upgrade_sub") }}</span></div>
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("model.test_set") }}</th><th translate="no">v3 + v6-arch{{ tag(data.v6b, "previous") }}</th>
+          <th translate="no">v3 + v6b{{ tag(data.v6b, "live") }}</th></tr></thead>
+        <tbody>
+        {% for row in v6.rows %}
+          <tr><td>{{ t(v6_labels[row.key]) }}</td><td>{{ sc(row.old) }}</td><td>{{ sc(row.new) }}</td></tr>
+        {% endfor %}
+          {% if v6.ms[1] %}<tr><td>{{ t("model.ms_row") }}</td><td>{{ t("common.n_ms", n=v6.ms[0]) }}</td><td>{{ t("common.n_ms", n=v6.ms[1]) }}</td></tr>{% endif %}
+          {% if v6.fps[1] %}<tr><td>{{ t("model.fps_row") }}</td><td>{{ v6.fps[0] }}</td><td>{{ v6.fps[1] }}</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><b>{{ icons.chart() }} {{ t("model.v6b_weak_title") }}</b><span class="muted small" translate="no">F1</span></div>
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("model.emotion") }}</th><th translate="no">v3 + v6-arch</th><th translate="no">v3 + v6b</th></tr></thead>
+        <tbody>
+        {% for w in v6.weak %}
+          <tr><td><span class="dot {{ data.levels[w.emotion] | lower }}"></span> {{ tr(w.emotion | capitalize) }}</td>
+            <td>{{ w.ferplus[0] }} · {{ w.kdef45[0] }}</td><td><b>{{ w.ferplus[1] }}</b> · <b>{{ w.kdef45[1] }}</b></td></tr>
+        {% endfor %}
+          <tr><td>{{ t("model.angry_as_sad") }}</td>
+            <td>{{ v6.angry_sad.ferplus[0] }}% · {{ v6.angry_sad.kdef[0] }}% · {{ v6.angry_sad.kdef45[0] }}%</td>
+            <td><b>{{ v6.angry_sad.ferplus[1] }}%</b> · <b>{{ v6.angry_sad.kdef[1] }}%</b> · <b>{{ v6.angry_sad.kdef45[1] }}%</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">{{ t("model.v6b_hint") }}</p>
+    <p class="hint">{{ t("model.angry_sad_cause") }}</p>
+  </div>
+</section>
+{% endif %}
+
+{# Try the model live: the same mix as the Live Monitor #}
+<section class="card try-card">
+  <div class="card-head">
+    <b>{{ icons.spark() }} {{ t("model.try_the_model") }}</b>
+    <span class="muted small" id="try-score"></span>
+    <button class="btn btn-small" id="try-btn" type="button">{{ tr("Classify %d random test faces" % try_faces) }}</button>
+  </div>
+  <p class="hint">{{ t("model.try_mix_hint", mix=data.mix_name) if data.live_mix else t("model.my_cnn_classifies_random_faces_from") }}</p>
+  <div class="try-grid" id="try-grid"></div>
+</section>
+
+{# How a face becomes engagement (the steps and numbers come from config.py) #}
+<section class="card pipeline-card">
+  <div class="card-head"><b>{{ icons.chart() }} {{ t("model.from_camera_to_engagement") }}</b></div>
+  <ol class="pipeline">
+    <li><b>{{ t("model.camera_frame") }}</b><span>{{ t("model.in_memory_only") }}</span></li>
+    <li><b>{{ t("model.face_detection") }}</b><span>{% if data.detector == "yunet" and data.tiles %}{{ t("model.yunet_tiles", n=data.tiles | int) }}{% else %}{{ "YuNet" if data.detector == "yunet" else "Haar Cascade" }}{% endif %}</span></li>
+    <li><b>{{ t("model.anonymous_id") }}</b><span>{{ t("model.s01_s02_by_position") }}</span></li>
+    {% if data.quality_gate %}<li><b>{{ t("model.quality_gate") }}</b><span>{{ t("model.quality_gate_detail") }}</span></li>{% endif %}
+    <li><b>{{ t("model.my_cnns", mix=data.mix_name) if data.live_mix else t("model.my_cnn") }}</b><span>{{ t("model.cnns_detail", n=data.image_size) if data.temperature else tr("%d×%d grayscale → 7 emotions" % (data.image_size, data.image_size)) }}</span></li>
+    <li><b>{{ t("model.smoothing") }}</b><span>{{ t("model.ema_detail", n=data.ema | int) if data.ema else tr("last %d predictions" % data.smoothing) }}</span></li>
+    <li><b>{{ t("model.engagement") }}</b><span>{{ t("model.high_medium_low_class") }}</span></li>
+  </ol>
+  <div class="level-chips">
+    {% if data.far.on %}<span class="pill">{{ t("model.far_note", a=data.far["from"], b=data.far.to, pct=(data.far.weight * 100) | int) }}</span>{% endif %}
+    <span class="pill">{{ t("model.side_note_uncertain", n=data.side_yaw) if data.side_mode == "uncertain" else t("model.side_note", n=data.side_yaw) }}</span>
+    <span class="pill">{{ t("model.small_note", n=data.far["from"]) }}</span>
+  </div>
+  <div class="level-chips">
+    {% for e in data.emotions %}<span class="pill {{ data.levels[e] | lower }}">{{ t("common.emotion_level", emotion=tr(e | capitalize), level=tr(data.levels[e])) }}</span>{% endfor %}
+  </div>
+  {# Emotion priority for the critical emotion capture (only when CAPTURE_CRITICAL is on, core/capture_rules.py) #}
+  {% if capture_priority %}
+  <p class="hint" id="capture-priority"><b>{{ t("capture.emotion_priority") }}</b> · {{ t("capture.normal_emotions_are_never_captured") }}</p>
+  <div class="level-chips">
+    {% for e in data.emotions %}<span class="pill {{ 'low' if capture_priority[e] == 'critical' }}">{{ t("common.emotion_level", emotion=tr(e | capitalize), level=t("capture." ~ capture_priority[e])) }}</span>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+{# Model history: every model I trained or tested (numbers from results/*.json, web/model_page.history) #}
+{% set status_text = {"live": t("model.status_live"), "in_mix": t("model.status_in_mix"), "fallback": t("model.status_fallback"),
+                       "old": t("model.status_old"), "not_used": t("model.status_not_used"),
+                       "previous": t("model.status_previous")} %}
+{% macro score(s) %}{% if s %}<b>{{ s.accuracy }}%</b> · {{ s.macro_f1 }}%{% else %}<span class="muted">–</span>{% endif %}{% endmacro %}
+<section class="card history-card">
+  <div class="card-head"><b>{{ icons.chart() }} {{ t("model.model_history") }}</b><span class="muted small">{{ t("model.acc_f1") }}</span></div>
+  <div class="table-wrap">
+    <table class="alerts-table">
+      <thead><tr><th>{{ t("model.model") }}</th><th>{{ t("model.ferplus_col") }}</th><th>{{ t("model.original_col") }}</th>
+        <th translate="no">RAF-DB</th><th>{{ t("model.status_col") }}</th></tr></thead>
+      <tbody>
+      {% for m in data.history %}
+        <tr class="{{ 'live-row' if m.status == 'live' }}">
+          <td>{% if m.key in (None, 'v3') %}{{ model_name(m.name) }}{% else %}<span translate="no">{{ m.name }}</span>{% endif %}</td>
+          <td>{{ score(m.ferplus) }}</td><td>{{ score(m.original) }}</td><td>{{ score(m.raf) }}</td>
+          <td><span class="pill {{ 'high' if m.status == 'live' else 'medium' if m.status == 'in_mix' else 'low' if m.status == 'not_used' }}">{{ status_text[m.status] }}</span>
+            {% if m.why %}<div class="hint">{{ t("model.why_v5", a=m.why.raf_before, b=m.why.raf_after, c=m.why.ferplus_before, d=m.why.ferplus_after) }}</div>{% endif %}
+            {% if m.why_mix %}<div class="hint">{{ t("model.why_mix", a=m.why_mix.accuracy, fps=m.why_mix.fps) }}</div>{% endif %}
+            {% if m.why_rule %}<div class="hint">{{ t("model.why_rule", a=m.why_rule) }}</div>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">{{ t("model.history_hint") }} {{ t("model.custom_cnn_conv_batchnorm_maxpool_dropout") }}</p>
+</section>
+
+{# Model upgrade: old live mix v3 + v4b vs v3 + v6-arch tuned on the same test faces (results/model_v4c/final_candidates.json) #}
+{% set up = data.upgrade %}
+{% if up %}
+{% set up_labels = {"ferplus": "model.up_ferplus", "raf": "model.up_raf", "kdef": "model.up_kdef", "kdef45": "model.up_kdef45",
+                    "ferplus45": "model.up_ferplus45", "ferplus20": "model.up_ferplus20"} %}
+{% macro live_tag(is_live) %}{% if is_live %} <span class="pill high">{{ t("model.status_live") }}</span>{% endif %}{% endmacro %}
+<section class="model-grid" id="model-upgrade">
+  <div class="card">
+    <div class="card-head"><b>{{ icons.chart() }} {{ t("model.upgrade_title") }}</b><span class="muted small">{{ t("model.upgrade_sub") }}</span></div>
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("model.test_set") }}</th><th translate="no">v3 + v4b{{ live_tag(not data.new_mix) }}</th>
+          <th translate="no">v3 + v6-arch{{ live_tag(data.new_mix) }}{% if data.v6b %} <span class="pill medium">{{ t("model.status_previous") }}</span>{% endif %}</th></tr></thead>
+        <tbody>
+        {% for row in up.rows %}
+          <tr><td>{{ t(up_labels[row.key]) }}</td><td>{{ score(row.old) }}</td><td>{{ score(row.new) }}</td></tr>
+        {% endfor %}
+          <tr><td>{{ t("model.ms_row") }}</td><td>{{ t("common.n_ms", n=up.ms[0]) }}</td><td>{{ t("common.n_ms", n=up.ms[1]) }}</td></tr>
+          <tr><td>{{ t("model.fps_row") }}</td><td>{{ up.fps[0] }}</td><td>{{ up.fps[1] }}</td></tr>
+          <tr><td>{{ t("model.ece_row") }}</td><td>{{ "%.1f" | format(up.ece[0]) }}%</td><td>{{ "%.1f" | format(up.ece[1]) }}%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><b>{{ icons.chart() }} {{ t("model.weak_title") }}</b><span class="muted small" translate="no">F1</span></div>
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("model.emotion") }}</th><th translate="no">v3 + v4b</th><th translate="no">v3 + v6-arch</th></tr></thead>
+        <tbody>
+        {% for w in up.weak %}
+          <tr><td><span class="dot {{ data.levels[w.emotion] | lower }}"></span> {{ tr(w.emotion | capitalize) }}</td>
+            <td>{{ w.raf[0] }} · {{ w.kdef[0] }}</td><td><b>{{ w.raf[1] }}</b> · <b>{{ w.kdef[1] }}</b></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">{{ t("model.upgrade_hint", a=up.weights[0], b=up.weights[1]) }}</p>
+  </div>
+</section>
+{% endif %}
+
+<section class="model-grid">
+  {# Datasets: FER2013 + FER+ for training, RAF-DB only for testing (numbers only, never RAF-DB pictures) #}
+  <div class="card">
+    <div class="card-head"><b>{{ icons.users() }} {{ t("model.datasets") }}</b>
+      <span class="muted small">{{ t("model.a_train_test", a="{:,}".format(r.train_total), b="{:,}".format(r.test_images)) }}</span></div>
+    <ul class="dataset-notes">
+      <li>{{ t("model.fer_desc", n="{:,}".format(r.train_total)) }}</li>
+      <li>{{ t("model.ferplus_desc") }}</li>
+      {% if data.raf_test_faces %}<li>{{ t("model.raf_desc_v6" if data.upgrade else "model.raf_desc", n="{:,}".format(data.raf_test_faces)) }}</li>{% endif %}
+      {% if data.upgrade %}<li>{{ t("model.kdef_desc") }}</li>{% endif %}
+    </ul>
+    <ul class="bar-list">
+      {% for d in r.dataset %}
+        <li><span class="bar-label">{{ tr(d.emotion | capitalize) }}</span>
+          <span class="bar-track"><span class="bar-fill {{ data.levels[d.emotion] | lower }}" style="width: {{ d.bar }}%"></span></span>
+          <span class="bar-value">{{ "{:,}".format(d.train) }} / {{ "{:,}".format(d.test) }}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="hint">{{ t("model.train_test_images_per_emotion_the") }}</p>
+    {# All 4 datasets with face counts (results/datasets.json) - numbers only #}
+    {% if data.datasets %}
+    <div class="table-wrap">
+      <table class="alerts-table" id="dataset-table">
+        <thead><tr><th>{{ t("model.dataset_col") }}</th><th>{{ t("model.train_col") }}</th><th>{{ t("model.test_col") }}</th>
+          <th>{{ t("model.total_col") }}</th><th>{{ t("model.used_by_col") }}</th></tr></thead>
+        <tbody>
+        {% for d in data.datasets %}
+          <tr><td translate="no"><b>{{ d.name }}</b></td><td>{{ "{:,}".format(d.train) }}</td><td>{{ "{:,}".format(d.test) }}</td>
+            <td>{{ "{:,}".format(d.total) }}</td><td translate="no">{{ d.used_by }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if data.totals %}
+    <p class="hint" id="face-totals">{{ t("model.face_totals", n="{:,}".format(data.totals.distinct), live="{:,}".format(data.totals.live_training_total)) }}</p>
+    {% endif %}
+    {# Job 4: a full table per dataset (train / test faces of every emotion) - numbers only #}
+    {% for d in data.datasets %}
+    <details class="dataset-detail">
+      <summary><b translate="no">{{ d.name }}</b> · {{ t("model.per_emotion_table") }}</summary>
+      <div class="table-wrap"><table class="alerts-table ta-compact">
+        <thead><tr><th>{{ t("model.emotion") }}</th><th>{{ t("model.train_col") }}</th><th>{{ t("model.test_col") }}</th></tr></thead>
+        <tbody>{% for e in d.per_emotion %}<tr><td>{{ tr(e.emotion | capitalize) }}</td><td>{{ "{:,}".format(e.train) }}</td><td>{{ "{:,}".format(e.test) }}</td></tr>{% endfor %}
+          <tr><td><b>{{ t("model.total_col") }}</b></td><td><b>{{ "{:,}".format(d.train) }}</b></td><td><b>{{ "{:,}".format(d.test) }}</b></td></tr></tbody>
+      </table></div>
+      {% if d.angles %}<p class="hint">{{ t("model.kdef_angles", a=d.angles.get("0", 0), b=d.angles.get("45", 0), c=d.angles.get("90", 0)) }}</p>{% endif %}
+    </details>
+    {% endfor %}
+    <p class="hint">{{ t("model.datasets_note") }}</p>
+    {% endif %}
+  </div>
+
+  {# Turned and far faces: v3 alone vs the v3 + v4b mix (measured when v3 + v4b was live - marked "previous") #}
+  <div class="card">
+    <div class="card-head"><b>{{ icons.chart() }} {{ t("model.turned_far_title") }}</b><span class="muted small">{{ t("model.acc_f1") }}</span></div>
+    {% if data.turned_far %}
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("model.turned_faces") }}</th><th>{{ t("model.v3_alone") }}</th><th translate="no">v3 + v4b{% if data.v6b or data.new_mix %} <span class="pill medium">{{ t("model.status_previous") }}</span>{% endif %}</th></tr></thead>
+        <tbody>
+        {% for row in data.turned_far.turned %}
+          <tr><td>{{ t("model.straight") if row.angle == 0 else row.angle ~ "°" }}</td><td>{{ score(row.v3) }}</td><td>{{ score(row.mix) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("model.far_faces") }}</th><th>{{ t("model.v3_alone") }}</th><th translate="no">v3 + v4b{% if data.v6b or data.new_mix %} <span class="pill medium">{{ t("model.status_previous") }}</span>{% endif %}</th></tr></thead>
+        <tbody>
+        {% for row in data.turned_far.far %}
+          <tr><td>{{ row.size }} px</td><td>{{ score(row.v3) }}</td><td>{{ score(row.mix) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">{{ t("model.turned_far_hint") }}</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="model-grid">
+  {# Per emotion #}
+  <div class="card">
+    <div class="card-head"><b>{{ icons.chart() }} {{ t("model.precision_recall_and_f1_per_emotion") }}</b><span class="muted small">{{ t("model.v3_original_labels") }}</span></div>
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("model.emotion") }}</th><th>{{ t("model.precision") }}</th><th>{{ t("model.recall") }}</th>
+          <th>{{ t("model.f1_score") }}</th><th>{{ t("model.test_faces") }}</th></tr></thead>
+        <tbody>
+        {% for c in r.live.per_class %}
+          <tr><td><span class="dot {{ data.levels[c.emotion] | lower }}"></span> {{ tr(c.emotion | capitalize) }}</td>
+            <td>{{ "%.2f" | format(c.precision) }}</td><td>{{ "%.2f" | format(c.recall) }}</td>
+            <td><b>{{ "%.2f" | format(c.f1) }}</b></td><td>{{ "{:,}".format(c.support) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# Confusion matrix #}
+  <div class="card">
+    <div class="card-head"><b>{{ icons.chart() }} {{ t("model.confusion_matrix") }}</b><span class="muted small">{{ t("model.rows_true_emotion_of_each_row") }}</span></div>
+    <div class="table-wrap">
+      <table class="matrix">
+        <thead><tr><th>{{ t("model.true_predicted") }}</th>{% for e in data.emotions %}<th>{% if lang == "en" or e not in short %}{{ e[:3] | capitalize }}{% else %}{{ t(short[e]) }}{% endif %}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for row in r.live.matrix %}
+          <tr><th>{{ tr(data.emotions[loop.index0] | capitalize) }}</th>
+            {% set i = loop.index0 %}
+            {% for cell in row %}
+              <td class="{{ 'diag' if loop.index0 == i }}" style="--share: {{ cell.pct }}%" title="{{ t('common.n_faces', n=cell.count) }}">{{ cell.pct }}%</td>
+            {% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">{{ t("model.diagonal_correct_fear_and_sad_are") }}</p>
+  </div>
+</section>
+
+<section class="model-grid">
+  {# Face detector + light #}
+  <div class="card">
+    <div class="card-head"><b>{{ icons.monitor_cam() }} {{ t("model.face_detector_and_light") }}</b></div>
+    {% if r.detectors %}
+    <ul class="bar-list">
+      <li><span class="bar-label">YuNet <span class="pill high">{{ t("model.used") }}</span></span>
+        <span class="bar-track"><span class="bar-fill high" style="width: {{ r.detectors.YuNet }}%"></span></span>
+        <span class="bar-value">{{ r.detectors.YuNet }}%</span></li>
+      <li><span class="bar-label">Haar Cascade</span>
+        <span class="bar-track"><span class="bar-fill low" style="width: {{ r.detectors.Haar }}%"></span></span>
+        <span class="bar-value">{{ r.detectors.Haar }}%</span></li>
+    </ul>
+    <p class="hint">{{ t("model.faces_found_among_300_test_faces") }}</p>
+    {% endif %}
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("model.light") }}</th><th>{{ t("model.emotion_accuracy") }}</th><th>YuNet</th><th>Haar</th></tr></thead>
+        <tbody>
+        {% for l in r.lighting %}
+          <tr><td>× {{ l.factor }}</td><td>{{ l.accuracy }}%</td><td>{{ l.YuNet }}%</td><td>{{ l.Haar }}%</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# Speed #}
+  <div class="card">
+    <div class="card-head"><b>{{ icons.pulse() }} {{ t("model.speed_title") if data.upgrade else t("model.speed_mix_title") }}</b></div>
+    {% if data.speed %}
+    {# v3 + v4b with 25 faces (results/speed_part5.json, camera_upgrade_speed.json) and the real W6 webcam (w6_camera.json);
+       model upgrade: v3 + v4b and v3 + v6-arch tuned in the same 25-face engine test (results/model_v4c/final_candidates.json) #}
+    {% set live_row = "v6b_mix" if data.v6b else "new_mix" if data.new_mix else "all_on" %}
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("model.setting") }}</th><th>{{ t("model.faces") }}</th><th>{{ t("model.fps") }}</th><th>{{ t("model.delay_mean") }}</th></tr></thead>
+        <tbody>
+        {% for s in data.speed %}
+          <tr class="{{ 'live-row' if s.what == live_row }}">
+            <td>{% if s.what == "cnn_every" %}{{ t("model.cnn_every_row", n=s.n) }}{% elif s.what == "all_on" %}{{ t("model.all_on_row_old") if data.new_mix else t("model.all_on_row") }}{% elif s.what == "old_mix" %}{{ t("model.old_mix_row") }}{% elif s.what == "new_mix" %}{{ t("model.new_mix_row") }}{% if data.v6b %} ({{ t("model.status_previous") }}){% endif %}{% elif s.what == "v6b_mix" %}{{ t("model.v6b_mix_row") }}{% else %}{{ t("model.w6_row") }}{% endif %}</td>
+            <td>{{ s.faces }}</td><td><b>{{ s.fps }}</b></td>
+            <td>{% if s.latency_ms %}{{ t("common.n_ms", n=s.latency_ms | round | int) }}{% else %}–{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">{{ t("model.speed_mix_hint", n=data.cnn_every) }}{% if data.upgrade %} {{ t("model.speed_upgrade_hint", old=data.upgrade.ms[0], new=data.upgrade.ms[1]) }}{% endif %}</p>
+    {% else %}
+    <p class="hint">{{ t("model.run_benchmark") }}</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/model.js') }}"></script>
+{% endblock %}

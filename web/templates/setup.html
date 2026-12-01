@@ -1,0 +1,89 @@
+{# "Setup" tab (2026-11-24, web/setup_page.py, js/setup.js): the old "AI Model" and "Camera setup" pages in ONE tab,
+   with a small status box (the 4 essentials that replaced the System health page).
+   Sub-tabs: AI Model (only the important facts) and Camera (the Camera Setup Assistant; head of department: LAN mode).
+   Numbers and yes / no only - never a picture. #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("setuptab.nav") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/health.css') }}">{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("setuptab.title")) }}</h1>
+    <p class="muted small">{{ t("setuptab.subtitle") }}</p>
+  </div>
+</header>
+
+{# The 4 essentials #}
+<section class="card setup-status" id="setup-status">
+  <div class="card-head"><b>{{ t("setuptab.status_title") }}</b></div>
+  <dl class="setup-status-list">
+    <div><dt>{{ icons.camera() }} {{ t("setuptab.camera_connected") }}</dt>
+      <dd id="st-camera" class="{{ 't-high' if status.camera else 't-low' if status.camera is sameas false else 'muted' }}">
+        {% if status.camera is none %}{{ t("setuptab.not_in_use") }}{% elif status.camera %}{{ t("setuptab.yes") }}{% else %}{{ t("setuptab.no") }}{% endif %}</dd></div>
+    <div><dt>{{ icons.spark() }} {{ t("setuptab.model_running") }}</dt>
+      <dd id="st-model" class="{{ 't-high' if status.model == 'running' else 'muted' if status.model == 'loaded' else 't-low' }}">
+        {% if status.model == "running" %}{{ t("setuptab.yes_running") }}{% elif status.model == "loaded" %}{{ t("setuptab.loaded") }}{% else %}{{ t("setuptab.no") }}{% endif %}</dd></div>
+    <div><dt>{{ icons.check() }} {{ t("setuptab.database_connected") }}</dt>
+      <dd id="st-database" class="{{ 't-high' if status.database else 't-low' }}">{{ t("setuptab.yes") if status.database else t("setuptab.no") }}</dd></div>
+    <div><dt>{{ icons.clock() }} {{ t("setuptab.last_capture") }}</dt>
+      <dd id="st-capture">{{ status.last_capture or t("setuptab.none_yet") }}</dd></div>
+  </dl>
+  {# 2026-11-25 (student): the full pages are back (as before Fix 7) - reachable from here and from the sidebar #}
+  <p class="setup-full-pages" id="setup-full-pages">
+    {% if model_page_on %}<a class="btn btn-ghost" href="{{ url_for('model_page') }}">{{ icons.spark() }} {{ t("common.ai_model") }} →</a>{% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('camera_setup') }}">{{ icons.camera() }} {{ t("setup.nav") }} →</a>
+    {% if is_admin %}<a class="btn btn-ghost" href="{{ url_for('health_page') }}">{{ icons.pulse() }} {{ t("health.nav") }} →</a>{% endif %}
+  </p>
+</section>
+
+{# Sub-tabs #}
+<div class="settings-tabs setup-tabs" role="tablist">
+  <button class="settings-tab active" type="button" role="tab" data-subtab="model" aria-selected="true">{{ icons.spark() }} {{ t("setuptab.tab_model") }}</button>
+  <button class="settings-tab" type="button" role="tab" data-subtab="camera" aria-selected="false">{{ icons.camera() }} {{ t("setuptab.tab_camera") }}</button>
+</div>
+
+{# AI Model: only the important facts #}
+<section class="card" id="subtab-model" data-subtab-panel="model">
+  <dl class="setup-model-list">
+    <div><dt>{{ t("setuptab.model_name") }}</dt><dd><b translate="no">{{ model.name }}</b> <span class="muted small" translate="no">({{ model.set }})</span></dd></div>
+    <div><dt>{{ t("setuptab.status") }}</dt><dd>{% if status.model == "running" %}{{ t("setuptab.status_running") }}{% elif status.model == "loaded" %}{{ t("setuptab.status_loaded") }}{% else %}{{ t("setuptab.status_off") }}{% endif %}</dd></div>
+    <div><dt>{{ t("setuptab.threshold") }}</dt><dd><b>{{ "%.2f"|format(model.threshold) }}</b> <span class="muted small">{{ t("setuptab.threshold_note") }}</span></dd></div>
+    <div><dt>{{ t("setuptab.interval") }}</dt><dd><b>{{ t("setuptab.interval_value", n=model.interval) }}</b></dd></div>
+    <div><dt>{{ t("setuptab.accuracy") }}</dt><dd>{% if model.ferplus %}<b>{{ t("setuptab.accuracy_value", f=model.ferplus, r=model.raf if model.raf else "–") }}</b>{% else %}–{% endif %}</dd></div>
+  </dl>
+  {% if model_page_on %}<p class="card-note"><a href="{{ url_for('model_page') }}">{{ t("setuptab.technical") }} →</a></p>{% endif %}
+</section>
+
+{# Camera: the Camera Setup Assistant (+ LAN mode for the head of department, moved here from System health) #}
+<section id="subtab-camera" data-subtab-panel="camera" hidden>
+  <div class="card">
+    {% include "_camera_setup_body.html" %}
+  </div>
+  {% if is_admin %}
+  <section class="card health-lan">
+    <h2 class="card-title">{{ icons.users() }} {{ t("health.lan_title") }}</h2>
+    <label class="toggle-row"><span>{{ t("health.lan_switch") }}</span>
+      <input type="checkbox" class="toggle" id="lan-switch" {% if lan.saved_on %}checked{% endif %}></label>
+    <p class="card-note" id="lan-message" {% if lan.saved_on == lan.listening %}hidden{% endif %}>{{ t("health.lan_restart") }}</p>
+    {% if lan.listening and lan.url %}
+      <div class="lan-link">
+        <div class="lan-qr">{{ lan.qr | safe }}</div>
+        <div><p>{{ t("health.lan_open") }}</p><p class="lan-url"><b>{{ lan.url }}</b></p>
+          <p class="card-note">{{ t("health.lan_note") }}</p></div>
+      </div>
+    {% elif lan.listening %}
+      <p class="card-note">{{ t("health.lan_no_network") }}</p>
+    {% else %}
+      <p class="card-note">{{ t("health.lan_off_note") }}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/setup.js') }}"></script>
+<script src="{{ url_for('static', filename='js/camera_setup.js') }}"></script>
+{% endblock %}

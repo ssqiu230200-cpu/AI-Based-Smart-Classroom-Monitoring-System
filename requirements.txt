@@ -1,0 +1,42 @@
+# Smart Classroom Monitoring System - Python libraries
+# Install with:  pip install -r requirements.txt
+
+# AI model (training + prediction)
+tensorflow==2.21.0
+numpy==2.4.6
+
+# Camera + face detection (contrib build includes YuNet)
+opencv-contrib-python==5.0.0.93
+
+# Evaluation (metrics + charts for Chapter 4)
+scikit-learn==1.9.0
+matplotlib==3.11.1
+
+# Teacher dashboard (includes Werkzeug for password hashing; SQLite is built into Python)
+Flask==3.1.3
+
+# QR code on Settings & Help to open the dashboard on a phone (ALLOW_PHONE_ACCESS)
+qrcode==8.2
+
+# Web server with many threads (LAN mode, several devices). Optional: without it the Flask server is used.
+waitress==3.0.2
+
+# Encrypts the critical emotion capture photos (Fernet). Without it that feature stays off.
+cryptography==50.0.2
+# Password hashing (2026-11-24): new and changed passwords are stored as bcrypt hashes
+bcrypt==4.2.1
+
+# Speed measurements (CPU %, RAM) - tools\live_profile.py and tools\page_timing.py
+psutil==7.2.2
+
+# Loads secrets (API keys) from the .env file
+python-dotenv==1.1.1
+
+# Online AI for advice text (optional - the app works without them, using the rule-based advisor).
+# Only the provider chosen in config.AI_PROVIDER is used. Exact versions are pinned after the
+# first successful install (pip could not reach the internet when these lines were added).
+google-genai>=1.20,<2
+anthropic>=1.0,<2
+onnxruntime==1.31.1      # final upgrade Part 5: runs my CNNs faster on the CPU
+tf2onnx==1.17.0          # Part 5: tools\export_onnx.py (makes the .onnx files)
+onnx==1.23.2

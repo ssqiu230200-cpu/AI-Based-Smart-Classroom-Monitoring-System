@@ -1,0 +1,6 @@
+{# Kurdish Sorani only: a font with Kurdish letters + the right-to-left layout.
+   English and Bahasa Melayu load nothing extra. #}
+{% if text_dir == "rtl" %}
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/rtl.css') }}">
+{% endif %}
