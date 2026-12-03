@@ -26,6 +26,9 @@ class SessionSaver:
 
     def __call__(self, event, data):
         if event == "session_started":
+            # Phase 1: forget the previous lesson first - if saving the new one fails, nothing of it is written
+            # into the old lesson, and the dashboard sees session_id None and refuses to run the lesson unsaved
+            self.session_id = None
             self.session_id = db.start_session(data["started_at"], data["class_name"], data["demo"],
                                                data.get("teacher_id"), data.get("class_id"),
                                                data.get("students_informed"))

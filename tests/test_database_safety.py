@@ -73,7 +73,8 @@ class TestConnectionSettings(TempDatabase):
         with db.connect() as connection:
             self.assertEqual(connection.execute("PRAGMA journal_mode").fetchone()[0], "wal")
             self.assertEqual(migrations.version(connection), migrations.SCHEMA_VERSION)
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 1)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0],
+                             migrations.SCHEMA_VERSION)
 
     def test_foreign_keys_are_enforced(self):
         with self.assertRaises(sqlite3.IntegrityError):
@@ -165,7 +166,7 @@ class TestConcurrency(TempDatabase):
 class TestMigration(TempDatabase):
     def make_version_0(self):
         """Turns the test database back into the old layout (as before 1 Dec 2026)."""
-        report = migrate_database.rollback(config.DATABASE_PATH)
+        report = migrate_database.rollback(config.DATABASE_PATH, to=0)
         self.assertEqual(report["result"], "OK", report)
 
     def test_apply_twice_rollback_apply(self):
@@ -187,7 +188,7 @@ class TestMigration(TempDatabase):
 
         new_lesson = db.start_session(time.time(), "After migration", False, self.teacher["id"], 1, True)
         self.record(time.time(), lesson=new_lesson)                       # a legitimate new row
-        back = migrate_database.rollback(config.DATABASE_PATH)
+        back = migrate_database.rollback(config.DATABASE_PATH, to=0)
         self.assertEqual(back["result"], "OK", back)
         self.assertEqual(back["status_after"]["journal_mode"], "delete")
         self.assertEqual(self.count("SELECT COUNT(*) FROM records WHERE session_id = ?", (new_lesson,)), 1)  # kept
@@ -199,7 +200,7 @@ class TestMigration(TempDatabase):
             if table not in ("sessions", "records", "sqlite_sequence"):
                 self.assertEqual(after[table], first[table], table)
         self.assertEqual(self.count("SELECT COUNT(*) FROM records WHERE session_id = ?", (self.lesson,)), 5)
-        self.assertEqual(self.count("SELECT COUNT(*) FROM schema_migrations"), 1)
+        self.assertEqual(self.count("SELECT COUNT(*) FROM schema_migrations"), migrations.SCHEMA_VERSION)
 
     def test_duplicates_stop_the_migration_and_change_nothing(self):
         self.make_version_0()
@@ -318,11 +319,42 @@ class TestPhotosAndWal(DatabaseTestCase):
         self.assertTrue(not os.path.exists(wal) or os.path.getsize(wal) == 0)
         self.assertFalse(self.files_contain(stored[:64]))
 
+    def test_every_connection_has_secure_delete(self):
+        with db.connect() as connection:
+            self.assertEqual(connection.execute("PRAGMA secure_delete").fetchone()[0], 1)
+
+    def test_daily_cleanup_leaves_no_photo_in_database_wal_or_shm(self):
+        capture_id = self.capture()
+        stored = self.encrypted_photo(capture_id)
+        with db.connect() as connection:                                  # make it due now
+            connection.execute("UPDATE critical_captures SET delete_after = '2000-01-01T00:00:00Z' WHERE id = ?",
+                               (capture_id,))
+        result = capture_store.cleanup()
+        self.assertEqual(result["expired"], 1)
+        wal = config.DATABASE_PATH + "-wal"
+        self.assertTrue(not os.path.exists(wal) or os.path.getsize(wal) == 0)
+        self.assertEqual(self.files_contain(stored[:64]), [])
+
+    def test_blocked_wal_cleanup_is_remembered_and_retried(self):
+        capture_id = self.capture()
+        stored = self.encrypted_photo(capture_id)
+        reader = sqlite3.connect(config.DATABASE_PATH)
+        reader.execute("BEGIN")
+        reader.execute("SELECT COUNT(*) FROM critical_captures").fetchone()      # a page reading the old snapshot
+        with mock.patch("time.sleep"):                                            # no real waiting in the test
+            capture_store.delete_image(capture_id, "deleted_on_request")
+        key = os.path.normcase(os.path.abspath(config.DATABASE_PATH))
+        self.assertIn(key, db.WAL_CLEAN_PENDING)                                  # not silently ignored
+        reader.rollback()
+        reader.close()
+        self.assertEqual(db.retry_wal_cleanup(), [])                              # the next try empties it
+        self.assertEqual(self.files_contain(stored[:64]), [])
+
     def test_rollback_never_brings_a_deleted_photo_back(self):
         capture_id = self.capture()
         stored = self.encrypted_photo(capture_id)
         capture_store.delete_image(capture_id, "deleted_on_request")
-        report = migrate_database.rollback(config.DATABASE_PATH)
+        report = migrate_database.rollback(config.DATABASE_PATH, to=0)
         self.assertEqual(report["result"], "OK", report)
         with db.connect() as connection:
             row = connection.execute("SELECT image_enc, image_deleted_at FROM critical_captures WHERE id = ?",

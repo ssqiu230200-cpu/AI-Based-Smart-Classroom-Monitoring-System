@@ -1053,5 +1053,9 @@
  {"page": "setuptab", "key": "interval_value", "en": "{n} s per face", "ckb": "{n} چرکە بۆ هەر ڕووخسارێک", "ms": "{n} s setiap wajah"},
  {"page": "setuptab", "key": "accuracy", "en": "Accuracy (test faces)", "ckb": "وردی (ڕووخساری تاقیکردنەوە)", "ms": "Ketepatan (wajah ujian)"},
  {"page": "setuptab", "key": "accuracy_value", "en": "FER+ {f}% · RAF-DB {r}%", "ckb": "FER+ {f}% · RAF-DB {r}%", "ms": "FER+ {f}% · RAF-DB {r}%"},
- {"page": "setuptab", "key": "technical", "en": "Technical details (for the report)", "ckb": "وردەکاری تەکنیکی (بۆ ڕاپۆرت)", "ms": "Butiran teknikal (untuk laporan)"}
+ {"page": "setuptab", "key": "technical", "en": "Technical details (for the report)", "ckb": "وردەکاری تەکنیکی (بۆ ڕاپۆرت)", "ms": "Butiran teknikal (untuk laporan)"},
+ {"page": "live", "en": "A lesson is already running ({name}). Refresh this page to see it - nothing was changed.", "ckb": "وانەیەک لە ئێستادا بەڕێوە دەچێت ({name}). ئەم پەڕەیە نوێ بکەرەوە بۆ بینینی - هیچ شتێک نەگۆڕدرا.", "ms": "Satu sesi sedang berjalan ({name}). Muat semula halaman ini untuk melihatnya - tiada apa-apa diubah."},
+ {"page": "live", "en": "Only the teacher of the running lesson or the head of department can change it.", "ckb": "تەنها مامۆستای ئەو وانەیەی بەڕێوە دەچێت یان سەرۆکی بەش دەتوانێت بیگۆڕێت.", "ms": "Hanya guru bagi sesi yang sedang berjalan atau Ketua Jabatan boleh mengubahnya."},
+ {"page": "live", "en": "The lesson could not be saved in the database, so it was not started. Please try again in a moment.", "ckb": "وانەکە نەتوانرا لە بنکەدراوەکەدا پاشەکەوت بکرێت، بۆیە دەستی پێ نەکرد. تکایە دوای کەمێک دووبارە هەوڵ بدەرەوە.", "ms": "Sesi tidak dapat disimpan dalam pangkalan data, jadi ia tidak dimulakan. Sila cuba lagi sebentar lagi."},
+ {"page": "settings", "en": "Settings saved. Another teacher's lesson is running now, so they are used from the next lesson.", "ckb": "ڕێکخستنەکان پاشەکەوت کران. ئێستا وانەی مامۆستایەکی تر بەڕێوە دەچێت، بۆیە لە وانەی داهاتووەوە بەکاردێن.", "ms": "Tetapan disimpan. Sesi guru lain sedang berjalan sekarang, jadi tetapan ini digunakan mulai sesi seterusnya."}
 ]

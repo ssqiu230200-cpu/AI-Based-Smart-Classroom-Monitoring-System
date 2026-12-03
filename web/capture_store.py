@@ -578,7 +578,9 @@ def cleanup(now=None):
       accepted -> photo deleted, status stays "accepted" (still counted), audit "auto_delete"
       pending  -> photo deleted, status "expired" (never counted),          audit "expire"
     The rows with the numbers stay. Every run is written to capture_cleanup_log (proof, no image),
-    and the file is rebuilt (VACUUM) when something was deleted. Returns the numbers of this run."""
+    and the file is rebuilt (VACUUM) when something was deleted. Returns the numbers of this run.
+    Phase 1: first empties any -wal file that a page reader blocked after an earlier deletion."""
+    db.retry_wal_cleanup()
     now_text = utc_text(now)
     with connect() as connection:
         due = connection.execute("SELECT id, status FROM critical_captures WHERE image_enc IS NOT NULL "
@@ -700,5 +702,7 @@ def strip_photos(database_path):
         if has_table:
             connection.execute("UPDATE critical_captures SET image_enc = NULL WHERE image_enc IS NOT NULL")
         connection.execute("VACUUM")
+        # a copy made from a WAL database is a WAL database too: empty its -wal file now (no photo page left there)
+        connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     finally:
         connection.close()

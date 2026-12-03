@@ -450,6 +450,10 @@ REAL_DATABASE_PATH = DATABASE_PATH
 # Phase 1 database safety: how long a write waits when another connection holds the database for a moment
 # (e.g. a capture save or the daily clean-up) before it gives up with "database is locked". Was 5 s (Python default).
 DATABASE_BUSY_TIMEOUT_SECONDS = 10
+# Phase 1 session reliability (3 Dec 2026): the dashboard holds a lock on "<database>.lock" (web/instance_lock.py).
+# A tool started while no dashboard holds it closes an unfinished lesson of the REAL database only when that lesson
+# saved nothing for this many seconds (protects a lesson of a dashboard started before this version, which has no lock).
+RECOVERY_QUIET_SECONDS = 120
 
 # ------------------------------------------------------------
 # Test isolation (Phase 1, 1 Dec 2026)

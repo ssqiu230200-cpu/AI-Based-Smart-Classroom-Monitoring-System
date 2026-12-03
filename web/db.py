@@ -76,6 +76,8 @@ def connect():
     # and enforce the REFERENCES rules (e.g. a record must belong to a real lesson) on EVERY connection
     connection = sqlite3.connect(config.DATABASE_PATH, timeout=config.DATABASE_BUSY_TIMEOUT_SECONDS)
     connection.execute("PRAGMA foreign_keys = ON")
+    # Phase 1 (3 Dec 2026): deleted bytes are overwritten with zeros on EVERY connection (not only capture ones)
+    connection.execute("PRAGMA secure_delete = ON")
     connection.row_factory = sqlite3.Row          # rows behave like dictionaries: row["email"]
     try:
         with connection:                          # commit on success, rollback on error
@@ -84,10 +86,16 @@ def connect():
         connection.close()
 
 
-def truncate_wal(path=None, attempts=3):
+# Paths whose -wal file could not be emptied after a photo was deleted (a page was reading at that moment).
+# Tried again by retry_wal_cleanup() (next deletion, daily clean-up, app start). Memory only, no photo data.
+WAL_CLEAN_PENDING = set()
+
+
+def truncate_wal(path=None, attempts=5):
     """WAL journal (Phase 1): copies every finished change into the database file and empties the -wal file.
     Called after a photo is deleted, so no old page holding the (encrypted) photo stays in the -wal file.
-    Returns True when the -wal file was emptied (False if a page was being read at that moment: tried again)."""
+    Returns True when the -wal file was emptied. False = a page was being read the whole time (tried `attempts`
+    times, ~3 s): the path is remembered in WAL_CLEAN_PENDING and emptied at the next retry_wal_cleanup()."""
     path = path or config.DATABASE_PATH
     check_database_allowed(path)
     for attempt in range(attempts):
@@ -97,9 +105,22 @@ def truncate_wal(path=None, attempts=3):
         finally:
             connection.close()
         if not busy:
+            WAL_CLEAN_PENDING.discard(os.path.normcase(os.path.abspath(path)))
             return True
         time.sleep(0.2 * (attempt + 1))
+    WAL_CLEAN_PENDING.add(os.path.normcase(os.path.abspath(path)))
+    print("Database: the -wal file could not be emptied now (a page is reading); it is tried again later.")
     return False
+
+
+def retry_wal_cleanup():
+    """Empties every -wal file that could not be emptied after a photo deletion. Returns the paths still pending."""
+    for path in list(WAL_CLEAN_PENDING):
+        if os.path.exists(path):
+            truncate_wal(path)
+        else:
+            WAL_CLEAN_PENDING.discard(path)
+    return sorted(WAL_CLEAN_PENDING)
 
 
 TABLES = [
@@ -516,17 +537,21 @@ def save_capture_settings(settings):
 # ---------------- sessions, records, alerts (numbers only) ----------------
 
 def start_session(started_at, class_name, demo, teacher_id=None, class_id=None, students_informed=None):
-    """Creates a session row and returns its id."""
+    """Creates a session row (status 'running') and returns its id."""
     with connect() as db:
-        cursor = db.execute("INSERT INTO sessions (class_name, demo, started_at, teacher_id, class_id, students_informed) "
-                            "VALUES (?, ?, ?, ?, ?, ?)", (class_name, int(demo), started_at, teacher_id, class_id,
-                                                         None if students_informed is None else int(students_informed)))
+        cursor = db.execute("INSERT INTO sessions (class_name, demo, started_at, teacher_id, class_id, students_informed, "
+                            "status) VALUES (?, ?, ?, ?, ?, ?, 'running')",
+                            (class_name, int(demo), started_at, teacher_id, class_id,
+                             None if students_informed is None else int(students_informed)))
         return cursor.lastrowid
 
 
 def end_session(session_id, ended_at):
+    """Normal Stop: the lesson is 'completed'. Only a lesson that is still open is changed (a second Stop or a
+    late call can never move the end time of a lesson that was already closed)."""
     with connect() as db:
-        db.execute("UPDATE sessions SET ended_at = ? WHERE id = ?", (ended_at, session_id))
+        db.execute("UPDATE sessions SET ended_at = ?, status = 'completed' WHERE id = ? AND ended_at IS NULL",
+                   (ended_at, session_id))
 
 
 def add_record(session_id, record):
@@ -856,15 +881,47 @@ def list_observer_ratings(session_ids=None):
         return [dict(row) for row in db.execute(sql + " ORDER BY time, id", values).fetchall()]
 
 
-def close_unfinished_sessions(db):
-    """If the app was closed during a lesson, end that session (and its alerts)
-    at the time of its last saved record, so nothing stays 'ongoing' forever."""
+def recovery_allowed(database_path=None, quiet_seconds=None, db=None):
+    """May unfinished lessons be closed now? (Phase 1, session reliability)
+      - this process holds the dashboard lock (web/instance_lock.py): it IS the only dashboard -> yes
+      - another program holds the lock (a dashboard is running a lesson) -> no, never
+      - nobody holds it (a tool, or a dashboard started before this version, which has no lock): on the REAL
+        database only lessons whose newest saved second is older than RECOVERY_QUIET_SECONDS (a lesson saving
+        right now is left alone); copies and test databases: every unfinished lesson
+    Returns (allowed, min_quiet_seconds): min_quiet_seconds = 0 when every unfinished lesson may be closed."""
+    from web import instance_lock
+    path = database_path or config.DATABASE_PATH
+    if instance_lock.held(path):
+        return True, 0
+    if instance_lock.other_holder(path):
+        return False, None
+    real = os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(config.REAL_DATABASE_PATH))
+    if not real:
+        return True, 0
+    return True, config.RECOVERY_QUIET_SECONDS if quiet_seconds is None else quiet_seconds
+
+
+def close_unfinished_sessions(db, now=None):
+    """If the app was closed (or crashed) during a lesson, end that session (and its alerts) at the time of its
+    last saved record, so nothing stays 'ongoing' forever. Phase 1: such a lesson is marked 'interrupted' (with
+    recovered_at) - never 'completed' - and it is only done when recovery_allowed() says so. Every saved second
+    is kept; the summary is worked out from them (add_missing_summaries). Returns the ids that were closed."""
+    allowed, quiet = recovery_allowed()
+    if not allowed:
+        return []
+    now = time.time() if now is None else now
+    closed = []
     for session in db.execute("SELECT id, started_at FROM sessions WHERE ended_at IS NULL").fetchall():
         last = db.execute("SELECT MAX(time) FROM records WHERE session_id = ?", (session["id"],)).fetchone()[0]
         end = last or session["started_at"]
-        db.execute("UPDATE sessions SET ended_at = ? WHERE id = ?", (end, session["id"]))
+        if quiet and now - end < quiet:
+            continue                          # saved a second just now: probably running in another program
+        db.execute("UPDATE sessions SET ended_at = ?, status = 'interrupted', recovered_at = ? WHERE id = ?",
+                   (end, now, session["id"]))
         db.execute("UPDATE alerts SET ended_at = ? WHERE session_id = ? AND ended_at IS NULL", (end, session["id"]))
+        closed.append(session["id"])
     add_missing_summaries(db)
+    return closed
 
 
 def add_missing_summaries(db):

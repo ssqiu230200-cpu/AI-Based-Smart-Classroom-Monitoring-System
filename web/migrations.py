@@ -4,8 +4,12 @@
 #   version 0  the database as it was until 1 Dec 2026
 #   version 1  WAL journal, unique key (one minute row per lesson and minute), extra indexes for the pages,
 #              and the table schema_migrations (what was applied, when)
-# Every step only ADDS (indexes, one small table). No row is changed or deleted, so every lesson,
+#   version 2  lesson status (session reliability): sessions.status = running / completed / interrupted and
+#              sessions.recovered_at (when an interrupted lesson was closed by the recovery). Older lessons keep
+#              NULL ("not recorded") - their rows are never rewritten.
+# Every step only ADDS (indexes, columns, small tables). No row is changed or deleted, so every lesson,
 # summary and Chapter 4 number stays exactly as it was. Running it again changes nothing.
+# Each step has a rollback (tools/migrate_database.py --rollback) that removes only what the step added.
 # Used by db.init_db() (every start) and by tools/migrate_database.py (backup + checks + rollback).
 # ============================================================
 
@@ -13,11 +17,12 @@ import json
 import sqlite3
 import time
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
+# ---- version 1 ----
 # Unique keys: added only when the existing data has no duplicates (never deletes a row to make it fit)
-# (records get their unique key in a later step, on the lesson + per-second interval number: today two
-#  records may share the same time stamp - an existing test relies on that - so a key on the time is not used)
+# (records get their unique key on the lesson + per-second interval number in a later version: two records
+#  may share the same time stamp - an existing test relies on that - so a key on the time is not used)
 UNIQUE_INDEXES = [
     ("minutes_unique_time", "session_minutes", ("session_id", "time")),
 ]
@@ -37,6 +42,21 @@ MIGRATIONS_TABLE = """CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY, applied_at REAL NOT NULL, description TEXT NOT NULL, details TEXT)"""
 DESCRIPTION_V1 = "WAL journal, unique key session_minutes (session_id, time), page indexes, schema_migrations"
 
+# ---- version 2 ----
+SESSION_STATUSES = ("running", "completed", "interrupted")
+V2_COLUMNS = [
+    ("sessions", "status", "TEXT CHECK (status IS NULL OR status IN ('running', 'completed', 'interrupted'))"),
+    ("sessions", "recovered_at", "REAL"),
+]
+DESCRIPTION_V2 = "lesson status: sessions.status (running / completed / interrupted) + sessions.recovered_at"
+
+DESCRIPTIONS = {1: DESCRIPTION_V1, 2: DESCRIPTION_V2}
+# What each version added (used by the rollback): columns, indexes, tables
+ADDED = {
+    1: {"columns": [], "indexes": [n for n, _, _ in UNIQUE_INDEXES + INDEXES], "tables": ["schema_migrations"]},
+    2: {"columns": [(t, c) for t, c, _ in V2_COLUMNS], "indexes": [], "tables": []},
+}
+
 
 class MigrationConflict(RuntimeError):
     """The existing data does not fit a new rule (e.g. duplicate rows). Nothing was changed."""
@@ -48,6 +68,10 @@ def version(connection):
 
 def _table_exists(connection, table):
     return connection.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone() is not None
+
+
+def _columns(connection, table):
+    return {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
 
 
 def conflicts(connection):
@@ -73,10 +97,28 @@ def enable_wal(path, timeout):
         connection.close()
 
 
-def apply(connection):
-    """Brings the schema to SCHEMA_VERSION inside the caller's transaction. Safe to run any number of times.
+def _step_1(connection):
+    connection.execute(MIGRATIONS_TABLE)
+    for name, table, columns in UNIQUE_INDEXES:
+        connection.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS {name} ON {table} ({', '.join(columns)})")
+    for name, table, columns in INDEXES:
+        if _table_exists(connection, table):
+            connection.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {table} ({', '.join(columns)})")
+
+
+def _step_2(connection):
+    for table, column, kind in V2_COLUMNS:
+        if column not in _columns(connection, table):
+            connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+
+
+STEPS = {1: _step_1, 2: _step_2}
+
+
+def apply(connection, target=SCHEMA_VERSION):
+    """Brings the schema to `target` inside the caller's transaction. Safe to run any number of times.
     Raises MigrationConflict (and changes nothing) if existing rows would break a new unique key."""
-    # Python's sqlite3 does not start a transaction before CREATE statements by itself: start one here,
+    # Python's sqlite3 does not start a transaction before CREATE / ALTER statements by itself: start one here,
     # so every step below is saved together or (after an error) not at all - never half a migration
     if not connection.in_transaction:
         connection.execute("BEGIN IMMEDIATE")
@@ -85,15 +127,28 @@ def apply(connection):
         found = conflicts(connection)
         if any(found["duplicates"].values()):
             raise MigrationConflict(f"Duplicate rows found, migration not applied: {found['duplicates']}")
-    connection.execute(MIGRATIONS_TABLE)
-    for name, table, columns in UNIQUE_INDEXES:
-        connection.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS {name} ON {table} ({', '.join(columns)})")
-    for name, table, columns in INDEXES:
-        if _table_exists(connection, table):
-            connection.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {table} ({', '.join(columns)})")
-    if current < 1:
-        connection.execute("INSERT OR IGNORE INTO schema_migrations (version, applied_at, description, details) "
-                           "VALUES (1, ?, ?, ?)", (time.time(), DESCRIPTION_V1,
-                                                   json.dumps({"from_version": current})))
-        connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+    for number in range(1, target + 1):
+        STEPS[number](connection)              # every step is repeatable (IF NOT EXISTS / column check)
+        if number > current:
+            connection.execute("INSERT OR IGNORE INTO schema_migrations (version, applied_at, description, details) "
+                               "VALUES (?, ?, ?, ?)", (number, time.time(), DESCRIPTIONS[number],
+                                                       json.dumps({"from_version": current})))
+    if current < target:
+        connection.execute(f"PRAGMA user_version = {target}")
     return version(connection)
+
+
+def rollback_step(connection, number):
+    """Removes what version `number` added (inside the caller's transaction). Rows are kept; for an added
+    column only that column's values go (they did not exist before the version)."""
+    added = ADDED[number]
+    for name in added["indexes"]:
+        connection.execute(f"DROP INDEX IF EXISTS {name}")
+    for table, column in added["columns"]:
+        if _table_exists(connection, table) and column in _columns(connection, table):
+            connection.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+    for table in added["tables"]:
+        connection.execute(f"DROP TABLE IF EXISTS {table}")
+    if number > 1 and _table_exists(connection, "schema_migrations"):
+        connection.execute("DELETE FROM schema_migrations WHERE version = ?", (number,))
+    connection.execute(f"PRAGMA user_version = {number - 1}")

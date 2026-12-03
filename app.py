@@ -22,7 +22,7 @@ from flask.sessions import SecureCookieSessionInterface
 import config
 from core import capture_rules
 from core.engagement import EMOTIONS, ENGAGEMENT_MAP
-from web import capture_pages, capture_service, capture_store, db, i18n, lesson_report, online, phone
+from web import capture_pages, capture_service, capture_store, db, i18n, instance_lock, lesson_report, online, phone
 from web.feedback import PROBLEM_TEXT, PROBLEMS, SEVERITIES, check_feedback, tips_for
 from web.evaluation import (SUS_QUESTIONS, alert_periods_in_minutes, compare, parse_minutes, real_checks_csv,
                             sus_csv, sus_grade, sus_score, to_csv)
@@ -556,6 +556,8 @@ def lesson_report_page(session_id):
 @login_required
 def api_instant_mute():
     """'Mute for this lesson' / 'Unmute' on the instant banner (Live Monitor)."""
+    if not controls_running_lesson(get_engine()):
+        return refuse_other_lesson()
     muted = bool((request.get_json(silent=True) or {}).get("muted", True))
     get_engine().instant_mute(muted)
     return jsonify({"ok": True, "muted": muted})
@@ -842,11 +844,17 @@ def api_settings():
     if language in i18n.LANGUAGES:
         db.set_language(g.user["id"], language)
         g.lang = language               # the cookie follows the new language at once
-    try:
-        apply_settings_to_engine(get_engine(), settings)
-    except Exception as problem:             # e.g. the AI model cannot be loaded
-        return jsonify({"ok": False, "message": f"Saved, but could not switch the camera: {problem}"}), 500
-    response = jsonify({"ok": True, "message": "Settings saved and applied.", "settings": settings,
+    message = "Settings saved and applied."
+    if controls_running_lesson(get_engine()):
+        try:
+            apply_settings_to_engine(get_engine(), settings)
+        except Exception as problem:             # e.g. the AI model cannot be loaded
+            return jsonify({"ok": False, "message": f"Saved, but could not switch the camera: {problem}"}), 500
+    else:
+        # Phase 1: another teacher's running lesson keeps its alert / camera settings; used at the next Start
+        app.config["PENDING_SETTINGS"] = settings
+        message = SETTINGS_LATER_TEXT
+    response = jsonify({"ok": True, "message": message, "settings": settings,
                         "reload": changed_language})
     return set_lang_cookie(response, language) if language in i18n.LANGUAGES else response
 
@@ -857,6 +865,8 @@ def api_camera_source():
     """'Use demo mode' / 'Retry' buttons on the Live Monitor when the camera does not work."""
     data = request.get_json(silent=True) or {}
     engine = get_engine()
+    if not controls_running_lesson(engine):       # Phase 1: a camera change would restart another teacher's lesson
+        return refuse_other_lesson()
     if data.get("retry"):
         if not engine.is_demo:
             engine.set_source(engine.source)          # opens the camera again
@@ -1043,6 +1053,9 @@ def api_live():
     if capture is not None:                 # feature off: the answer is exactly as before
         data["capture"] = capture
     data["capture_panel"] = capture_panel(engine)     # Part 2: always (shows which gate is OFF)
+    # Phase 1: which lesson is running (a refresh or a second tab finds the same lesson) and whether this user
+    # may change it (its teacher or the head of department). Numbers only; the page itself is unchanged.
+    data["lesson"] = {"id": running_lesson_id(engine), "may_control": controls_running_lesson(engine)}
     response = jsonify(data)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -1071,6 +1084,37 @@ def api_alerts():
     return response
 
 
+# ---------------- session reliability (Phase 1, Dec 2026) ----------------
+# One Start / Stop at a time for the whole dashboard (two tabs, two devices, double clicks), always on -
+# independent of config.ONE_CAMERA_LOCK (the camera part of the paused speed plan).
+SESSION_CONTROL = threading.Lock()
+LESSON_RUNNING_TEXT = "A lesson is already running ({name}). Refresh this page to see it - nothing was changed."
+OTHER_LESSON_TEXT = "Only the teacher of the running lesson or the head of department can change it."
+LESSON_NOT_SAVED_TEXT = ("The lesson could not be saved in the database, so it was not started. "
+                         "Please try again in a moment.")
+SETTINGS_LATER_TEXT = ("Settings saved. Another teacher's lesson is running now, so they are used from the next lesson.")
+
+
+def controls_running_lesson(engine):
+    """True if this user may change the running lesson: its own teacher or the head of department.
+    When no lesson runs, everybody who may use the page may change the (next lesson's) choices."""
+    if not engine.running:
+        return True
+    owner = (engine.session_meta or {}).get("teacher_id")
+    if owner is None:                    # a lesson without an owner (started by the program itself): as before
+        return True
+    return db.is_admin(g.user) or owner == g.user["id"]
+
+
+def refuse_other_lesson():
+    return jsonify({"ok": False, "message": OTHER_LESSON_TEXT}), 403
+
+
+def running_lesson_id(engine):
+    saver = app.config.get("SAVER")
+    return saver.session_id if saver and engine.running else None
+
+
 def teacher_language(teacher_id):
     """The dashboard language saved in a teacher's account, else the language of this request."""
     teacher = db.get_user(teacher_id)
@@ -1081,9 +1125,27 @@ def teacher_language(teacher_id):
 @app.route("/api/session/<action>", methods=["POST"])
 @login_required
 def api_session(action):
-    """Start (for one of the teacher's classes) or stop a lesson."""
+    """Start (for one of the teacher's classes) or stop a lesson.
+    Phase 1: one Start / Stop at a time; a Start while a lesson runs changes NOTHING of that lesson (class,
+    capture, activity, language) and is refused; only the lesson's teacher or the head of department can stop it."""
+    if action not in ("start", "stop"):
+        abort(404)
+    with SESSION_CONTROL:
+        return _session_action(action)
+
+
+def _session_action(action):
     engine = get_engine()
+    if action == "start" and engine.running:
+        return jsonify({"ok": False, "already_running": True, "lesson_id": running_lesson_id(engine),
+                        "message": LESSON_RUNNING_TEXT.replace("{name}", engine.class_name)}), 409
+    if action == "stop" and not controls_running_lesson(engine):
+        return refuse_other_lesson()
     if action == "start":
+        pending = app.config.pop("PENDING_SETTINGS", None)        # saved while another teacher's lesson ran
+        if pending:
+            apply_settings_to_engine(engine, pending)
+            engine = get_engine()                                 # (a camera change can swap the engine)
         class_id = (request.get_json(silent=True) or {}).get("class_id")
         allowed = db.list_classes(own_teacher_id())
         if class_id is None and len(allowed) == 1:
@@ -1114,6 +1176,11 @@ def api_session(action):
         # The online AI writes its tips in the teacher's language (their account, else this screen's language)
         engine.suggestions.lang = teacher_language(chosen["teacher_id"])
         engine.start_session()
+        # Phase 1: a lesson that could not be saved (database unavailable) is not run "unsaved" - stop it again
+        saver = app.config.get("SAVER")
+        if saver is not None and engine.listener is saver and saver.session_id is None:
+            engine.stop_session()
+            return jsonify({"ok": False, "message": LESSON_NOT_SAVED_TEXT}), 503
         # The advisor prefers tips that worked before for this teacher (numbers from earlier lessons)
         engine.coach.working_tips = db.working_tips(chosen["teacher_id"])
         # Job 3: the AI Coach panel prefers this teacher's tips marked 👍 and followed by better engagement
@@ -1125,8 +1192,6 @@ def api_session(action):
         session_row = db.get_session(saver.session_id) if saver and saver.session_id else None
         if session_row and own_teacher_id() in (None, session_row["teacher_id"]):
             return jsonify({**engine.snapshot(), "report_url": url_for("lesson_report_page", session_id=saver.session_id)})
-    else:
-        abort(404)
     return jsonify(engine.snapshot())
 
 
@@ -1135,6 +1200,8 @@ def api_session(action):
 def api_suggestion_feedback():
     """'I tried this' / 'Not useful' on a suggestion of the running lesson."""
     data = request.get_json(silent=True) or {}
+    if not controls_running_lesson(get_engine()):
+        return refuse_other_lesson()
     ok = get_engine().record_tip_feedback(str(data.get("tip_id", "")), data.get("verdict"))
     if not ok:
         return jsonify({"ok": False, "message": "This suggestion is no longer shown or was already answered."}), 400
@@ -1148,6 +1215,8 @@ def api_activity():
     activity = (request.get_json(silent=True) or {}).get("activity")
     if activity not in config.ACTIVITIES:
         return jsonify({"ok": False, "message": "Unknown activity."}), 400
+    if not controls_running_lesson(get_engine()):
+        return refuse_other_lesson()
     get_engine().set_activity(activity)
     return jsonify({"ok": True, "activity": activity})
 
@@ -1173,6 +1242,8 @@ def api_coach(action):
     engine = get_engine()
     if not engine.running:
         return jsonify({"ok": False, "message": "Start a session first."}), 400
+    if not controls_running_lesson(engine):
+        return refuse_other_lesson()
     if action == "ask":
         return jsonify({"ok": True, "message": engine.coach_ask()})
     if action == "another":
@@ -1208,6 +1279,8 @@ def api_coach(action):
 @login_required
 def api_labels():
     """Show or hide the 'S03 Sad' labels on the camera picture."""
+    if not controls_running_lesson(get_engine()):
+        return refuse_other_lesson()
     show = bool((request.get_json(silent=True) or {}).get("show", True))
     get_engine().apply_settings(show_labels=show)
     return jsonify({"show_labels": show})
@@ -1546,6 +1619,8 @@ def api_observer_rating():
 def api_neutral_view():
     """White boxes with the ID only on the camera (observers must not see the system's answer)."""
     observer_study_enabled()
+    if not controls_running_lesson(get_engine()):
+        return refuse_other_lesson()
     get_engine().neutral_boxes = bool((request.get_json(silent=True) or {}).get("on"))
     return jsonify({"ok": True, "neutral": get_engine().neutral_boxes})
 
@@ -1664,7 +1739,21 @@ def main():
         print(f"The dashboard is already running: open http://127.0.0.1:{args.port} in your browser.\n"
               "(Starting it a second time would load the AI model twice and fight for the camera.)")
         return 3
+    # Phase 1 session reliability: one dashboard per database. The lock is held until the program ends (Windows
+    # releases it after a crash too). A second dashboard stops here, BEFORE it could close a running lesson.
+    if not instance_lock.acquire(config.DATABASE_PATH):
+        print("Another Smart Classroom dashboard is already using this database (a lesson may be running).\n"
+              "Close the other dashboard window first - nothing was changed.")
+        return 3
+    locked_path = config.DATABASE_PATH           # (demo mode switches DATABASE_PATH later)
+    try:
+        return run_dashboard(args)
+    finally:
+        instance_lock.release(locked_path)        # the program ends (or a test's main() returns): lock free again
 
+
+def run_dashboard(args):
+    """Everything main() did after the start checks (unchanged), while this program holds the dashboard lock."""
     created = db.init_db()
     apply_capture_switch()           # the head of department's on/off switch (Settings & Help) wins over config.py
     if created:
