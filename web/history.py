@@ -31,7 +31,7 @@ class SessionSaver:
             self.session_id = None
             self.session_id = db.start_session(data["started_at"], data["class_name"], data["demo"],
                                                data.get("teacher_id"), data.get("class_id"),
-                                               data.get("students_informed"))
+                                               data.get("students_informed"), data.get("interval_seconds"))
             # Critical emotion capture (only when switched on): keep the existing "Students were informed"
             # tick for THIS lesson - photos may only be captured in a lesson where it was given
             if capture_rules.is_enabled() and not data["demo"]:
@@ -54,6 +54,8 @@ class SessionSaver:
             self._collect(record)
             if data["alert"]:                       # active alert: keep its peak/main emotion up to date
                 db.save_alert(self.session_id, data["alert"])
+        elif event == "gap":                        # Phase 1: intervals without an observation (never a value)
+            db.add_gap(self.session_id, data)
         elif event == "alert_resolved":
             db.save_alert(self.session_id, data)
         elif event == "insight":
@@ -76,6 +78,8 @@ class SessionSaver:
             db.save_coach_tip_after(self.session_id, data)
         elif event == "session_stopped":
             self._save_minute()
+            if data.get("expected_intervals") is not None:      # Phase 1: for recording coverage
+                db.set_schedule(self.session_id, data.get("interval_seconds"), data["expected_intervals"])
             db.end_session(self.session_id, data["ended_at"])
             db.save_summary(self.session_id, self._summary(data["ended_at"]))
             # 2-3 sentences + 1 idea for the next lesson (code at once, the AI version in the background)
@@ -105,7 +109,14 @@ class SessionSaver:
         records = self.minute_records
         if not records:
             return
-        with_faces = [r for r in records if r["total"]] or records
+        with_faces = [r for r in records if r["total"]]
+        if not with_faces:
+            if any(r.get("interval") is not None for r in records):
+                # Phase 1 (approved for NEW lessons only): a minute without any second with a usable face has
+                # no engagement value - it is NOT saved as 0 %. Its seconds stay in `records` (quality no_faces).
+                self.minute_records = []
+                return
+            with_faces = records                    # older behaviour, unchanged for records without an interval
         db.add_minute(self.session_id, {
             "time": self.meta["started_at"] + self.minute * 60,
             "students_detected": round(sum(r["total"] for r in records) / len(records), 1),

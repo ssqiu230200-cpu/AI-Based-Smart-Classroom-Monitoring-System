@@ -19,6 +19,7 @@
 import json
 import os
 import sqlite3
+import threading
 import time
 from contextlib import contextmanager
 from datetime import datetime
@@ -67,23 +68,49 @@ def check_database_allowed(path):
                 f"Test isolation: refused to open the production database ({os.path.basename(path)}) during tests")
 
 
-@contextmanager
-def connect():
-    """Use as:  with connect() as db: ...
-    Saves the changes at the end (or undoes them if there was an error) and always closes the file."""
-    check_database_allowed(config.DATABASE_PATH)
+_shared = threading.local()        # the background writer's open transaction (web/db_writer.py), per thread
+
+
+def open_connection(path=None):
+    """A new connection with the Phase 1 settings (used by connect() and the background writer)."""
+    path = path or config.DATABASE_PATH
+    check_database_allowed(path)
     # Phase 1: wait up to DATABASE_BUSY_TIMEOUT_SECONDS for a short lock instead of failing at once,
     # and enforce the REFERENCES rules (e.g. a record must belong to a real lesson) on EVERY connection
-    connection = sqlite3.connect(config.DATABASE_PATH, timeout=config.DATABASE_BUSY_TIMEOUT_SECONDS)
+    connection = sqlite3.connect(path, timeout=config.DATABASE_BUSY_TIMEOUT_SECONDS)
     connection.execute("PRAGMA foreign_keys = ON")
     # Phase 1 (3 Dec 2026): deleted bytes are overwritten with zeros on EVERY connection (not only capture ones)
     connection.execute("PRAGMA secure_delete = ON")
     connection.row_factory = sqlite3.Row          # rows behave like dictionaries: row["email"]
+    return connection
+
+
+@contextmanager
+def connect():
+    """Use as:  with connect() as db: ...
+    Saves the changes at the end (or undoes them if there was an error) and always closes the file.
+    Inside the background writer's batch (same thread) it uses the writer's open transaction instead, so the
+    whole batch is saved together or not at all (see shared_transaction)."""
+    shared = getattr(_shared, "connection", None)
+    if shared is not None:
+        yield shared
+        return
+    connection = open_connection()
     try:
         with connection:                          # commit on success, rollback on error
             yield connection
     finally:
         connection.close()
+
+
+@contextmanager
+def shared_transaction(connection):
+    """Every connect() of this thread uses `connection` until the block ends (the caller commits / rolls back)."""
+    _shared.connection = connection
+    try:
+        yield connection
+    finally:
+        _shared.connection = None
 
 
 # Paths whose -wal file could not be emptied after a photo was deleted (a page was reading at that moment).
@@ -536,13 +563,15 @@ def save_capture_settings(settings):
 
 # ---------------- sessions, records, alerts (numbers only) ----------------
 
-def start_session(started_at, class_name, demo, teacher_id=None, class_id=None, students_informed=None):
-    """Creates a session row (status 'running') and returns its id."""
+def start_session(started_at, class_name, demo, teacher_id=None, class_id=None, students_informed=None,
+                  interval_seconds=None):
+    """Creates a session row (status 'running') and returns its id.
+    interval_seconds: the length of the lesson's fixed observation intervals (None = not on the schedule)."""
     with connect() as db:
         cursor = db.execute("INSERT INTO sessions (class_name, demo, started_at, teacher_id, class_id, students_informed, "
-                            "status) VALUES (?, ?, ?, ?, ?, ?, 'running')",
+                            "status, interval_seconds) VALUES (?, ?, ?, ?, ?, ?, 'running', ?)",
                             (class_name, int(demo), started_at, teacher_id, class_id,
-                             None if students_informed is None else int(students_informed)))
+                             None if students_informed is None else int(students_informed), interval_seconds))
         return cursor.lastrowid
 
 
@@ -554,16 +583,52 @@ def end_session(session_id, ended_at):
                    (ended_at, session_id))
 
 
-def add_record(session_id, record):
-    """One second of class numbers (including how many faces showed each of the 7 emotions)."""
+RECORD_SQL = ("INSERT {verb} INTO records (session_id, time, total, high, medium, low, engagement_pct, low_share_pct, "
+              "emotions, activity, interval_index, observed_at, quality) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+
+
+def record_values(session_id, record):
+    return (session_id, record["time"], record["total"], record["high"], record["medium"], record["low"],
+            record["engagement_pct"], record["low_share_pct"], json.dumps(record.get("emotion_counts", {})),
+            record.get("activity", "lecture"), record.get("interval"), record.get("observed_at"), record.get("quality"))
+
+
+def add_record(session_id, record, connection=None):
+    """One second of class numbers (including how many faces showed each of the 7 emotions).
+    Phase 1: a record of the fixed schedule carries its interval number, observation time and quality label.
+    Such a record is saved at most ONCE per lesson and interval (INSERT OR IGNORE on the unique key): a retry after
+    a database lock can never make a duplicate. Returns True if a new row was saved."""
+    verb = "OR IGNORE" if record.get("interval") is not None else ""
+    if connection is not None:
+        return connection.execute(RECORD_SQL.format(verb=verb), record_values(session_id, record)).rowcount == 1
     with connect() as db:
-        db.execute(
-            "INSERT INTO records (session_id, time, total, high, medium, low, engagement_pct, low_share_pct, "
-            "emotions, activity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (session_id, record["time"], record["total"], record["high"], record["medium"], record["low"],
-             record["engagement_pct"], record["low_share_pct"], json.dumps(record.get("emotion_counts", {})),
-             record.get("activity", "lecture")),
-        )
+        return db.execute(RECORD_SQL.format(verb=verb), record_values(session_id, record)).rowcount == 1
+
+
+def add_gap(session_id, gap, detected_at=None, connection=None):
+    """Intervals without an observation (Phase 1): first / last interval number and why. Never a value.
+    Saved once per lesson and first interval (a retry changes nothing)."""
+    values = (session_id, gap["first"], gap["last"], gap["reason"], detected_at or time.time())
+    sql = ("INSERT OR IGNORE INTO observation_gaps (session_id, first_interval, last_interval, reason, detected_at) "
+           "VALUES (?, ?, ?, ?, ?)")
+    if connection is not None:
+        connection.execute(sql, values)
+        return
+    with connect() as db:
+        db.execute(sql, values)
+
+
+def set_schedule(session_id, interval_seconds, expected_intervals):
+    """At Stop: the lesson's interval length and how many complete intervals it had (for the coverage)."""
+    with connect() as db:
+        db.execute("UPDATE sessions SET interval_seconds = ?, expected_intervals = ? WHERE id = ?",
+                   (interval_seconds, expected_intervals, session_id))
+
+
+def get_gaps(session_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM observation_gaps WHERE session_id = ? ORDER BY first_interval",
+                          (session_id,)).fetchall()
 
 
 def add_minute(session_id, minute):
@@ -919,9 +984,47 @@ def close_unfinished_sessions(db, now=None):
         db.execute("UPDATE sessions SET ended_at = ?, status = 'interrupted', recovered_at = ? WHERE id = ?",
                    (end, now, session["id"]))
         db.execute("UPDATE alerts SET ended_at = ? WHERE session_id = ? AND ended_at IS NULL", (end, session["id"]))
+        record_missing_intervals(db, session["id"], now)
         closed.append(session["id"])
     add_missing_summaries(db)
     return closed
+
+
+def record_missing_intervals(db, session_id, now=None):
+    """Interrupted lesson on the fixed schedule (Phase 1): every interval up to its newest saved one that has no
+    record and no gap yet becomes a gap with the reason 'missing'.
+    expected_intervals = up to the newest saved interval (the real end of an interrupted lesson is not known, so
+    the seconds after its last saved record are NOT counted - said in the results). Nothing is filled in."""
+    row = db.execute("SELECT interval_seconds FROM sessions WHERE id = ?", (session_id,)).fetchone()
+    if row is None or not row["interval_seconds"]:
+        return 0                                     # an older lesson: no schedule, nothing to work out
+    have = {r[0] for r in db.execute("SELECT interval_index FROM records WHERE session_id = ? AND interval_index "
+                                     "IS NOT NULL", (session_id,))}
+    if not have:
+        db.execute("UPDATE sessions SET expected_intervals = 0 WHERE id = ?", (session_id,))
+        return 0
+    expected = max(have) + 1
+    explained = set()
+    for g in db.execute("SELECT first_interval, last_interval FROM observation_gaps WHERE session_id = ?", (session_id,)):
+        explained.update(range(g[0], g[1] + 1))
+    missing = sorted(set(range(expected)) - have - explained)
+    added = 0
+    for first, last in _runs(missing):
+        add_gap(session_id, {"first": first, "last": last, "reason": "missing"}, now, connection=db)
+        added += last - first + 1
+    db.execute("UPDATE sessions SET expected_intervals = ? WHERE id = ?", (expected, session_id))
+    return added
+
+
+def _runs(numbers):
+    """[1, 2, 3, 7, 8] -> [(1, 3), (7, 8)]"""
+    runs = []
+    for n in numbers:
+        if runs and n == runs[-1][1] + 1:
+            runs[-1] = (runs[-1][0], n)
+        else:
+            runs.append((n, n))
+    return runs
 
 
 def add_missing_summaries(db):

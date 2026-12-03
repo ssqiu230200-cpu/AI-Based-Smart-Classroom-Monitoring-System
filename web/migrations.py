@@ -7,6 +7,12 @@
 #   version 2  lesson status (session reliability): sessions.status = running / completed / interrupted and
 #              sessions.recovered_at (when an interrupted lesson was closed by the recovery). Older lessons keep
 #              NULL ("not recorded") - their rows are never rewritten.
+#   version 3  fixed per-second schedule + observation quality (timer fix): records.interval_index (the
+#              lesson's interval number), records.observed_at (when the camera took the frame), records.quality;
+#              a UNIQUE key (session_id, interval_index) for records that HAVE an interval number (older records
+#              keep NULL, so their rows - including two with the same time stamp - are untouched and still allowed);
+#              sessions.interval_seconds + sessions.expected_intervals; table observation_gaps (intervals without
+#              an observation and why - never filled with old values, never counted as 0 %).
 # Every step only ADDS (indexes, columns, small tables). No row is changed or deleted, so every lesson,
 # summary and Chapter 4 number stays exactly as it was. Running it again changes nothing.
 # Each step has a rollback (tools/migrate_database.py --rollback) that removes only what the step added.
@@ -17,7 +23,7 @@ import json
 import sqlite3
 import time
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # ---- version 1 ----
 # Unique keys: added only when the existing data has no duplicates (never deletes a row to make it fit)
@@ -50,11 +56,41 @@ V2_COLUMNS = [
 ]
 DESCRIPTION_V2 = "lesson status: sessions.status (running / completed / interrupted) + sessions.recovered_at"
 
-DESCRIPTIONS = {1: DESCRIPTION_V1, 2: DESCRIPTION_V2}
+# ---- version 3 ----
+RECORD_QUALITIES = ("valid", "no_faces", "insufficient", "low_confidence")
+GAP_REASONS = ("camera_disconnected", "stale", "processing_delayed", "write_failed", "missing")
+V3_COLUMNS = [
+    ("records", "interval_index", "INTEGER"),
+    ("records", "observed_at", "REAL"),
+    ("records", "quality", "TEXT CHECK (quality IS NULL OR quality IN ("
+     + ", ".join(f"'{q}'" for q in RECORD_QUALITIES) + "))"),
+    ("sessions", "interval_seconds", "REAL"),
+    ("sessions", "expected_intervals", "INTEGER"),
+]
+V3_INDEXES = [
+    # one record per lesson and interval - only for records WITH an interval number (new lessons)
+    ("records_unique_interval",
+     "CREATE UNIQUE INDEX IF NOT EXISTS records_unique_interval ON records (session_id, interval_index) "
+     "WHERE interval_index IS NOT NULL"),
+]
+V3_TABLES = [
+    ("observation_gaps", """CREATE TABLE IF NOT EXISTS observation_gaps (
+        session_id INTEGER NOT NULL REFERENCES sessions(id), first_interval INTEGER NOT NULL,
+        last_interval INTEGER NOT NULL CHECK (last_interval >= first_interval),
+        reason TEXT NOT NULL CHECK (reason IN (""" + ", ".join(f"'{r}'" for r in GAP_REASONS) + """)),
+        detected_at REAL NOT NULL, PRIMARY KEY (session_id, first_interval))"""),
+]
+DESCRIPTION_V3 = ("per-second schedule + quality: records.interval_index / observed_at / quality, unique "
+                  "(session_id, interval_index) for new records, sessions.interval_seconds / expected_intervals, "
+                  "table observation_gaps")
+
+DESCRIPTIONS = {1: DESCRIPTION_V1, 2: DESCRIPTION_V2, 3: DESCRIPTION_V3}
 # What each version added (used by the rollback): columns, indexes, tables
 ADDED = {
     1: {"columns": [], "indexes": [n for n, _, _ in UNIQUE_INDEXES + INDEXES], "tables": ["schema_migrations"]},
     2: {"columns": [(t, c) for t, c, _ in V2_COLUMNS], "indexes": [], "tables": []},
+    3: {"columns": [(t, c) for t, c, _ in V3_COLUMNS], "indexes": [n for n, _ in V3_INDEXES],
+        "tables": [n for n, _ in V3_TABLES]},
 }
 
 
@@ -112,7 +148,19 @@ def _step_2(connection):
             connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
 
-STEPS = {1: _step_1, 2: _step_2}
+def _step_3(connection):
+    for table, column, kind in V3_COLUMNS:
+        if column not in _columns(connection, table):
+            connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+    for _, sql in V3_INDEXES:
+        connection.execute(sql)
+    for _, sql in V3_TABLES:
+        connection.execute(sql)
+    connection.execute("CREATE INDEX IF NOT EXISTS gaps_by_session ON observation_gaps (session_id)")
+
+
+ADDED[3]["indexes"].append("gaps_by_session")
+STEPS = {1: _step_1, 2: _step_2, 3: _step_3}
 
 
 def apply(connection, target=SCHEMA_VERSION):

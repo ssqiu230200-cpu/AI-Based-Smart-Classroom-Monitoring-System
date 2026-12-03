@@ -26,6 +26,7 @@ from core.learning_states import LearningStates
 from core.instant_feedback import InstantFeedback
 from core.model_supervisor import ModelSupervisor
 from core.engagement import AlertMonitor, class_stats, confirm_step, student_state, update_student
+from core.intervals import IntervalClock, record_quality
 from core.quality import face_quality
 from core.tracker import CentroidTracker
 
@@ -106,6 +107,7 @@ class BaseEngine:
         self.started_at = time.time()
         # Step 2: two Start/Stop clicks at the same moment (e.g. two tabs) are handled one after the other
         self._session_lock = threading.Lock()
+        self.clock = IntervalClock()             # Phase 1: the lesson's fixed per-second schedule
         self._clear_session()
 
     def _one_at_a_time(self):
@@ -149,12 +151,14 @@ class BaseEngine:
         with self.lock:
             self._clear_session()
             self.session_start = time.time()
+            self.clock.start(time.monotonic(), self.session_start)     # interval 0 starts now (fixed schedule)
             self.session_end = None
             self.coach.reset(self.session_start)
             self.ai_coach.reset(self.session_start)       # keeps the teacher's learned tip scores (set by app.py)
             self.capture_watcher.reset(None if self.is_demo else self.capture_plan)
         self._tell("session_started", {"started_at": self.session_start, "class_name": self.class_name,
-                                       "demo": self.is_demo, **self.session_meta})
+                                       "demo": self.is_demo, "interval_seconds": self.clock.interval,
+                                       **self.session_meta})
         self.running = True
         self.thread = threading.Thread(target=self._run, daemon=True)
         self.thread.start()
@@ -171,9 +175,14 @@ class BaseEngine:
             alert = self.alert_monitor.active_alert
             if alert:
                 alert.ended_at = self.session_end
+        drift = self.clock.drift()
+        expected, gaps = self.clock.finish(time.monotonic())
+        for gap in gaps:                # the last seconds without a frame (e.g. camera lost before Stop)
+            self._tell("gap", gap)
         if alert:
             self._tell("alert_resolved", alert_numbers(alert))
-        self._tell("session_stopped", {"ended_at": self.session_end})
+        self._tell("session_stopped", {"ended_at": self.session_end, "expected_intervals": expected,
+                                       "interval_seconds": self.clock.interval, "drift": drift})
 
     def _tell(self, event, data):
         """Passes an event to the listener. A problem there (e.g. database busy)
@@ -213,10 +222,17 @@ class BaseEngine:
 
     # ---------------- called by the loop ----------------
 
-    def _publish(self, students, jpeg, fps, latency_ms, resolution):
-        """Stores the newest results. Once per second it also saves the class
-        numbers to the timeline and lets the alert monitor check them."""
+    def _publish(self, students, jpeg, fps, latency_ms, resolution, observed=None):
+        """Stores the newest results. Once per interval (1 s) it also saves the class
+        numbers to the timeline and lets the alert monitor check them.
+        observed: time.monotonic() when the camera took this frame (None = now).
+        Phase 1 timer fix (core/intervals.py): the record of interval k is the first frame TAKEN inside
+        interval k of the lesson's fixed schedule - no drift, no duplicate, an empty interval stays a gap."""
         now = time.time()
+        published = time.monotonic()
+        scheduled = self.clock.running              # a started lesson (tools/tests may publish without one)
+        interval, gaps = (self.clock.observe(published if observed is None else observed, published) if scheduled
+                          else (None, []))
         stats = class_stats(students)
         record = None
         new_insights = []
@@ -228,9 +244,13 @@ class BaseEngine:
             self.latency_ms = latency_ms
             self.resolution = resolution
             self.camera_connected = True
-            if now - self.last_record_time >= config.UPDATE_INTERVAL_SECONDS:
+            if interval is not None or (not scheduled and now - self.last_record_time >= config.UPDATE_INTERVAL_SECONDS):
                 self.last_record_time = now
                 record = timeline_record(now, stats, self.activity)
+                if interval is not None:
+                    record["interval"] = interval
+                    record["observed_at"] = round(self.clock.wall(published if observed is None else observed), 3)
+                    record["quality"] = record_quality(stats, students)
                 if learning_states.enabled() and any("head" in s for s in students):
                     record["states"] = self.learning.update(now, students, self.activity)   # Job 6 (estimated)
                 self.timeline.append(record)
@@ -252,6 +272,8 @@ class BaseEngine:
                 alerts = list(self.alert_monitor.alerts)
                 activity = self.activity
         # Outside the lock, so saving can never slow down the dashboard
+        for gap in gaps:                                     # intervals without any frame: reported, never filled
+            self._tell("gap", gap)
         if record:
             self._tell("record", {"record": record, "alert": alert})
             instant = self.instant.update(now, coach_timeline[-150:], activity)   # last ~2.5 minutes
@@ -516,6 +538,7 @@ class CameraEngine(BaseEngine):
                 ok, frame = camera.read()
             if not ok:
                 # Camera missing or busy: show "not connected" and try again in 2 seconds (never crash)
+                self.clock.note("camera_disconnected")        # these seconds become a gap with this reason
                 with self.lock:
                     self.camera_connected = False
                     if not self.camera_error:
@@ -615,7 +638,7 @@ class CameraEngine(BaseEngine):
             previous = now
             height, width = frame.shape[:2]
             self.delay_ms = smooth(self.delay_ms, (time.monotonic() - arrived) * 1000)   # Step 2: picture age
-            self._publish(students, jpeg, fps, latency_ms, f"{width}x{height}")
+            self._publish(students, jpeg, fps, latency_ms, f"{width}x{height}", observed=arrived)
             if frame_time:
                 time.sleep(max(0, frame_time - (time.perf_counter() - loop_start)))
 

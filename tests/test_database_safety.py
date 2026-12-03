@@ -180,7 +180,8 @@ class TestMigration(TempDatabase):
         one = migrate_database.apply(config.DATABASE_PATH)
         self.assertEqual(one["result"], "OK", one)
         self.assertEqual(one["tables"]["tables_changed"], [])
-        self.assertEqual(one["tables"]["tables_added"], ["schema_migrations"])
+        self.assertIn("schema_migrations", one["tables"]["tables_added"])        # (later versions add more tables)
+        self.assertTrue(set(one["tables"]["tables_added"]) <= {"schema_migrations", "observation_gaps"})
         self.assertEqual(one["safety_copy"]["integrity"], "ok")
 
         two = migrate_database.apply(config.DATABASE_PATH)                 # again: nothing to do

@@ -297,7 +297,7 @@ class TestMigrationVersion2(unittest.TestCase):
     def test_apply_again_rollback_apply_keeps_rows_and_old_lessons(self):
         path = config.DATABASE_PATH
         teacher = db.get_user_by_email(TEACHER["email"])
-        back = migrate_database.rollback(path)                          # to version 1 (an "old" database)
+        back = migrate_database.rollback(path, to=1)                    # to version 1 (an "old" database)
         self.assertEqual((back["result"], back["to_version"]), ("OK", 1), back)
         with db.connect() as c:                                         # a lesson of the old version: no status
             c.execute("INSERT INTO sessions (class_name, demo, started_at, ended_at, teacher_id) VALUES ('Old', 0, 1, 2, ?)",
@@ -305,13 +305,13 @@ class TestMigrationVersion2(unittest.TestCase):
         one = migrate_database.apply(path)
         self.assertEqual(one["result"], "OK", one)
         self.assertEqual(one["tables"]["tables_changed"], [])
-        self.assertEqual(one["tables"]["columns_added"], ["sessions.recovered_at", "sessions.status"])
+        self.assertTrue({"sessions.recovered_at", "sessions.status"} <= set(one["tables"]["columns_added"]))
         self.assertTrue(migrate_database.apply(path)["result"].startswith("already"))
         old = db.get_session(1)
         self.assertIsNone(old["status"])                                # never rewritten
         new = db.start_session(time.time(), "New", False, teacher["id"], 1, True)
         db.add_record(new, dict(RECORD, time=time.time()))
-        back = migrate_database.rollback(path)
+        back = migrate_database.rollback(path, to=1)
         self.assertEqual(back["result"], "OK", back)
         self.assertEqual(back["tables"]["tables_changed"], [])          # every old column of every row kept
         self.assertEqual(len(db.get_records(new)), 1)
