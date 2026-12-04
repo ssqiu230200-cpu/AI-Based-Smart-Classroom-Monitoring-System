@@ -454,6 +454,13 @@ DATABASE_BUSY_TIMEOUT_SECONDS = 10
 # A tool started while no dashboard holds it closes an unfinished lesson of the REAL database only when that lesson
 # saved nothing for this many seconds (protects a lesson of a dashboard started before this version, which has no lock).
 RECOVERY_QUIET_SECONDS = 120
+# Phase 1 background database writer (web/db_writer.py): the camera loop puts each second's numbers in a queue,
+# one thread writes them (several per transaction). Off (False) = the camera loop writes itself, as before.
+DB_BACKGROUND_WRITER = True
+DB_WRITE_QUEUE_MAX = 3000            # items waiting at most (~25 min of a lesson); more = overflow, kept in a file
+DB_WRITE_BATCH_MAX = 100             # items saved together in one transaction at most
+DB_WRITE_RETRIES = 3                 # extra tries after "database is locked" (each after the 10 s busy timeout)
+DB_WRITE_FLUSH_SECONDS = 15          # Stop / closing the program waits at most this long for the queue
 
 # ------------------------------------------------------------
 # Test isolation (Phase 1, 1 Dec 2026)
@@ -462,6 +469,9 @@ RECOVERY_QUIET_SECONDS = 120
 # web/db.py refuses to open the two files below while tests run (it stops with an error).
 # ------------------------------------------------------------
 PROTECTED_DATABASE_PATHS = (DATABASE_PATH, DEMO_DATABASE_PATH)
+# The student's real database FILE (never redirected, also not by tools that point REAL_DATABASE_PATH at a copy):
+# used where "is this the real file?" matters - the safety copy before an upgrade, the quiet-lesson recovery rule
+PROJECT_DATABASE_PATH = DATABASE_PATH
 TEST_ENV_FLAG = "SMART_CLASSROOM_TESTS"     # "1" = automated tests are running (also set for child processes)
 
 

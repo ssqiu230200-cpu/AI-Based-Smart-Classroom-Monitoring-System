@@ -51,12 +51,12 @@ class SessionTestCase(unittest.TestCase):
         self.saver = SessionSaver()
         self.engine.listener = self.saver
         app.config.update(TESTING=True, ENGINE=self.engine, SAVER=self.saver)
-        app.config.pop("PENDING_SETTINGS", None)
+        app.config.pop("SETTINGS_WAITING", None)
 
     def restore(self, saved):
         self.engine.stop_session()
         app.config.pop("SAVER", None)
-        app.config.pop("PENDING_SETTINGS", None)
+        app.config.pop("SETTINGS_WAITING", None)
         instance_lock.release(config.DATABASE_PATH)
         config.DATABASE_PATH = saved
         self.folder.cleanup()
@@ -175,6 +175,18 @@ class TestOwnership(SessionTestCase):
         self.start(self.client(OTHER), class_id=self.other_class)
         self.assertEqual(self.engine.alert_monitor.threshold, 45)               # used from the next Start
 
+    def test_newest_saved_settings_win_at_the_next_start(self):
+        base = {"trigger_seconds": 60, "sound": False, "camera_source": "demo"}
+        self.other.post("/api/settings", headers=FETCH, json={**base, "threshold": 45, "name": "Other Teacher",
+                                                              "email": OTHER["email"]})
+        owner = self.client(TEACHER)
+        owner.post("/api/settings", headers=FETCH, json={**base, "threshold": 30, "name": "Demo Teacher",
+                                                         "email": TEACHER["email"]})      # later, by the lesson's teacher
+        self.assertEqual(self.engine.alert_monitor.threshold, 30)
+        owner.post("/api/session/stop", headers=FETCH)
+        self.start(owner)
+        self.assertEqual(self.engine.alert_monitor.threshold, 30)             # not the older 45
+
     def test_lesson_without_an_owner_works_as_before(self):
         self.client(TEACHER).post("/api/session/stop", headers=FETCH)
         self.engine.session_meta = {"teacher_id": None, "class_id": None}
@@ -257,7 +269,7 @@ class TestRecoveryAndInstances(unittest.TestCase):
         self.assertIsNone(db.get_session(lesson)["ended_at"])
 
     def test_tool_on_real_database_leaves_a_lesson_that_is_saving_now(self):
-        with mock.patch.object(config, "REAL_DATABASE_PATH", config.DATABASE_PATH):
+        with mock.patch.object(config, "PROJECT_DATABASE_PATH", config.DATABASE_PATH):
             busy, _ = self.open_lesson(3, records=3)                   # saved a second just now
             quiet, _ = self.open_lesson(3600)                          # silent for an hour
             db.init_db()
@@ -267,7 +279,7 @@ class TestRecoveryAndInstances(unittest.TestCase):
     def test_dashboard_holding_the_lock_recovers_at_once(self):
         lesson, _ = self.open_lesson(5, records=3)
         self.assertTrue(instance_lock.acquire(config.DATABASE_PATH))
-        with mock.patch.object(config, "REAL_DATABASE_PATH", config.DATABASE_PATH):
+        with mock.patch.object(config, "PROJECT_DATABASE_PATH", config.DATABASE_PATH):
             db.init_db()                                               # this IS the only dashboard
         self.assertEqual(db.get_session(lesson)["status"], "interrupted")
 

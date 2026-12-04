@@ -6,7 +6,7 @@ dataset/
 fer2013.zip
 # RAF-DB (academic licence: never commit, upload or share images, labels or the download link)
 dataset/RAF-DB/
-# KDEF (Lundqvist, Flykt & Ã–hman 1998 - non-commercial research licence: never commit, upload or share)
+# KDEF (Lundqvist, Flykt & Ãƒâ€“hman 1998 - non-commercial research licence: never commit, upload or share)
 dataset/KDEF/
 # Cached face arrays made from the datasets (never commit or share)
 *.npz
@@ -66,6 +66,7 @@ emotion_model_*.onnx
 *.db-shm
 *.db-journal
 *.db.lock
+*.db.pending_writes.jsonl
 *.sqlite
 *.sqlite3
 # Student captures and every image (results folders contain face crops / Grad-CAM / screenshots).

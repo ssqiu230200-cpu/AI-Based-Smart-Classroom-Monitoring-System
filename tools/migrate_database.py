@@ -30,6 +30,8 @@ from web import instance_lock, migrations             # noqa: E402
 from web.capture_store import strip_photos            # noqa: E402
 
 BACKUPS = os.path.join(os.path.dirname(PROJECT), "SmartClassroomProject_backups")
+if getattr(config, "RUNNING_TESTS", False):           # test isolation: never a copy in the real backups folder
+    BACKUPS = os.path.join(config.TEST_DATABASE_FOLDER, "backups")
 RESULTS = os.path.join(PROJECT, "results", "phase1_db_safety")
 ADDED_TABLES = {"schema_migrations"}
 

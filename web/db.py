@@ -278,11 +278,39 @@ NEW_COLUMNS = [("sessions", "teacher_id", "INTEGER"), ("sessions", "class_id", "
                ("session_minutes", "states", "TEXT")]
 
 
+def is_project_database(path):
+    """True only for the student's real database file (config.PROJECT_DATABASE_PATH), not for a copy that a tool
+    or test made and pointed REAL_DATABASE_PATH at."""
+    return os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(config.PROJECT_DATABASE_PATH))
+
+
+def safety_copy_before_upgrade():
+    """Phase 1: when the REAL database is still at an older schema version, a photo-free safety copy is made first
+    (tools/migrate_database.safety_copy, in SmartClassroomProject_backups) - also when the dashboard itself
+    upgrades it at start. A new / empty file or a copy needs none. Returns the copy's folder or None."""
+    path = config.DATABASE_PATH
+    if not is_project_database(path) or not os.path.exists(path) or os.path.getsize(path) == 0:
+        return None
+    check = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        has_tables = check.execute("SELECT 1 FROM sqlite_master WHERE name = 'sessions'").fetchone() is not None
+        current = migrations.version(check)
+    finally:
+        check.close()
+    if not has_tables or current >= migrations.SCHEMA_VERSION:
+        return None
+    from tools import migrate_database
+    copy = migrate_database.safety_copy(path)
+    print(f"Database: safety copy before the upgrade to version {migrations.SCHEMA_VERSION}: {copy['folder']}")
+    return copy["folder"]
+
+
 def init_db():
     """Creates the tables (and adds new columns to an older database), the default accounts on
     first run, and a first class for the default teacher. Returns the accounts just created.
     Phase 1: also switches the file to WAL and brings the schema to the current version (web/migrations.py)."""
     check_database_allowed(config.DATABASE_PATH)
+    safety_copy_before_upgrade()
     try:
         migrations.enable_wal(config.DATABASE_PATH, config.DATABASE_BUSY_TIMEOUT_SECONDS)
     except sqlite3.OperationalError as error:       # e.g. another program holds the file: keep the old journal
@@ -300,6 +328,16 @@ def init_db():
         # Phase 1: schema version (unique keys + indexes), in this same transaction: all or nothing.
         # Stops with MigrationConflict if old rows have duplicates - nothing is deleted to make it fit.
         migrations.apply(db)
+    # Phase 1 background writer: writes that could not be saved last time (database locked / queue full) are
+    # written now, BEFORE interrupted lessons are closed - only by the dashboard or when no dashboard runs
+    if recovery_allowed()[0]:
+        from web import pending_writes
+        waiting = pending_writes.replay()
+        if waiting["replayed"] or waiting["still_waiting"]:
+            print(f"Database: {waiting['replayed']} waiting write(s) saved now, {waiting['still_waiting']} still waiting.")
+        if waiting["still_waiting"]:
+            pending_writes.mark_waiting_as_gaps()       # labelled 'write_failed' in the database, never hidden
+    with connect() as db:
         close_unfinished_sessions(db)
         # 2026-11-24: one-time migration - a password ever stored as plain text becomes a bcrypt hash
         # (the same password keeps working; does nothing when every password is already hashed)
@@ -960,8 +998,7 @@ def recovery_allowed(database_path=None, quiet_seconds=None, db=None):
         return True, 0
     if instance_lock.other_holder(path):
         return False, None
-    real = os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(config.REAL_DATABASE_PATH))
-    if not real:
+    if not is_project_database(path):
         return True, 0
     return True, config.RECOVERY_QUIET_SECONDS if quiet_seconds is None else quiet_seconds
 
@@ -992,7 +1029,8 @@ def close_unfinished_sessions(db, now=None):
 
 def record_missing_intervals(db, session_id, now=None):
     """Interrupted lesson on the fixed schedule (Phase 1): every interval up to its newest saved one that has no
-    record and no gap yet becomes a gap with the reason 'missing'.
+    record and no gap yet becomes a gap: 'write_failed' when it is still waiting in the background writer's
+    pending-writes file (web/pending_writes.py), else 'missing' (e.g. lost in memory by a crash).
     expected_intervals = up to the newest saved interval (the real end of an interrupted lesson is not known, so
     the seconds after its last saved record are NOT counted - said in the results). Nothing is filled in."""
     row = db.execute("SELECT interval_seconds FROM sessions WHERE id = ?", (session_id,)).fetchone()
@@ -1007,11 +1045,14 @@ def record_missing_intervals(db, session_id, now=None):
     explained = set()
     for g in db.execute("SELECT first_interval, last_interval FROM observation_gaps WHERE session_id = ?", (session_id,)):
         explained.update(range(g[0], g[1] + 1))
+    from web import pending_writes
+    failed = pending_writes.failed_intervals(session_id)      # still waiting in the writer's file
     missing = sorted(set(range(expected)) - have - explained)
     added = 0
-    for first, last in _runs(missing):
-        add_gap(session_id, {"first": first, "last": last, "reason": "missing"}, now, connection=db)
-        added += last - first + 1
+    for reason in ("write_failed", "missing"):
+        for first, last in _runs([k for k in missing if (k in failed) == (reason == "write_failed")]):
+            add_gap(session_id, {"first": first, "last": last, "reason": reason}, now, connection=db)
+            added += last - first + 1
     db.execute("UPDATE sessions SET expected_intervals = ? WHERE id = ?", (expected, session_id))
     return added
 

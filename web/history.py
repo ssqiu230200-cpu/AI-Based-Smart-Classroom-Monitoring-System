@@ -21,8 +21,24 @@ class SessionSaver:
     """Connected to the engine as engine.listener. Saves the session start/end, one record
     per second, one row per minute, a summary at the end, every alert and every advice."""
 
-    def __init__(self):
+    # Event -> web/db.py function that saves it (one call with the lesson id + the event's numbers)
+    SAVE_CALLS = {"gap": "add_gap", "alert_resolved": "save_alert", "insight": "save_insight",
+                  "suggestions": "save_suggestions", "tip_feedback": "add_tip_feedback", "tip_result": "add_tip_result",
+                  "coach": "save_coach_message", "coach_check": "save_coach_check", "instant": "save_instant_alert",
+                  "coach_tip_feedback": "save_coach_tip_feedback", "coach_tip_after": "save_coach_tip_after"}
+
+    def __init__(self, writer=None):
         self.session_id = None          # database id of the running session
+        # Phase 1: the background writer (web/db_writer.py). None = write at once (as before; tests and tools)
+        self.writer = writer
+
+    def _save(self, call, *args):
+        """One write: into the background writer's queue (the camera loop never waits for the database),
+        or straight into the database when there is no writer."""
+        if self.writer is not None:
+            self.writer.submit(call, *args)
+        else:
+            getattr(db, call)(*args)
 
     def __call__(self, event, data):
         if event == "session_started":
@@ -50,34 +66,19 @@ class SessionSaver:
             capture_service.WORKER.submit(self.session_id, self.meta["teacher_id"], self.meta["class_id"], data)
         elif event == "record":
             record = data["record"]
-            db.add_record(self.session_id, record)
+            self._save("add_record", self.session_id, record)
             self._collect(record)
             if data["alert"]:                       # active alert: keep its peak/main emotion up to date
-                db.save_alert(self.session_id, data["alert"])
-        elif event == "gap":                        # Phase 1: intervals without an observation (never a value)
-            db.add_gap(self.session_id, data)
-        elif event == "alert_resolved":
-            db.save_alert(self.session_id, data)
-        elif event == "insight":
-            db.save_insight(self.session_id, data)
-        elif event == "suggestions":
-            db.save_suggestions(self.session_id, data)
-        elif event == "tip_feedback":
-            db.add_tip_feedback(self.session_id, data)
-        elif event == "tip_result":
-            db.add_tip_result(self.session_id, data)
-        elif event == "coach":
-            db.save_coach_message(self.session_id, data)
-        elif event == "coach_check":
-            db.save_coach_check(self.session_id, data)
-        elif event == "instant":                    # instant feedback (Part 1 B): class numbers + the tip
-            db.save_instant_alert(self.session_id, data)
-        elif event == "coach_tip_feedback":         # Job 3: 👍 / 👎 on an AI Coach tip (numbers + fixed words)
-            db.save_coach_tip_feedback(self.session_id, data)
-        elif event == "coach_tip_after":            # ... and the class engagement 5 min after
-            db.save_coach_tip_after(self.session_id, data)
+                self._save("save_alert", self.session_id, data["alert"])
+        elif event in self.SAVE_CALLS:
+            # gap (Phase 1: intervals without an observation, never a value), alert_resolved, insight, suggestions,
+            # tip_feedback, tip_result, coach, coach_check, instant (Part 1 B), coach_tip_feedback + coach_tip_after
+            # (Job 3: 👍 / 👎 and the engagement 5 min after) - all numbers + fixed words, in the order they happen
+            self._save(self.SAVE_CALLS[event], self.session_id, data)
         elif event == "session_stopped":
             self._save_minute()
+            if self.writer is not None:             # Phase 1: every second of the lesson is saved before the summary
+                self.writer.flush()
             if data.get("expected_intervals") is not None:      # Phase 1: for recording coverage
                 db.set_schedule(self.session_id, data.get("interval_seconds"), data["expected_intervals"])
             db.end_session(self.session_id, data["ended_at"])
@@ -117,7 +118,7 @@ class SessionSaver:
                 self.minute_records = []
                 return
             with_faces = records                    # older behaviour, unchanged for records without an interval
-        db.add_minute(self.session_id, {
+        self._save("add_minute", self.session_id, {
             "time": self.meta["started_at"] + self.minute * 60,
             "students_detected": round(sum(r["total"] for r in records) / len(records), 1),
             "high_count": round(sum(r["high"] for r in records) / len(records), 1),

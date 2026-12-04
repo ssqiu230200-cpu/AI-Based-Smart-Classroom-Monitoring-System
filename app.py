@@ -846,13 +846,15 @@ def api_settings():
         g.lang = language               # the cookie follows the new language at once
     message = "Settings saved and applied."
     if controls_running_lesson(get_engine()):
+        app.config.pop("SETTINGS_WAITING", None)
         try:
             apply_settings_to_engine(get_engine(), settings)
         except Exception as problem:             # e.g. the AI model cannot be loaded
             return jsonify({"ok": False, "message": f"Saved, but could not switch the camera: {problem}"}), 500
     else:
-        # Phase 1: another teacher's running lesson keeps its alert / camera settings; used at the next Start
-        app.config["PENDING_SETTINGS"] = settings
+        # Phase 1: another teacher's running lesson keeps its alert / camera settings; the NEWEST saved settings
+        # are used at the next Start (not this request's copy, so a later save by anyone is never overwritten)
+        app.config["SETTINGS_WAITING"] = True
         message = SETTINGS_LATER_TEXT
     response = jsonify({"ok": True, "message": message, "settings": settings,
                         "reload": changed_language})
@@ -1142,9 +1144,8 @@ def _session_action(action):
     if action == "stop" and not controls_running_lesson(engine):
         return refuse_other_lesson()
     if action == "start":
-        pending = app.config.pop("PENDING_SETTINGS", None)        # saved while another teacher's lesson ran
-        if pending:
-            apply_settings_to_engine(engine, pending)
+        if app.config.pop("SETTINGS_WAITING", None):              # saved while another teacher's lesson ran
+            apply_settings_to_engine(engine, db.get_settings())
             engine = get_engine()                                 # (a camera change can swap the engine)
         class_id = (request.get_json(silent=True) or {}).get("class_id")
         allowed = db.list_classes(own_teacher_id())
@@ -1790,8 +1791,16 @@ def run_dashboard(args):
     if not db.in_demo_database():
         capture_service.start_daily_cleanup()       # ... and once a day while the dashboard is open
     engine = make_engine(saved["camera_source"])
-    # Every session, per-second record and alert is saved to the database (numbers only)
-    engine.listener = app.config["SAVER"] = SessionSaver()
+    # Every session, per-second record and alert is saved to the database (numbers only).
+    # Phase 1: by the background writer, so the camera loop never waits for the database; at the end of the
+    # program everything still in its queue is written first (normal shutdown).
+    writer = None
+    if config.DB_BACKGROUND_WRITER:
+        import atexit
+        from web.db_writer import DatabaseWriter
+        writer = app.config["DB_WRITER"] = DatabaseWriter()
+        atexit.register(writer.flush)
+    engine.listener = app.config["SAVER"] = SessionSaver(writer=writer)
     app.config["ENGINE"] = engine
     apply_settings_to_engine(engine, saved)
 
