@@ -594,6 +594,10 @@ body.presenting .assistant { display: none; }
 .sus-scale label { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 /* AI Model page */
 .kpi-value.small-value { font-size: 24px; }
+/* Stage A: under each summary card - status pill (text, not colour only) · original split · date measured */
+.kpi-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 11px; }
+.kpi-status .pill { font-size: 10.5px; padding: 2px 8px; }
+.kpi-unit { font-size: 15px; font-weight: 500; margin-inline-start: 6px; color: var(--muted); }
 .model-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start;
   margin-bottom: 18px; }
 @media (max-width: 1000px) { .model-grid { grid-template-columns: minmax(0, 1fr); } }

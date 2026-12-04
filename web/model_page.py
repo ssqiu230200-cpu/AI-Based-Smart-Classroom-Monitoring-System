@@ -346,6 +346,9 @@ def page_data():
             "headline": headline(), "history": history(report), "turned_far": turned_and_far(),
             "speed": speed_rows(), "raf_test_faces": raf["test_faces"] if raf else None,
             "datasets": dataset_rows(), "totals": face_totals()}
+    # Stage A: the 5 top cards come from the Model Intelligence Service (verified numbers + their status and date)
+    from web.model_intelligence import summary_cards
+    data["cards"] = {card["key"]: card for card in summary_cards()}
     if not report:
         return data
     key = "mirror" if report.get("mirror_averaging") else "normal"
@@ -419,12 +422,10 @@ def try_model(count, classifier, rng=None):
         gray = cv2.imread(os.path.join(test_folder(), emotion, rng.choice(_images_of(emotion))), cv2.IMREAD_GRAYSCALE)
         if gray is not None:
             faces.append((emotion, gray))
-    # One batch, prepared exactly like the live camera faces (48x48 grayscale, 0-1, mirror averaging)
-    frames = [cv2.cvtColor(cv2.resize(g, (config.IMAGE_SIZE, config.IMAGE_SIZE)), cv2.COLOR_GRAY2BGR) for _, g in faces]
-    size = config.IMAGE_SIZE
-    strip = cv2.hconcat(frames)                                   # all faces side by side in one picture
-    boxes = [(i * size, 0, size, size) for i in range(len(frames))]
-    probabilities = classifier.predict(strip, boxes)
+    # One batch, prepared exactly like the live camera faces (48x48 grayscale, 0-1, mirror averaging) - Stage A:
+    # through the Model Intelligence Service, the one place that runs the model for this page
+    from web.model_intelligence import classify_faces
+    probabilities = [item["final"] for item in classify_faces([g for _, g in faces], classifier)]
     results = []
     for (true, gray), row in zip(faces, probabilities):
         ok, png = cv2.imencode(".png", gray)                       # in memory, never written to a file

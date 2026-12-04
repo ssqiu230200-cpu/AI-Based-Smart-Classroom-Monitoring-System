@@ -18,42 +18,52 @@
   </div>
 </header>
 
+{# The 5 summary cards (Stage A): every value from the Model Intelligence Service (web/model_intelligence.py) -
+   which model / dataset / partition / metric it is (hover), its status (current model, last measured run, historical
+   benchmark or not measured) and when it was measured. Opening the page never runs the model or a benchmark. #}
+{% set c = data.cards %}
+{% set status_key = {"current_model": "model.card_current", "last_runtime": "model.card_runtime",
+                     "historical_benchmark": "model.card_historical", "historical": "model.card_historical",
+                     "not_measured": "model.card_not_measured"} %}
+{% macro card_status(card) %}<div class="kpi-status"><span class="pill {{ 'high' if card.status == 'current_model' else 'medium' if card.status != 'not_measured' }}">{{ t(status_key[card.status]) }}</span>{% if card.filtering %}<span>{{ t("model.card_original") }}</span>{% endif %}{% if card.date %}<span translate="no">{{ card.date }}</span>{% endif %}</div>{% endmacro %}
+{% set part_key = {"ferplus": "model.part_ferplus", "raf": "model.part_raf", "side": "model.part_side"} %}
+{% set reason_key = {"no_result_file": "model.reason_no_result_file", "not_in_file": "model.reason_not_in_file",
+                     "no_speed_file": "model.reason_no_speed_file"} %}
+{% macro not_measured(card) %}<div class="kpi-value small-value">{{ t("model.card_not_measured") }}</div>{% endmacro %}
+{% macro source_title(card) %}{{ t("model.card_source", model=card.model, dataset=card.dataset, partition=t(part_key[card.key]), n="{:,}".format(card.count or 0), metric=t("model.acc_f1"), source=card.source) }}{% endmacro %}
+<section class="kpis" id="model-cards">
+  <div class="card kpi" data-card="deployed" title="{{ c.deployed.source }}"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.spark() }}</span>
+    <div class="kpi-label">{{ t("model.live_model") }}</div>
+    <div class="kpi-value small-value" translate="no">{{ c.deployed.value }}</div></div>
+    <div class="kpi-foot">{% if not c.deployed.files_ok %}{{ t("model.card_files_missing") }}{% elif c.deployed.fallback %}{{ t("model.card_deployed_foot", fallback=c.deployed.fallback) }}{% else %}{{ data.model_file }}{% endif %}
+      {{ card_status(c.deployed) }}</div></div>
+  {% for key, label, icon, tone in (("ferplus", "model.main_accuracy", icons.chart(), "high"), ("raf", "model.raf_card", icons.users(), "medium")) %}
+  {% set card = c[key] %}
+  <div class="card kpi" data-card="{{ key }}" {% if card.status != "not_measured" %}title="{{ source_title(card) }}"{% endif %}><div class="kpi-body"><span class="kpi-icon {{ tone }}">{{ icon }}</span>
+    <div class="kpi-label">{{ t(label) }}</div>
+    {% if card.status == "not_measured" %}{{ not_measured(card) }}{% else %}<div class="kpi-value">{{ card.value }}%</div>{% endif %}</div>
+    <div class="kpi-foot">{% if card.status == "not_measured" %}{{ t(reason_key[card.reason]) }}{% elif key == "ferplus" %}{{ t("model.card_ferplus_foot", n="{:,}".format(card.count), f=card.macro_f1) }}{% else %}{{ t("model.raf_foot", n="{:,}".format(card.count), f=card.macro_f1) }}{% endif %}
+      {{ card_status(card) }}</div></div>
+  {% endfor %}
+  {% set s = c.speed %}
+  <div class="card kpi" data-card="speed" {% if s.status != "not_measured" %}title="{{ t('model.card_speed_source', model=s.model, faces=s.faces, source=s.source) }}"{% endif %}><div class="kpi-body"><span class="kpi-icon medium">{{ icons.pulse() }}</span>
+    <div class="kpi-label">{{ t("model.speed_25") }}</div>
+    {% if s.status == "not_measured" %}{{ not_measured(s) }}{% else %}<div class="kpi-value">{{ s.value }}<span class="kpi-unit" translate="no">FPS</span></div>{% endif %}</div>
+    <div class="kpi-foot">{% if s.status == "not_measured" %}{{ t(reason_key[s.reason]) }}{% elif s.benchmark %}{{ t("model.card_speed_foot", fps=s.benchmark.fps, ms=s.benchmark.latency_ms | round | int) }}{% elif s.latency_ms %}{{ t("model.card_speed_bench_foot", ms=s.latency_ms | round | int) }}{% else %}{{ t("model.card_speed_synthetic") }}{% endif %}
+      {{ card_status(s) }}</div></div>
+  {% set card = c.side %}
+  <div class="card kpi" data-card="side" {% if card.status != "not_measured" %}title="{{ source_title(card) }}"{% endif %}><div class="kpi-body"><span class="kpi-icon high">{{ icons.gauge() }}</span>
+    <div class="kpi-label">{{ t("model.side_card") }}</div>
+    {% if card.status == "not_measured" %}{{ not_measured(card) }}{% else %}<div class="kpi-value">{{ card.value }}%</div>{% endif %}</div>
+    <div class="kpi-foot">{% if card.status == "not_measured" %}{{ t(reason_key[card.reason]) }}{% elif card.previous %}{{ t("model.side_foot", f=card.macro_f1, old=card.previous.accuracy) }}{% else %}{{ t("model.card_ferplus_foot", n="{:,}".format(card.count), f=card.macro_f1) }}{% endif %}
+      {{ card_status(card) }}</div></div>
+</section>
+
+{# The cards above never depend on model_report.json (they say "Not measured" themselves); the rest of the page does #}
 {% if not r %}
   <div class="message error">{{ t("model.no_results") }}</div>
 {% else %}
 {% set h = data.headline %}
-
-{# KPI cards: the live mix (config.LIVE_MODEL_SET), real measured numbers from results/*.json (web/model_page.py) #}
-<section class="kpis">
-  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.spark() }}</span>
-    <div class="kpi-label">{{ t("model.live_model") }}</div>
-    <div class="kpi-value small-value" translate="no">{{ data.mix_name }}</div></div>
-    <div class="kpi-foot">{{ t("model.pose_size_aware") if data.live_mix else data.model_file }}</div></div>
-  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon high">{{ icons.chart() }}</span>
-    <div class="kpi-label">{{ t("model.main_accuracy") }}</div>
-    <div class="kpi-value">{{ h.ferplus.accuracy if h.ferplus else "–" }}%</div></div>
-    <div class="kpi-foot">{% if h.ferplus %}{{ t("model.main_accuracy_foot", f=h.ferplus.macro_f1) }}{% endif %}</div></div>
-  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.users() }}</span>
-    <div class="kpi-label">{{ t("model.raf_card") }}</div>
-    <div class="kpi-value">{{ h.raf.accuracy if h.raf else "–" }}%</div></div>
-    <div class="kpi-foot">{% if h.raf %}{{ t("model.raf_foot", n="{:,}".format(data.raf_test_faces or 0), f=h.raf.macro_f1) }}{% endif %}</div></div>
-  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.pulse() }}</span>
-    <div class="kpi-label">{{ t("model.speed_25") }}</div>
-    <div class="kpi-value">{% if h.speed %}{{ t("model.n_fps", n=h.speed.fps) }}{% else %}–{% endif %}</div></div>
-    <div class="kpi-foot">{% if h.speed and h.v6b %}{{ t("model.speed_25_foot_v6b", ms=h.speed.latency_ms | round | int, old=h.speed.old_fps) }}{% elif h.speed and h.new_mix %}{{ t("model.speed_25_foot_v6", ms=h.speed.latency_ms | round | int, old=h.speed.old_fps) }}{% elif h.speed %}{{ t("model.speed_25_foot", ms=h.speed.latency_ms | round | int) }}{% endif %}</div></div>
-  {% if h.side %}
-  {# v3 + v6b: side faces (KDEF 90 deg, 14 test people never trained on) instead of the calibration card #}
-  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon high">{{ icons.gauge() }}</span>
-    <div class="kpi-label">{{ t("model.side_card") }}</div>
-    <div class="kpi-value">{{ h.side.new.accuracy }}%</div></div>
-    <div class="kpi-foot">{{ t("model.side_foot", f=h.side.new.macro_f1, old=h.side.old.accuracy) }}</div></div>
-  {% else %}
-  <div class="card kpi"><div class="kpi-body"><span class="kpi-icon high">{{ icons.gauge() }}</span>
-    <div class="kpi-label">{{ t("model.ece_card") }}</div>
-    <div class="kpi-value">{% if h.ece %}{{ "%.1f" | format(h.ece.after.ece) }}%{% else %}–{% endif %}</div></div>
-    <div class="kpi-foot">{% if h.ece %}{{ t("model.ece_foot_v6" if h.new_mix else "model.ece_foot", before="%.1f" | format(h.ece.before.ece)) }}{% endif %}</div></div>
-  {% endif %}
-</section>
 
 {# Side-face model: previous live mix v3 + v6-arch vs v3 + v6b on the same test faces (results/model_v6b/comparison.json) #}
 {% set v6 = data.v6b_upgrade %}
@@ -180,7 +190,8 @@
     <div class="card-head"><b>{{ icons.chart() }} {{ t("model.upgrade_title") }}</b><span class="muted small">{{ t("model.upgrade_sub") }}</span></div>
     <div class="table-wrap">
       <table class="alerts-table">
-        <thead><tr><th>{{ t("model.test_set") }}</th><th translate="no">v3 + v4b{{ live_tag(not data.new_mix) }}</th>
+        {# Stage A fix: v3 + v4b is LIVE only when config.py loads it (it showed LIVE while v3 + v6b was live) #}
+        <thead><tr><th>{{ t("model.test_set") }}</th><th translate="no">v3 + v4b{{ live_tag(not data.new_mix and not data.v6b) }}{% if data.new_mix or data.v6b %} <span class="pill medium">{{ t("model.status_previous") }}</span>{% endif %}</th>
           <th translate="no">v3 + v6-arch{{ live_tag(data.new_mix) }}{% if data.v6b %} <span class="pill medium">{{ t("model.status_previous") }}</span>{% endif %}</th></tr></thead>
         <tbody>
         {% for row in up.rows %}
@@ -372,7 +383,7 @@
         <tbody>
         {% for s in data.speed %}
           <tr class="{{ 'live-row' if s.what == live_row }}">
-            <td>{% if s.what == "cnn_every" %}{{ t("model.cnn_every_row", n=s.n) }}{% elif s.what == "all_on" %}{{ t("model.all_on_row_old") if data.new_mix else t("model.all_on_row") }}{% elif s.what == "old_mix" %}{{ t("model.old_mix_row") }}{% elif s.what == "new_mix" %}{{ t("model.new_mix_row") }}{% if data.v6b %} ({{ t("model.status_previous") }}){% endif %}{% elif s.what == "v6b_mix" %}{{ t("model.v6b_mix_row") }}{% else %}{{ t("model.w6_row") }}{% endif %}</td>
+            <td>{% if s.what == "cnn_every" %}{{ t("model.cnn_every_row", n=s.n) }}{% elif s.what == "all_on" %}{{ t("model.all_on_row_old") if (data.new_mix or data.v6b) else t("model.all_on_row") }}{% elif s.what == "old_mix" %}{{ t("model.old_mix_row") }}{% elif s.what == "new_mix" %}{{ t("model.new_mix_row") }}{% if data.v6b %} ({{ t("model.status_previous") }}){% endif %}{% elif s.what == "v6b_mix" %}{{ t("model.v6b_mix_row") }}{% else %}{{ t("model.w6_row") }}{% endif %}</td>
             <td>{{ s.faces }}</td><td><b>{{ s.fps }}</b></td>
             <td>{% if s.latency_ms %}{{ t("common.n_ms", n=s.latency_ms | round | int) }}{% else %}–{% endif %}</td></tr>
         {% endfor %}
