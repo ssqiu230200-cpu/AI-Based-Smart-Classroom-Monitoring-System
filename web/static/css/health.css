@@ -1,23 +1,132 @@
-/* Health page (head of department only) */
-.health-status { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 16px 20px; }
-.health-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--muted); flex: none; }
-.health-dot.green { background: var(--high); box-shadow: 0 0 12px var(--high); }
-.health-dot.yellow { background: #E8B931; box-shadow: 0 0 12px #E8B931; }
-.health-dot.red { background: var(--low); box-shadow: 0 0 12px var(--low); }
-.health-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-.health-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
-.health-list dt { color: var(--muted); }
-.health-list dd { margin: 0; font-weight: 600; text-align: end; }
-.health-lan { margin-bottom: 18px; }
-.lan-link { display: flex; gap: 18px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+/* System Health page (head of department only) - Dec 2026: 4 levels, same theme variables (purple + gold,
+   engagement colours from style.css), no new fonts, no animations. Logical properties (inline-start / end)
+   so Kurdish right-to-left mirrors by itself. Status is shown by icon + words, never by colour alone. */
+
+/* ---------------- level 1: overall status ---------------- */
+.health-status { margin-bottom: 18px; padding: 14px 18px; }
+.health-status-row { display: flex; align-items: center; gap: 14px; }
+.health-icon { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); }
+.health-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6;
+  stroke-linecap: round; stroke-linejoin: round; display: none; }
+.health-status[data-state="green"] .health-icon { color: var(--high); background: var(--high-soft); }
+.health-status[data-state="yellow"] .health-icon { color: #E8B931; background: rgba(232, 185, 49, 0.14); }
+.health-status[data-state="red"] .health-icon { color: var(--low); background: var(--low-soft); }
+.health-status[data-state="offline"] .health-icon, .health-status[data-state="loading"] .health-icon { color: var(--muted); }
+.health-status[data-state="green"] .i-ok, .health-status[data-state="yellow"] .i-warn,
+.health-status[data-state="red"] .i-bad, .health-status[data-state="offline"] .i-off,
+.health-status[data-state="loading"] .i-off { display: block; }
+.health-status-main { flex: 1; min-width: 0; }
+.health-status-line { margin: 0; font-size: 15px; line-height: 1.4; }
+.health-status-line b { margin-inline-end: 6px; }
+.health-status-action { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.health-more { margin-inline-start: 6px; font-size: 11px; }
+.health-status-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.health-diag { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.health-diag summary, .health-more-numbers summary, .health-tech summary {
+  cursor: pointer; font-size: 13px; color: var(--muted); list-style-position: inside; }
+.diag-list { margin: 8px 0 0; padding-inline-start: 20px; display: grid; gap: 8px; }
+.diag-item { padding: 8px 10px; border-radius: 8px; border-inline-start: 3px solid var(--muted);
+  background: rgba(255, 255, 255, 0.03); font-size: 13px; }
+.diag-item.red { border-inline-start-color: var(--low); }
+.diag-item.yellow { border-inline-start-color: #E8B931; }
+.diag-item p { margin: 2px 0 0; color: var(--muted); }
+.diag-item .diag-action { color: var(--text); }
+
+/* ---------------- level 2: four metric cards ---------------- */
+.health-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.metric-card { display: flex; flex-direction: column; min-height: 148px; }
+.metric-card .card-title { margin-bottom: 8px; }
+.metric-body { display: flex; align-items: center; gap: 14px; }
+.metric-big { margin: 0; font-size: 30px; font-weight: 600; line-height: 1.1; color: var(--gold-light);
+  font-variant-numeric: tabular-nums; }
+.metric-big small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.metric-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.metric-state { margin: auto 0 0; padding-top: 8px; font-size: 12px; font-weight: 600; color: var(--high); }
+.metric-state::before { content: "● "; }
+[data-state="busy"] .metric-state, [data-state="slow"] .metric-state, [data-state="late"] .metric-state { color: #E8B931; }
+[data-state="busy"] .metric-state::before, [data-state="slow"] .metric-state::before,
+[data-state="late"] .metric-state::before { content: "▲ "; }
+[data-state="full"] .metric-state, [data-state="very_slow"] .metric-state,
+[data-state="not_connected"] .metric-state { color: var(--low); }
+[data-state="full"] .metric-state::before, [data-state="very_slow"] .metric-state::before,
+[data-state="not_connected"] .metric-state::before { content: "✕ "; }
+.metric-card.is-waiting .metric-state { display: none; }
+.metric-wait { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.metric-wait svg { width: 18px; height: 18px; }
+.metric-card.is-stale .metric-big, .health-stale .metric-big, .health-stale .health-grid,
+.health-stale .health-ai { opacity: 0.45; }
+.metric-card.is-stale .metric-state { color: var(--muted); }
+.metric-card.is-stale .metric-state::before { content: "⏸ "; }
+.ring { width: 64px; height: 64px; flex: none; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 7; }
+.ring-track { stroke: rgba(255, 255, 255, 0.08); }
+.ring-value { stroke: var(--primary-2); stroke-linecap: round; stroke-dasharray: 0 164; }
+[data-state="busy"] .ring-value { stroke: #E8B931; }
+[data-state="full"] .ring-value { stroke: var(--low); }
+.bar { height: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 8px; }
+.bar span { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--primary-2); }
+[data-state="busy"] .bar span { background: #E8B931; }
+[data-state="full"] .bar span { background: var(--low); }
+
+/* no lesson: the last lesson's saved numbers (not live) */
+.last-lesson { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-bottom: 18px; padding: 12px 18px; }
+.last-lesson-head { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.last-lesson-list { display: flex; gap: 22px; margin: 0; flex-wrap: wrap; }
+.last-lesson-list div { display: flex; gap: 6px; font-size: 13px; }
+.last-lesson-list dt { color: var(--muted); }
+.last-lesson-list dd { margin: 0; font-weight: 600; }
+.last-lesson .btn { margin-inline-start: auto; }
+
+/* ---------------- level 3: AI Model Supervisor + capture calibration ---------------- */
+.health-ai { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; margin-bottom: 18px; }
+.model-chip { margin-inline-start: auto; font-size: 11px; font-weight: 500; }
+.sup-top { display: flex; gap: 22px; align-items: center; margin: 12px 0 4px; flex-wrap: wrap; }
+.sup-reads { min-width: 120px; }
+.sup-bars { flex: 1; min-width: 220px; display: grid; gap: 10px; }
+.hbar { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; font-size: 13px; }
+.hbar .bar { grid-column: 1 / -1; margin-top: 2px; }
+.hbar-label { color: var(--muted); }
+.calib-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.calib-item { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); text-align: center; }
+.calib-name { font-size: 12px; color: var(--muted); }
+.calib-limit { font-size: 20px; color: var(--gold-light); font-variant-numeric: tabular-nums; }
+.calib-counts, .calib-rate { white-space: nowrap; font-size: 11px; }
+.health-more-numbers { margin-top: 10px; }
+.health-warnings { list-style: none; padding: 0; margin: 4px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.health-warnings li { padding: 7px 12px; border-radius: 8px; font-size: 13px; }
+.health-warnings li.warn { background: var(--low-soft); color: var(--low); }
+.health-warnings li.warn::before { content: "▲ "; }
+.health-warnings li.ok { background: var(--high-soft); color: var(--high); }
+.health-warnings li.ok::before { content: "✓ "; }
+.health-table { min-width: 320px; }
+.health-sub { font-size: 13px; margin: 10px 0 0; font-weight: 600; }
+
+/* ---------------- level 4: network + technical details ---------------- */
+.health-lan { margin-bottom: 14px; padding: 12px 18px; }
+.lan-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lan-icon svg { width: 20px; height: 20px; color: var(--primary-2); }
+.lan-text { display: flex; flex-direction: column; }
+.lan-toggle { margin: 0 0 0 auto; margin-inline-start: auto; }
+.lan-url-line { margin: 8px 0 0; font-size: 13px; }
+.lan-link { display: flex; gap: 18px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
 .lan-qr { background: #fff; padding: 6px; border-radius: 8px; width: 150px; }
 .lan-qr svg { width: 100%; height: auto; display: block; }
-.lan-url { font-size: 18px; word-break: break-all; }
-.health-warnings { list-style: none; padding: 0; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 6px; }
-.health-warnings li { padding: 8px 12px; border-radius: 8px; font-size: 13px; }
-.health-warnings li.warn { background: var(--low-soft); color: var(--low); }
-.health-warnings li.ok { background: var(--high-soft); color: var(--high); }
-.health-table { min-width: 360px; }
-.health-sub { font-size: 13px; margin: 10px 0 0; font-weight: 600; }
-@media (max-width: 1100px) { .health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .health-grid { grid-template-columns: 1fr; } }
+.lan-url { font-size: 15px; word-break: break-all; }
+.health-tech { padding: 12px 18px; }
+.health-tech summary svg { width: 15px; height: 15px; vertical-align: -2px; }
+.health-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 10px 0 0; font-size: 13px; max-width: 520px; }
+.health-list dt { color: var(--muted); }
+.health-list dd { margin: 0; font-weight: 600; text-align: end; }
+
+@media (max-width: 1100px) {
+  .health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .health-ai { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .health-grid { grid-template-columns: 1fr; }
+  .health-status-row { flex-wrap: wrap; }
+  .health-status-side { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
+  .calib-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

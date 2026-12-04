@@ -1,5 +1,7 @@
-{# Health page (head of department only): how the laptop, camera and AI model are doing now.
-   Numbers from /api/health every 5 s (static/js/health.js). It only shows and warns - nothing changes by itself. #}
+{# System Health (head of department only): how the laptop, camera and AI model are doing now.
+   Numbers from /api/health every 5 s (static/js/health.js). It only shows and warns - nothing changes by itself.
+   Dec 2026: four levels - 1 overall status, 2 four metric cards, 3 AI Model Supervisor + capture calibration,
+   4 network + technical details. Same page, same cards, colours and fonts; messages from web/diagnostics.py. #}
 {% extends "base.html" %}
 {% import "_icons.html" as icons %}
 {% block title %}{{ t("health.nav") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
@@ -14,84 +16,156 @@
   <span class="pill high">{{ icons.lock() }} {{ t("health.numbers_only") }}</span>
 </header>
 
-<section class="card health-status" id="health-status" data-refresh="{{ refresh_seconds }}">
-  <span class="health-dot" id="status-dot"></span>
-  <div><b id="status-name">…</b> <span id="status-reason" class="muted"></span></div>
+{# ---- level 1: overall status ---- #}
+<section class="card health-status" id="health-status" data-refresh="{{ refresh_seconds }}" data-state="loading">
+  <div class="health-status-row">
+    <span class="health-icon" id="status-icon" aria-hidden="true">
+      <svg class="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      <svg class="i-warn" viewBox="0 0 24 24"><path d="M12 7v6M12 16.8v.2" /></svg>
+      <svg class="i-bad" viewBox="0 0 24 24"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9" /></svg>
+      <svg class="i-off" viewBox="0 0 24 24"><path d="M6 12h12" /></svg>
+    </span>
+    <div class="health-status-main" role="status" aria-live="polite">
+      <p class="health-status-line"><b id="status-name">{{ t("health.loading") }}</b>
+        <span id="status-title"></span>
+        <span class="chip health-more" id="status-more" hidden></span></p>
+      <p class="health-status-action" id="status-action" hidden></p>
+    </div>
+    <div class="health-status-side">
+      <button type="button" class="btn btn-light btn-small" id="check-again">{{ icons.refresh() }} {{ t("health.check_again") }}</button>
+      <span class="muted small" id="status-updated">&nbsp;</span>
+    </div>
+  </div>
+  <details class="health-diag" id="health-diag" hidden>
+    <summary>{{ t("health.view_diagnostics") }}</summary>
+    <ol class="diag-list" id="diag-list"></ol>
+  </details>
 </section>
 
-<section class="health-grid">
-  <div class="card"><h2 class="card-title">{{ icons.pulse() }} {{ t("health.laptop") }}</h2>
-    <dl class="health-list">
-      <dt>{{ t("health.cpu") }}</dt><dd id="h-cpu">–</dd>
-      <dt>{{ t("health.ram") }}</dt><dd id="h-ram">–</dd>
-      <dt>{{ t("health.uptime") }}</dt><dd id="h-uptime">–</dd>
-    </dl></div>
-  <div class="card"><h2 class="card-title">{{ icons.camera() }} {{ t("health.camera") }}</h2>
-    <dl class="health-list">
-      <dt>{{ t("health.camera_connected") }}</dt><dd id="h-camera">–</dd>
-      <dt>{{ t("health.resolution") }}</dt><dd id="h-resolution">–</dd>
-      <dt>{{ t("health.camera_fps") }}</dt><dd id="h-camera-fps">–</dd>
-    </dl></div>
-  <div class="card"><h2 class="card-title">{{ icons.spark() }} {{ t("health.processing") }}</h2>
-    <dl class="health-list">
-      <dt>{{ t("health.processing_fps") }}</dt><dd id="h-fps">–</dd>
-      <dt>{{ t("health.ms_per_face") }}</dt><dd id="h-ms-face">–</dd>
-      <dt>{{ t("health.delay") }}</dt><dd id="h-delay">–</dd>
-      <dt>{{ t("health.model_set") }}</dt><dd id="h-model">–</dd>
-    </dl></div>
-  <div class="card"><h2 class="card-title">{{ icons.clock() }} {{ t("health.data") }}</h2>
-    <dl class="health-list">
-      <dt>{{ t("health.database_size") }}</dt><dd id="h-db">–</dd>
-      <dt>{{ t("health.last_backup") }}</dt><dd id="h-backup">–</dd>
-    </dl></div>
+{# ---- level 2: four metric cards (same place as before) ---- #}
+<section class="health-grid" id="health-cards">
+  <div class="card metric-card" id="card-cpu">
+    <h2 class="card-title">{{ icons.pulse() }} {{ t("health.cpu") }}</h2>
+    <div class="metric-body">
+      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="ring-track" cx="32" cy="32" r="26" /><circle class="ring-value" id="cpu-ring" cx="32" cy="32" r="26" />
+      </svg>
+      <div><p class="metric-big" id="h-cpu">–</p><p class="metric-state" id="cpu-state"></p></div>
+    </div>
+  </div>
+  <div class="card metric-card" id="card-ram">
+    <h2 class="card-title">{{ icons.gauge() }} {{ t("health.ram") }}</h2>
+    <p class="metric-big" id="h-ram">–</p>
+    <div class="bar" role="presentation"><span id="ram-bar"></span></div>
+    <p class="metric-sub" id="h-ram-detail">&nbsp;</p>
+    <p class="metric-state" id="ram-state"></p>
+  </div>
+  <div class="card metric-card" id="card-camera">
+    <h2 class="card-title">{{ icons.camera() }} {{ t("health.camera") }}</h2>
+    <div class="metric-live"><p class="metric-big"><span id="h-fps">–</span> <small>{{ t("health.fps") }}</small></p>
+      <p class="metric-sub" id="h-camera-info">&nbsp;</p></div>
+    <p class="metric-wait" hidden>{{ icons.clock() }} {{ t("health.waiting_lesson") }}</p>
+    <p class="metric-state" id="camera-state"></p>
+  </div>
+  <div class="card metric-card" id="card-processing">
+    <h2 class="card-title">{{ icons.spark() }} {{ t("health.processing") }}</h2>
+    <div class="metric-live"><p class="metric-big"><span id="h-processing">–</span> <small>ms</small></p>
+      <p class="metric-sub" id="h-ms-face">&nbsp;</p></div>
+    <p class="metric-wait" hidden>{{ icons.clock() }} {{ t("health.waiting_lesson") }}</p>
+    <p class="metric-state" id="processing-state"></p>
+  </div>
 </section>
 
+{# no lesson running: the last lesson's saved numbers (clearly not live) #}
+<section class="card last-lesson" id="last-lesson" hidden>
+  <p class="last-lesson-head"><b>{{ t("health.last_lesson") }}</b> <span class="muted small" id="ll-when"></span>
+    <span class="chip">{{ t("health.saved_numbers") }}</span></p>
+  <dl class="last-lesson-list">
+    <div><dt>{{ t("health.cpu") }}</dt><dd id="ll-cpu"></dd></div>
+    <div><dt>{{ t("health.fps") }}</dt><dd id="ll-fps"></dd></div>
+    <div><dt>{{ t("health.inference") }}</dt><dd id="ll-ms"></dd></div>
+  </dl>
+  <a class="btn btn-light btn-small" id="ll-link" href="#">{{ t("health.open_report") }}</a>
+</section>
+
+{# ---- level 3: AI Model Supervisor + capture calibration ---- #}
+<section class="health-ai">
+  <div class="card supervisor-card">
+    <h2 class="card-title">{{ icons.spark() }} {{ t("health.supervisor_title") }}
+      <span class="chip model-chip">{{ t("health.model_set") }}: <b id="h-model">–</b></span></h2>
+    <p class="card-note">{{ t("health.supervisor_note") }}</p>
+    <div class="sup-top">
+      <div class="sup-reads"><p class="metric-big" id="sup-reads">0</p>
+        <p class="metric-sub">{{ t("health.face_reads") }} · {{ t("health.this_lesson") }}</p>
+        <p class="metric-sub" id="sup-reads-recent">&nbsp;</p></div>
+      <div class="sup-bars">
+        <div class="hbar"><span class="hbar-label">{{ t("health.agree") }}</span><b id="sup-agree">–</b>
+          <div class="bar"><span id="sup-agree-bar"></span></div></div>
+        <div class="hbar"><span class="hbar-label">{{ t("health.low_confidence") }}</span><b id="sup-lowconf">–</b>
+          <div class="bar"><span id="sup-lowconf-bar"></span></div></div>
+      </div>
+    </div>
+    <ul class="health-warnings" id="sup-warnings"></ul>
+    <details class="health-more-numbers" id="sup-more" hidden>
+      <summary>{{ t("health.more_model_numbers") }}</summary>
+      <div class="table-wrap">
+        <table class="alerts-table health-table">
+          <thead><tr><th></th><th>{{ t("health.this_lesson") }}</th><th>{{ t("health.last_10_min") }}</th></tr></thead>
+          <tbody id="sup-rows"></tbody>
+        </table>
+      </div>
+      <h3 class="health-sub">{{ t("health.emotion_mix") }}</h3>
+      <div class="table-wrap">
+        <table class="alerts-table health-table">
+          <thead><tr><th></th><th>{{ t("health.this_lesson") }}</th><th>{{ t("health.last_10_min") }}</th></tr></thead>
+          <tbody id="sup-emotions"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  <div class="card calibration-card">
+    <h2 class="card-title">{{ icons.gauge() }} {{ t("health.capture_title") }}</h2>
+    <div class="calib-row" id="calib-row"></div>
+    <details class="health-more-numbers">
+      <summary>{{ t("health.calibration_how") }}</summary>
+      <p class="card-note">{{ t("health.calibration_note") }}</p>
+      <p class="card-note" id="calib-learned"></p>
+    </details>
+  </div>
+</section>
+
+{# ---- level 4: network + technical details ---- #}
 {# LAN mode: OFF by default. Saved now, used at the next start (the server must listen on 0.0.0.0). #}
 <section class="card health-lan">
-  <h2 class="card-title">{{ icons.users() }} {{ t("health.lan_title") }}</h2>
-  <label class="toggle-row"><span>{{ t("health.lan_switch") }}</span>
-    <input type="checkbox" class="toggle" id="lan-switch" {% if lan.saved_on %}checked{% endif %}></label>
+  <div class="lan-row">
+    <span class="lan-icon" aria-hidden="true">{{ icons.users() }}</span>
+    <div class="lan-text"><b>{{ t("health.lan_title") }}</b>
+      <span class="muted small">{% if lan.listening %}{{ t("health.lan_on_now") }}{% else %}{{ t("health.lan_off_now") }}{% endif %}</span></div>
+    <label class="toggle-row lan-toggle"><span>{{ t("health.lan_switch") }}</span>
+      <input type="checkbox" class="toggle" id="lan-switch" {% if lan.saved_on %}checked{% endif %}></label>
+  </div>
   <p class="card-note" id="lan-message" {% if lan.saved_on == lan.listening %}hidden{% endif %}>{{ t("health.lan_restart") }}</p>
   {% if lan.listening and lan.url %}
-    <div class="lan-link">
-      <div class="lan-qr">{{ lan.qr | safe }}</div>
-      <div><p>{{ t("health.lan_open") }}</p><p class="lan-url"><b>{{ lan.url }}</b></p>
-        <p class="card-note">{{ t("health.lan_note") }}</p></div>
-    </div>
+    <p class="lan-url-line">{{ t("health.lan_open") }} <b class="lan-url">{{ lan.url }}</b></p>
+    <details class="health-more-numbers"><summary>{{ t("health.show_qr") }}</summary>
+      <div class="lan-link"><div class="lan-qr">{{ lan.qr | safe }}</div><p class="card-note">{{ t("health.lan_note") }}</p></div>
+    </details>
   {% elif lan.listening %}
     <p class="card-note">{{ t("health.lan_no_network") }}</p>
-  {% else %}
-    <p class="card-note">{{ t("health.lan_off_note") }}</p>
   {% endif %}
 </section>
 
-{# AI Model Supervisor: numbers of the face reads, this lesson + last 10 minutes #}
-<section class="card table-card">
-  <h2 class="card-title">{{ icons.spark() }} {{ t("health.supervisor_title") }}</h2>
-  <p class="card-note">{{ t("health.supervisor_note") }}</p>
-  <ul class="health-warnings" id="sup-warnings"></ul>
-  <div class="table-wrap">
-    <table class="alerts-table health-table">
-      <thead><tr><th></th><th>{{ t("health.this_lesson") }}</th><th>{{ t("health.last_10_min") }}</th></tr></thead>
-      <tbody id="sup-rows"></tbody>
-    </table>
-  </div>
-  <h3 class="health-sub">{{ t("health.emotion_mix") }}</h3>
-  <div class="table-wrap">
-    <table class="alerts-table health-table">
-      <thead><tr><th></th><th>{{ t("health.this_lesson") }}</th><th>{{ t("health.last_10_min") }}</th></tr></thead>
-      <tbody id="sup-emotions"></tbody>
-    </table>
-  </div>
-  <h3 class="health-sub">{{ t("health.capture_title") }}</h3>
-  <div class="table-wrap">
-    <table class="alerts-table health-table">
-      <thead><tr><th></th><th>{{ t("capstatus.yes") }}</th><th>{{ t("capstatus.no") }}</th>
-        <th>{{ t("capstatus.yes_rate") }}</th><th>{{ t("capstatus.threshold_now") }}</th></tr></thead>
-      <tbody id="sup-capture"></tbody>
-    </table>
-  </div>
-</section>
+<details class="card health-tech">
+  <summary>{{ icons.clock() }} {{ t("health.technical_details") }}</summary>
+  <dl class="health-list">
+    <dt>{{ t("health.uptime") }}</dt><dd id="h-uptime">–</dd>
+    <dt>{{ t("health.resolution") }}</dt><dd id="h-resolution">–</dd>
+    <dt>{{ t("health.camera_fps") }}</dt><dd id="h-camera-fps">–</dd>
+    <dt>{{ t("health.delay") }}</dt><dd id="h-delay">–</dd>
+    <dt>{{ t("health.database_size") }}</dt><dd id="h-db">–</dd>
+    <dt>{{ t("health.last_backup") }}</dt><dd id="h-backup">–</dd>
+  </dl>
+</details>
 {% endblock %}
 
 {% block scripts %}<script src="{{ url_for('static', filename='js/health.js') }}"></script>{% endblock %}
