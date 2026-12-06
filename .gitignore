@@ -6,7 +6,7 @@ dataset/
 fer2013.zip
 # RAF-DB (academic licence: never commit, upload or share images, labels or the download link)
 dataset/RAF-DB/
-# KDEF (Lundqvist, Flykt & Ãƒâ€“hman 1998 - non-commercial research licence: never commit, upload or share)
+# KDEF (Lundqvist, Flykt & Ohman 1998 - non-commercial research licence: never commit, upload or share)
 dataset/KDEF/
 # Cached face arrays made from the datasets (never commit or share)
 *.npz
@@ -46,7 +46,7 @@ __pycache__/
 # Current online link (start_online.bat; deleted when it stops)
 online_link.txt
 
-# Kaggle API token (kept only in C:\Users\MacBook\.kaggle, never in the project) and the FER2013 CSV (deleted after training)
+# Kaggle API token (kept only in the user profile, never in the project) and the FER2013 CSV (deleted after training)
 kaggle.json
 .kaggle/
 fer2013.csv
@@ -84,6 +84,8 @@ emotion_model_*.onnx
 !web/static/**/*.jpg
 !web/static/**/*.webp
 !web/static/**/*.svg
+# README screenshots (simulated classroom only - no real faces, names or lessons)
+!docs/screenshots/*.png
 # Encryption keys and credentials
 *.key
 *.pem
@@ -98,3 +100,6 @@ backups/
 *.log
 .pytest_cache/
 tmp/
+# Local tool settings and private screenshots
+.claude/
+results/screenshots/

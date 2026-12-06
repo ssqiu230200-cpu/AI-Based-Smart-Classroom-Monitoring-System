@@ -107,7 +107,7 @@ class TestPages(unittest.TestCase):
         app.config["ENGINE"] = DemoEngine(seed=0)
         app.config["TESTING"] = True
         self.client = app.test_client()
-        password = next(a["password"] for a in db.DEFAULT_ACCOUNTS if a["email"] == ADMIN["email"])
+        password = db.first_run_password(next(a for a in db.DEFAULT_ACCOUNTS if a["email"] == ADMIN["email"]))
         self.client.post("/login", data={**ADMIN, "password": password})
         self.admin = db.get_user_by_email(ADMIN["email"])
 

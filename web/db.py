@@ -30,11 +30,30 @@ from web import migrations, passwords
 
 import config
 
-# Created automatically the first time the app starts (CHANGE these passwords after the first login)
+# Created automatically the first time the app starts. No password is written in the code: each account gets a
+# RANDOM first password, printed once in the console at that first start (or taken from the environment variable
+# below, if it is set). Change it after the first login (Settings & Help -> Account).
 DEFAULT_ACCOUNTS = [
-    {"name": "Demo Teacher", "email": "teacher@smartclassroom.local", "password": "<removed>", "role": "Teacher"},
-    {"name": "Administrator", "email": "admin@smartclassroom.local", "password": "<removed>", "role": "Administrator"},
+    {"name": "Demo Teacher", "email": "teacher@smartclassroom.local", "role": "Teacher",
+     "password_env": "SMART_CLASSROOM_TEACHER_PASSWORD"},
+    {"name": "Administrator", "email": "admin@smartclassroom.local", "role": "Administrator",
+     "password_env": "SMART_CLASSROOM_ADMIN_PASSWORD"},
 ]
+FIRST_PASSWORDS_KEY = "first_password_hashes"     # settings row: {email: hash of the first password} - hashes only
+TEST_ACCOUNTS_FILE = os.path.join(config.BASE_DIR, "tests", "test_accounts.json")   # automated tests only
+
+
+def first_run_password(account):
+    """The first password of a default account: the environment variable if set; during automated tests the
+    throwaway test password (tests/test_accounts.json, temporary test databases only); otherwise random."""
+    import secrets
+    from_env = os.environ.get(account["password_env"])
+    if from_env:
+        return from_env
+    if config.RUNNING_TESTS and os.path.exists(TEST_ACCOUNTS_FILE):
+        with open(TEST_ACCOUNTS_FILE, encoding="utf-8") as f:
+            return json.load(f)[account["email"]]
+    return secrets.token_urlsafe(12)
 
 # Administrator = head of department. Viewer = read-only (e.g. the supervisor watching online):
 # sees every page's numbers, but cannot start/stop lessons or change anything.
@@ -345,9 +364,16 @@ def init_db():
         first_run = db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
     created = []
     if first_run:
+        first_hashes = {}
         for account in DEFAULT_ACCOUNTS:
-            create_user(**account)
-        created = DEFAULT_ACCOUNTS
+            password = first_run_password(account)
+            user_id = create_user(account["name"], account["email"], password, account["role"])
+            first_hashes[account["email"]] = get_user(user_id)["password_hash"]
+            created.append({"name": account["name"], "email": account["email"], "role": account["role"],
+                            "password": password})        # shown ONCE in the console by app.py, never saved
+        with connect() as db:
+            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                       (FIRST_PASSWORDS_KEY, json.dumps(first_hashes)))
     # The default teacher needs a class to start a lesson
     teacher = get_user_by_email(DEFAULT_ACCOUNTS[0]["email"])
     if teacher and not list_classes(teacher["id"]):
@@ -452,20 +478,16 @@ def update_account(user_id, name, email):
     return True
 
 
-_DEFAULT_PASSWORD_CHECKED = {}      # (email, password hash) -> True/False, in memory only
-
-
 def uses_default_password(user):
-    """True while an account still has the password it was created with (<removed> / <removed>).
-    Speed: the check (scrypt) takes 0.25-0.75 s and every page asks it for the warning banner, so the answer is
-    remembered for this exact password hash. A new password = a new hash = checked again (same answer as before)."""
-    default = next((a["password"] for a in DEFAULT_ACCOUNTS if a["email"] == user["email"]), None)
-    if default is None:
+    """True while a default account still has the first password it was created with: its password hash is still
+    the hash saved at the first start (settings row FIRST_PASSWORDS_KEY). A changed password = a new hash = False.
+    No password is compared (nothing is written in the code), so this is instant for the warning banner."""
+    if not any(a["email"] == user["email"] for a in DEFAULT_ACCOUNTS):
         return False
-    key = (user["email"], user["password_hash"])
-    if key not in _DEFAULT_PASSWORD_CHECKED:
-        _DEFAULT_PASSWORD_CHECKED[key] = passwords.verify(user["password_hash"], default)
-    return _DEFAULT_PASSWORD_CHECKED[key]
+    with connect() as db:
+        row = db.execute("SELECT value FROM settings WHERE key = ?", (FIRST_PASSWORDS_KEY,)).fetchone()
+    first = json.loads(row["value"]).get(user["email"]) if row else None
+    return first is not None and first == user["password_hash"]
 
 
 def add_login_event(email, success, address):

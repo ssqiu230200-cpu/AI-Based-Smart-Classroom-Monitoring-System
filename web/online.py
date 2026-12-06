@@ -56,6 +56,6 @@ def current_link():
 
 
 def accounts_with_default_password():
-    """Emails of accounts that still use their first password (<removed> / <removed>)."""
+    """Emails of accounts that still use their first password (made at the first start)."""
     users = [db.get_user(u["id"]) for u in db.list_users()]
     return [u["email"] for u in users if u is not None and db.uses_default_password(u)]

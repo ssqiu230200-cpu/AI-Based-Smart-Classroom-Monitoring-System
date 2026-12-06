@@ -1,0 +1,5 @@
+{
+ "_comment": "Test-only passwords for the temporary test databases made by the automated tests. A real installation never uses these: it creates random first passwords (web/db.py first_run_password).",
+ "teacher@smartclassroom.local": "tpass4821",
+ "admin@smartclassroom.local": "apass4821"
+}

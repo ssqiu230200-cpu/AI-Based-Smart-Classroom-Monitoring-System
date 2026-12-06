@@ -13,41 +13,69 @@ from web import db
 
 
 class TestDefaultPasswordCheck(unittest.TestCase):
-    """Change 1: the slow password check is remembered per password hash - the answer stays the same."""
+    """Change 1 (Dec 2026 version): the "still the first password?" check compares the password HASH with the hash
+    saved at the first start - instant, and no password is written in the code."""
 
     def setUp(self):
         folder = tempfile.mkdtemp()
         self.patch = mock.patch.object(config, "DATABASE_PATH", os.path.join(folder, "t.db"))
         self.patch.start()
-        db._DEFAULT_PASSWORD_CHECKED.clear()
+        db.init_db()
 
     def tearDown(self):
         self.patch.stop()
 
-    def user(self, password, email=None):
-        email = email or db.DEFAULT_ACCOUNTS[0]["email"]
-        return {"email": email, "password_hash": generate_password_hash(password)}
+    def account(self, i=0):
+        return db.get_user_by_email(db.DEFAULT_ACCOUNTS[i]["email"])
 
-    def test_default_password_found(self):
-        self.assertTrue(db.uses_default_password(self.user(db.DEFAULT_ACCOUNTS[0]["password"])))
+    def test_first_password_found(self):
+        self.assertTrue(db.uses_default_password(self.account(0)))
+        self.assertTrue(db.uses_default_password(self.account(1)))
 
-    def test_new_password_is_checked_again(self):
-        old = self.user(db.DEFAULT_ACCOUNTS[0]["password"])
+    def test_changed_password_is_not_default(self):
+        old = self.account(0)
+        changed = {"email": old["email"], "password_hash": generate_password_hash("A-new-password-7")}
+        self.assertFalse(db.uses_default_password(changed))                            # new hash -> not default
         self.assertTrue(db.uses_default_password(old))
-        self.assertFalse(db.uses_default_password(self.user("A-new-password-7")))   # new hash -> new answer
-        self.assertTrue(db.uses_default_password(old))
 
-    def test_remembered_not_checked_twice(self):
-        user = self.user("Something-else-1")
-        with mock.patch("web.db.passwords.verify", return_value=False) as check:
-            db.uses_default_password(user)
-            db.uses_default_password(user)
-        self.assertEqual(check.call_count, 1)
-
-    def test_own_email_never_checked(self):
+    def test_no_slow_password_check(self):
         with mock.patch("web.db.passwords.verify") as check:
-            self.assertFalse(db.uses_default_password(self.user("x", email="someone@school.edu")))
+            db.uses_default_password(self.account(0))
+            db.uses_default_password(self.account(0))
         check.assert_not_called()
+
+    def test_own_email_never_default(self):
+        self.assertFalse(db.uses_default_password({"email": "someone@school.edu", "password_hash": "x"}))
+
+
+class TestFirstRunPasswords(unittest.TestCase):
+    """No password in the code: a real first start makes a random password per account (or uses the environment)."""
+
+    def test_random_outside_tests(self):
+        with mock.patch.object(config, "RUNNING_TESTS", False):
+            a, b = (db.first_run_password(db.DEFAULT_ACCOUNTS[0]) for _ in range(2))
+        self.assertNotEqual(a, b)
+        self.assertGreaterEqual(len(a), 12)
+
+    def test_environment_variable_wins(self):
+        account = db.DEFAULT_ACCOUNTS[1]
+        with mock.patch.dict(os.environ, {account["password_env"]: "From-the-environment-9"}):
+            self.assertEqual(db.first_run_password(account), "From-the-environment-9")
+
+    def test_no_password_in_the_default_accounts(self):
+        self.assertTrue(all("password" not in account for account in db.DEFAULT_ACCOUNTS))
+
+    def test_first_start_shows_each_password_once_and_saves_only_hashes(self):
+        folder = tempfile.mkdtemp()
+        with mock.patch.object(config, "DATABASE_PATH", os.path.join(folder, "first.db")), \
+                mock.patch.object(config, "RUNNING_TESTS", False):
+            created = db.init_db()
+            self.assertEqual(len(created), 2)
+            for account in created:
+                user = db.get_user_by_email(account["email"])
+                self.assertTrue(db.passwords.verify(user["password_hash"], account["password"]))
+                self.assertNotIn(account["password"], user["password_hash"])
+            self.assertEqual(db.init_db(), [])                                           # second start: nothing new
 
 
 class StalledEngine:

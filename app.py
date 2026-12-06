@@ -1758,11 +1758,13 @@ def run_dashboard(args):
     created = db.init_db()
     apply_capture_switch()           # the head of department's on/off switch (Settings & Help) wins over config.py
     if created:
-        print("Created default accounts (change the passwords after the first login):")
+        # Shown ONCE (random first passwords, nothing written in the code or saved as text) - write them down
+        print("Created the first accounts. Their random first passwords are shown ONLY NOW - write them down and")
+        print("change them after the first login (Settings & Help -> Account):")
         for account in created:
             print(f"  {account['role']:<14} {account['email']}  /  {account['password']}")
 
-    # Online mode: never with a default password (anyone could guess <removed> / <removed>)
+    # Online mode: never with a first (default) password
     if config.ONLINE_MODE:
         weak = online.accounts_with_default_password()
         if weak:
