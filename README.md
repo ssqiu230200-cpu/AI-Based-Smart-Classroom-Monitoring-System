@@ -271,7 +271,7 @@ laptop with the same workload.
 ### 1. Clone and install
 
 ```bat
-git clone https://github.com/<your-account>/AI-Based-Smart-Classroom-Monitoring-System.git
+git clone https://github.com/ssqiu230200-cpu/AI-Based-Smart-Classroom-Monitoring-System.git
 cd AI-Based-Smart-Classroom-Monitoring-System
 py -3.11 -m venv venv
 venv\Scripts\activate
