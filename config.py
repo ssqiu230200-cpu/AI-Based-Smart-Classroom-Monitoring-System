@@ -161,6 +161,11 @@ CAMERA_SOURCE = 0
 # Demo mode (simulated classroom) is OFF: the dashboard shows only real data from the camera.
 # True = "Demo" appears again (Settings camera list, "Use demo mode" button, start_demo.bat) for presentations.
 DEMO_MODE = False
+# v1.0.1 - portable edition fallback: START_SIMULATION.bat (no webcam available) sets this variable for its own
+# dashboard only, so the CLEARLY LABELLED simulated classroom can be shown. This file stays False; the simulated
+# classroom uses its own demo database and every page is marked as simulated data.
+if os.environ.get("SMART_CLASSROOM_SIMULATION") == "1":
+    DEMO_MODE = True
 VIDEO_FOLDER = os.path.join(BASE_DIR, "test_videos")     # put video files here to choose them in Settings
 CAMERA_INDEX = 0                     # kept for older code: same as a numeric CAMERA_SOURCE
 # The camera picture size asked from the camera. Faces are always cut from this FULL picture (only the live

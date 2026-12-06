@@ -129,7 +129,7 @@ class TestRightToLeft(LanguageTestCase):
         page = self.client.get(url).data.decode()
         self.assertIn(f'<html lang="{lang}" dir="{"rtl" if rtl else "ltr"}">', page, url)
         self.assertEqual("css/rtl.css" in page, rtl, url)
-        self.assertEqual("Noto+Sans+Arabic" in page, rtl, url)
+        self.assertEqual("fonts/fonts_arabic.css" in page, rtl, url)     # v1.0.1: bundled Noto Sans Arabic (offline)
 
     def test_only_kurdish_is_right_to_left(self):
         for lang, rtl in (("en", False), ("ms", False), ("ckb", True)):

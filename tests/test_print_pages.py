@@ -44,7 +44,7 @@ class TestPrintPages(unittest.TestCase):
                 rtl = lang == "ckb"
                 self.assertIn(f'<html lang="{lang}" dir="{"rtl" if rtl else "ltr"}">', page, (url, lang))
                 self.assertIn(str(i18n.t(key, lang)), page, (url, lang))
-                self.assertEqual("Noto+Sans+Arabic" in page, rtl, (url, lang))    # Kurdish font only for ckb
+                self.assertEqual("fonts/fonts_arabic.css" in page, rtl, (url, lang))    # Kurdish font only for ckb (bundled, v1.0.1)
 
     def test_sus_questions_are_translated(self):
         page = self.page("/evaluation/sus/print", "ms")

@@ -17,10 +17,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ t("common.smart_classroom_monitor") }}{% endblock %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  {# Speed: the font never blocks the page (offline / slow internet = system font at once, DM Sans when it arrives) #}
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  {# v1.0.1: DM Sans from the project itself (static/fonts, SIL OFL) - the same font with or without internet #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {# Royal Purple & Gold theme (the Login page loads the same file) #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">

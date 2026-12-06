@@ -27,5 +27,11 @@ Models trained on RAF-DB and KDEF are therefore **not** published in this reposi
 See `requirements.txt`: TensorFlow (Apache 2.0), OpenCV (Apache 2.0), NumPy (BSD), scikit-learn (BSD), Matplotlib
 (PSF-based), Flask and Werkzeug (BSD-3-Clause), bcrypt (Apache 2.0), cryptography (Apache 2.0 / BSD), psutil (BSD),
 python-dotenv (BSD), qrcode (BSD), Waitress (ZPL 2.1), ONNX / ONNX Runtime / tf2onnx (Apache 2.0 / MIT). Optional
-online AI client libraries (`google-genai`, `anthropic`) are used only when an API key is configured. Fonts are
-loaded from Google Fonts under the SIL Open Font License.
+online AI client libraries (`google-genai`, `anthropic`) are used only when an API key is configured.
+
+## Fonts (bundled, so the dashboard works offline)
+
+| Font | Licence |
+|---|---|
+| DM Sans (`web/static/fonts/dmsans-*.woff2`) | SIL Open Font License 1.1, Copyright 2014 The DM Sans Project Authors - `web/static/fonts/OFL-DMSans.txt` |
+| Noto Sans Arabic (`web/static/fonts/notosansarabic-*.woff2`) | SIL Open Font License 1.1, Copyright 2022 The Noto Project Authors - `web/static/fonts/OFL-NotoSansArabic.txt` |
