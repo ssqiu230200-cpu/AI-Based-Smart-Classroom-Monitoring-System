@@ -184,6 +184,11 @@ class FakeCamera:
         pass
 
 
+# The YuNet face detector is a separate download (not in the public repository): these checks need it
+YUNET_PRESENT = os.path.exists(config.YUNET_PATH)
+
+
+@unittest.skipUnless(YUNET_PRESENT, "face_detection_yunet.onnx not downloaded (see README)")
 class TestSetupCheck(unittest.TestCase):
     def check(self, picture):
         return camera_check.run_check(FakeCamera(picture), detector_module.FaceDetector("yunet"), seconds=5)
@@ -224,6 +229,8 @@ class TestSetupCheck(unittest.TestCase):
 
 class TestSetupPage(unittest.TestCase):
     def setUp(self):
+        if not YUNET_PRESENT and self._testMethodName == "test_real_check_numbers_only_nothing_saved":
+            self.skipTest("face_detection_yunet.onnx not downloaded (see README)")
         self.folder = tempfile.TemporaryDirectory()
         self.saved = config.DATABASE_PATH
         config.DATABASE_PATH = os.path.join(self.folder.name, "test.db")

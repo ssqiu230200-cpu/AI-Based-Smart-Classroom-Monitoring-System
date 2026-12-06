@@ -68,6 +68,8 @@ class TestFullResolutionCrop(unittest.TestCase):
         self.assertGreater(face.mean(), 0.7)                           # it is the bright face, not a resized frame
 
 
+@unittest.skipUnless(os.path.exists(os.path.join(config.BASE_DIR, "results", "tiled_detection.json")),
+                     "results/tiled_detection.json (an internal measurement file) is not in the public repository")
 class TestResults(unittest.TestCase):
     def test_tile_results_saved(self):
         with open(os.path.join(config.BASE_DIR, "results", "tiled_detection.json")) as f:

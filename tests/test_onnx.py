@@ -50,6 +50,7 @@ class TestBackend(unittest.TestCase):
         self.assertEqual(result.shape, (2, 7))
 
 
+@unittest.skipUnless(os.path.exists(config.MODEL_PATH), "trained model files are not in the public repository (see README)")
 class TestFallback(unittest.TestCase):
     def test_missing_onnx_file_uses_keras(self):
         with mock.patch.object(config, "INFERENCE_BACKEND", "onnx"), \

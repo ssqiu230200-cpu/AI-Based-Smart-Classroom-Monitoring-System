@@ -90,6 +90,7 @@ class TestSettingsCard(PhoneTestCase):
         self.assertIn("No local network found", page)
 
 
+@unittest.skipUnless(os.path.exists(config.YUNET_PATH), "face_detection_yunet.onnx not downloaded (see README)")
 class TestStart(PhoneTestCase):
     def start(self):
         with mock.patch("sys.argv", ["app.py"]), mock.patch.object(dashboard, "make_engine",

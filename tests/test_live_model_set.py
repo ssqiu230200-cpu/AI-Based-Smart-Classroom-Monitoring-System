@@ -23,6 +23,10 @@ def config_with(live_set):
     return values
 
 
+# Trained models are not in the public repository (dataset licences): only the file checks need them
+MODELS_PRESENT = os.path.exists(os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"]))
+
+
 class TestOneLineSwitch(unittest.TestCase):
     def test_v6b_is_live(self):
         # 2026-11-22: the student chose v3 + v6b tuned; side-face limit 60 deg
@@ -34,7 +38,8 @@ class TestOneLineSwitch(unittest.TestCase):
         self.assertEqual(c["CLASS_BIAS"], c["CLASS_BIASES"]["v3+v6b_tuned"])
         self.assertEqual(c["TEMPERATURES"]["v6b"], 0.68)
         self.assertEqual(c["SIDE_FACE_YAW"], 60)
-        self.assertTrue(os.path.exists(c["V4_MODEL_PATH"]))
+        if MODELS_PRESENT:                                   # model files are not in the public repository
+            self.assertTrue(os.path.exists(c["V4_MODEL_PATH"]))
 
     def test_first_v6b_tuning_is_live_retune_is_off(self):
         # 2026-11-25 (student): back to the FIRST v6b tuning (FER+ 80.8, RAF-DB 74.6); re-tune kept as an OFF option
@@ -59,7 +64,8 @@ class TestOneLineSwitch(unittest.TestCase):
         self.assertEqual(c["CLASS_BIAS"], {"angry": 0.0, "disgust": -0.7, "fear": -1.0, "happy": 0.0,
                                            "neutral": 0.7, "sad": 0.0, "surprise": -1.4})
         self.assertEqual(c["TEMPERATURES"]["v6arch"], 0.70)
-        self.assertTrue(os.path.exists(c["V4_MODEL_PATH"]))
+        if MODELS_PRESENT:                                   # model files are not in the public repository
+            self.assertTrue(os.path.exists(c["V4_MODEL_PATH"]))
 
     def test_fallback_is_exactly_the_old_mix(self):
         c = config_with("v3+v4b")
@@ -72,6 +78,7 @@ class TestOneLineSwitch(unittest.TestCase):
         with self.assertRaises(ValueError):
             config_with("v3+v5")
 
+    @unittest.skipUnless(MODELS_PRESENT, "trained model files are not in the public repository (see README)")
     def test_every_old_model_file_is_kept(self):
         for name in ("v3", "v4", "v4b", "v4c", "v6arch", "v6b"):
             self.assertTrue(os.path.exists(os.path.join(config.BASE_DIR, config.MODEL_FILES[name])), name)

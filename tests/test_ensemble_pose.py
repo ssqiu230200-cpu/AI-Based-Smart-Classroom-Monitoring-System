@@ -40,6 +40,12 @@ class FakeModel:
         return mock.Mock(numpy=lambda: np.tile(self.row, (len(batch), 1)))
 
 
+# Trained models are not in the public repository (dataset licences): tests that load them skip without them
+MODELS_PRESENT = os.path.exists(os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"]))
+NO_MODELS = "trained model files are not in the public repository (see README)"
+
+
+@unittest.skipUnless(MODELS_PRESENT, NO_MODELS)
 class TestMixing(unittest.TestCase):
     def classifier(self, with_v4=True):
         clf = classifier_module.EmotionClassifier.__new__(classifier_module.EmotionClassifier)
@@ -123,6 +129,7 @@ class TestHeadTurnWarp(unittest.TestCase):
 
 
 class TestFiles(unittest.TestCase):
+    @unittest.skipUnless(MODELS_PRESENT, NO_MODELS)
     def test_v3_is_never_replaced(self):
         self.assertTrue(os.path.exists(os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"])))
         self.assertNotEqual(config.MODEL_FILES["v3"], config.MODEL_FILES["v4"])

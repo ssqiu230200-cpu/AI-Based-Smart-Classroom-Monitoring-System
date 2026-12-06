@@ -31,6 +31,8 @@ class TestSimulation(unittest.TestCase):
         self.assertLessEqual(robustness_test.change(self.face, 48, 1.6).max(), 255)
 
 
+@unittest.skipUnless(os.path.exists(os.path.join(config.BASE_DIR, "results", "robustness.json")),
+                     "results/robustness.json (an internal measurement file) is not in the public repository")
 class TestResults(unittest.TestCase):
     def setUp(self):
         with open(os.path.join(config.BASE_DIR, "results", "robustness.json")) as f:

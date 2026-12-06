@@ -213,8 +213,8 @@ class TestPage(unittest.TestCase):
 
 class TestModelFilesUnchanged(unittest.TestCase):
     def test_14_model_checksums(self):
-        if not os.path.exists(BASELINE_SUMS):
-            self.skipTest("baseline checksum list not on this computer")
+        if not os.path.exists(BASELINE_SUMS) or not os.path.exists(config.MODEL_PATH):
+            self.skipTest("baseline checksum list or trained model files not on this computer")
         sums = re.findall(r"([0-9a-f]{64})\s+(\S+\.(?:keras|onnx|caffemodel))", open(BASELINE_SUMS).read())
         self.assertEqual(len(sums), 14)
         for digest, name in sums:

@@ -14,6 +14,12 @@ import config
 from tools import gradcam
 
 
+# Trained models and the Grad-CAM pictures (dataset faces) are not in the public repository: skip without them
+MODEL_PRESENT = os.path.exists(config.MODEL_PATH)
+GRADCAM_PRESENT = os.path.exists(os.path.join(config.BASE_DIR, "results", "gradcam", "gradcam.json"))
+
+
+@unittest.skipUnless(MODEL_PRESENT, "trained model files are not in the public repository (see README)")
 class TestGradCam(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -42,6 +48,7 @@ class TestGradCam(unittest.TestCase):
         self.assertEqual(gradcam.band_share(np.ones((48, 48)), gradcam.EYE_ROWS), 14 / 48)   # even spread: 29%
 
 
+@unittest.skipUnless(GRADCAM_PRESENT, "Grad-CAM results (dataset pictures) are not in the public repository")
 class TestResults(unittest.TestCase):
     def test_results_from_the_public_test_set_only(self):
         folder = os.path.join(config.BASE_DIR, "results", "gradcam")
