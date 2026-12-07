@@ -73,7 +73,7 @@ processed in memory and discarded right after classification; students appear on
 | **Teaching support** | An offline, rule-based *Class engagement advisor* and *AI Coach* suggest short actions (a question, a short break, a change of activity) from whole-class numbers only, never about one student. Feedback buttons record what helped. |
 | **Records and reports** | Lesson reports per session, weekly overviews per class, CSV export and print views. |
 | **Teacher and Head of Department dashboards** | Role-based access: *Teacher* (own lessons), *Administrator / Head of Department* (all teachers, classes, department week, system health, user management), *Viewer* (read-only). |
-| **AI Model page** | Shows the deployed model, verified benchmark numbers with their source and date, model history, datasets and a live "Try the model" demonstration on public test faces. |
+| **AI Model page** | Five verified summary cards, the Model Playground (real model on FER2013 test faces, only on request), and a Model Intelligence section with three tabs: per-emotion performance (F1, precision, recall, main confusions, one limitation), previous vs current model with regressions listed, and classroom conditions (camera, light, face size, head direction, speed) with the model and date of every measurement. How the AI works, model history, training datasets and all full evaluation tables are in collapsed sections. |
 | **System Health** | CPU, RAM, camera FPS and processing time, a central diagnostics source with possible causes and safe actions, an AI Model Supervisor (model agreement, low-confidence share). |
 | **Camera Setup Assistant** | Checks light, blur, face size and frame rate before a lesson. |
 | **Three languages** | English, Kurdish Sorani (full right-to-left layout) and Malay. |
@@ -384,7 +384,7 @@ missing.
 
 - [x] Model Playground on the AI Model page (balanced and random test samples, per-model agreement, controlled
       stress tests)
-- [ ] Model intelligence tabs: per-expression performance, classroom suitability, version comparisons
+- [x] Model intelligence tabs: per-expression performance, classroom suitability, version comparisons
 - [x] Image-level duplicate / overlap analysis of the evaluation sets
 - [ ] Larger real-classroom validation study with observer ratings
 - [ ] Multi-camera support for large lecture halls

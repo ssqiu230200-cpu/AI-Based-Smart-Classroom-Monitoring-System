@@ -350,7 +350,7 @@ def page_data():
     from web.model_intelligence import summary_cards
     data["cards"] = {card["key"]: card for card in summary_cards()}
     if not report:
-        return data
+        return _add_intelligence(data)
     key = "mirror" if report.get("mirror_averaging") else "normal"
     live = next((m for m in report["models"] if m["name"] == report.get("live_model")), report["models"][-1])
     final = live[key]
@@ -373,6 +373,14 @@ def page_data():
         "lighting": [{"factor": k, "accuracy": round(100 * v["accuracy"], 1), **v["detection_rate"]}
                      for k, v in report.get("lighting", {}).items()],
     }
+    return _add_intelligence(data)
+
+
+def _add_intelligence(data):
+    """Stage C: the three Model Intelligence tabs (web/model_intelligence.py) - verified numbers only."""
+    from web import model_intelligence as mi
+    data["intel"] = {"performance": mi.emotion_performance(), "steps": mi.improvement_steps(data),
+                     "classroom": mi.classroom_performance(data), "overlap": mi.overlap()}
     return data
 
 

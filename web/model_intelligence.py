@@ -324,6 +324,191 @@ def summary_cards():
     return cards
 
 
+# ---------------- Stage C: the three Model Intelligence tabs (read only, numbers only) ----------------
+
+FEW_TEST_FACES = 100          # fewer test faces than this -> the per-emotion number is marked as less certain
+GAP = 10                      # precision and recall differ by more than 10 points -> "often missed" / "often over-said"
+
+
+def _confusions(row, i, top=2):
+    """The emotions most often predicted INSTEAD of the true one: [(emotion, count, % of that emotion's faces)]."""
+    total = sum(row)
+    wrong = sorted(((int(n), j) for j, n in enumerate(row) if j != i and n), reverse=True)[:top]
+    return [{"emotion": EMOTIONS[j], "count": n, "pct": round(100 * n / total, 1) if total else 0.0} for n, j in wrong]
+
+
+def _limitation(c):
+    """ONE plain-language limitation per emotion, chosen only from its numbers (the sentence is translated)."""
+    first = c["confusions"][0]["emotion"] if c["confusions"] else None
+    if c["count"] < FEW_TEST_FACES:
+        return {"key": "lim_few_faces", "n": c["count"]}
+    if c["precision"] - c["recall"] > GAP and first:
+        return {"key": "lim_missed", "recall": c["recall"], "label": first}
+    if c["recall"] - c["precision"] > GAP:
+        return {"key": "lim_over_said", "precision": c["precision"]}
+    if c["f1"] < 70 and first:
+        return {"key": "lim_mixed_up", "label": first}
+    return {"key": "lim_strong_test_only"}
+
+
+def _performance_set(row):
+    confusion = row.get("confusion")
+    out = {"accuracy": row["accuracy"], "macro_f1": row["macro_f1"], "count": int(row["faces"]), "emotions": []}
+    for i, emotion in enumerate(EMOTIONS):
+        pc = row["per_class"][emotion]
+        c = {"emotion": emotion, "precision": pc["precision"], "recall": pc["recall"], "f1": pc["f1"],
+             "count": int(pc["support"]), "confusions": _confusions(confusion[i], i) if confusion else []}
+        c["limitation"] = _limitation(c)
+        out["emotions"].append(c)
+    return out
+
+
+def emotion_performance():
+    """Per-emotion F1 / precision / recall / test faces / main confusions of the DEPLOYED model on FER+ and RAF-DB,
+    original split and overlaps removed (results/overlap/frozen_eval_dedup.json, verified against config.py).
+    Falls back to the original split from the evaluation file when the overlap file does not match."""
+    data = _load_json(OVERLAP_FILE)
+    o = overlap()
+    sets = {}
+    if data and o and o.get("matches_deployed_model"):
+        for test, (orig, removed) in OVERLAP_SETS.items():
+            if orig in data and removed in data:
+                sets[test] = {"original": _performance_set(data[orig]), "removed": _performance_set(data[removed])}
+        if sets:
+            return {"status": "measured", "model": SET_NAMES[OVERLAP_MODEL_SET[0]], "sets": sets,
+                    "source": o["source"], "date": o["date"]}
+    for test in OVERLAP_SETS:
+        r = result(test)
+        if r["status"] == "measured" and r.get("confusion"):
+            rows = {p["emotion"]: {"precision": p["precision"] or 0.0, "recall": p["recall"] or 0.0,
+                                   "f1": p["f1"] or 0.0, "support": p["count"]} for p in r["per_emotion"]}
+            sets[test] = {"original": _performance_set({"accuracy": r["accuracy"], "macro_f1": r["macro_f1"],
+                                                        "faces": r["count"], "per_class": rows,
+                                                        "confusion": r["confusion"]}), "removed": None}
+    if not sets:
+        return {"status": "not_measured", "reason": "no_result_file"}
+    first = next(iter(sets))
+    return {"status": "measured", "model": result(first)["model"], "sets": sets, "source": result(first)["source"],
+            "date": result(first)["date"]}
+
+
+# what each comparison row measures; "higher" = a bigger number is better
+_STEP_ROWS = {"ferplus": "model.up_ferplus", "raf": "model.up_raf", "kdef": "model.up_kdef", "kdef45": "model.up_kdef45",
+              "kdef90": "model.up_kdef90", "ferplus45": "model.up_ferplus45", "ferplus20": "model.up_ferplus20"}
+
+
+def _change(label, old, new, unit, better="higher", **extra):
+    if old is None or new is None:
+        return None
+    raw = new - old                                   # classified on the raw difference: no rounding hides a change
+    delta = round(raw, 2 if abs(raw) < 0.1 else 1)
+    good = raw > 0 if better == "higher" else raw < 0
+    return {"label": label, "old": old, "new": new, "unit": unit, "delta": delta, "better": better,
+            "kind": "same" if raw == 0 else "improved" if good else "regressed", **extra}
+
+
+def _step(name_old, name_new, rows, weak, weak_tests, speed, current, source):
+    items = []
+    for row in rows:
+        if row["old"] and row["new"]:
+            items.append(_change(_STEP_ROWS[row["key"]], row["old"]["accuracy"], row["new"]["accuracy"], "%",
+                                 metric="accuracy"))
+            items.append(_change(_STEP_ROWS[row["key"]], row["old"]["macro_f1"], row["new"]["macro_f1"], "%",
+                                 metric="macro_f1"))
+    for w in weak:
+        for test, label in weak_tests:
+            old, new = w[test]
+            items.append(_change(label, old, new, "%", metric="f1", emotion=w["emotion"]))
+    for label, (old, new), unit, better in speed:
+        items.append(_change(label, old, new, unit, better, metric="speed"))
+    items = [i for i in items if i]
+    return {"old": name_old, "new": name_new, "current": current, "source": source,
+            "improved": [i for i in items if i["kind"] == "improved"],
+            "regressed": [i for i in items if i["kind"] == "regressed"],
+            "same": [i for i in items if i["kind"] == "same"]}
+
+
+def improvement_steps(page):
+    """Previous vs current model, newest step first: every measured change, regressions listed separately.
+    Numbers from web/model_page (results/model_v6b/comparison.json, results/model_v4c/final_candidates.json)."""
+    steps = []
+    v6, up = page.get("v6b_upgrade"), page.get("upgrade")
+    if v6:
+        steps.append(_step("v3 + v6-arch", "v3 + v6b", v6["rows"], v6["weak"],
+                           [("ferplus", "model.up_ferplus"), ("kdef45", "model.up_kdef45")],
+                           [("model.fps_row", v6["fps"], "FPS", "higher"), ("model.ms_row", v6["ms"], "ms", "lower")]
+                           + [("model.imp_angry_sad", v6["angry_sad"]["ferplus"], "%", "lower")],
+                           page.get("v6b"), "results/model_v6b/comparison.json"))
+    if up:
+        steps.append(_step("v3 + v4b", "v3 + v6-arch", up["rows"], up["weak"],
+                           [("raf", "model.up_raf"), ("kdef", "model.up_kdef")],
+                           [("model.fps_row", up["fps"], "FPS", "higher"), ("model.ms_row", up["ms"], "ms", "lower"),
+                            ("model.ece_row", up["ece"], "%", "lower")],
+                           page.get("new_mix") and not page.get("v6b"), "results/model_v4c/final_candidates.json"))
+    return steps
+
+
+def classroom_performance(page):
+    """Classroom conditions: ONLY existing measurements, each with the model it was measured on, its date and file.
+    Guidance is chosen from these numbers (keys + values; the sentences are translated)."""
+    measured, guidance, dates = [], [], []
+    live = deployed()["name"]
+
+    def add(group, key, model, date, source, **values):
+        measured.append({"group": group, "key": key, "model": model, "date": date, "source": source,
+                         "live_model": model == live, "nums": values})
+        if date:
+            dates.append(date)
+
+    w6 = model_page.load_results("w6_camera.json")
+    if w6:
+        fmt = {f["resolution"]: f["camera_fps"] for f in w6.get("camera_format", [])}
+        if "1280x720" in fmt and "1920x1080" in fmt:
+            add("camera", "cp_camera_res", None, w6.get("date"), "results/w6_camera.json",
+                hd=fmt["1280x720"], full=fmt["1920x1080"])
+            guidance.append({"group": "camera", "key": "cg_camera_res",
+                             "nums": {"hd": fmt["1280x720"], "full": fmt["1920x1080"]}})
+    report = page.get("report") or {}
+    light = {row["factor"]: row for row in report.get("lighting", [])}
+    if "1.0" in light and "0.4" in light and "1.6" in light:
+        add("light", "cp_light", "v3", _file_date("model_report.json"), "results/model_report.json",
+            normal=light["1.0"]["accuracy"], dark=light["0.4"]["accuracy"], bright=light["1.6"]["accuracy"],
+            found_normal=light["1.0"]["YuNet"], found_dark=light["0.4"]["YuNet"], found_bright=light["1.6"]["YuNet"])
+        guidance.append({"group": "light", "key": "cg_light", "nums": {"found_bright": light["1.6"]["YuNet"],
+                                                                         "found_normal": light["1.0"]["YuNet"]}})
+    far = {row["size"]: row["mix"] for row in (page.get("turned_far") or {}).get("far", []) if row.get("mix")}
+    if 20 in far and 48 in far:
+        add("size", "cp_size", "v3 + v4b", _file_date("model_v5/comparison.json"), "results/model_v5/comparison.json",
+            small=far[20]["accuracy"], big=far[48]["accuracy"])
+    size_rule = page.get("far") or {}
+    if size_rule:
+        guidance.append({"group": "size", "key": "cg_size", "nums": {"count": size_rule.get("from"),
+                                                                       "full": (size_rule.get("to") or 0) + 1}})
+    pose = {t: result(t) for t in ("kdef0", "kdef45", "kdef90")}
+    if all(p["status"] == "measured" for p in pose.values()):
+        add("pose", "cp_pose", pose["kdef90"]["model"], pose["kdef90"]["date"], pose["kdef90"]["source"],
+            front=pose["kdef0"]["accuracy"], half=pose["kdef45"]["accuracy"], profile=pose["kdef90"]["accuracy"])
+        guidance.append({"group": "pose", "key": "cg_pose", "nums": {"half": pose["kdef45"]["accuracy"],
+                                                                       "profile": pose["kdef90"]["accuracy"]}})
+    speed = runtime_speed(25)
+    if speed["last"]:
+        s = speed["last"]
+        add("speed", "cp_speed", s["model"], s["date"], ", ".join(r["file"] for r in s["runs"]), fps=s["fps"], faces=25)
+    if speed["benchmark"]:
+        b = speed["benchmark"]
+        add("speed", "cp_latency", b["model"], b["date"], b["source"], ms=round(b["latency_ms"]), fps=b["fps"])
+    if w6 and w6.get("live_monitor_check"):
+        check = w6["live_monitor_check"]
+        # 14 Nov 2026: v3 + v4b was the live mix then (switched to v3 + v6-arch on 20 Nov, v3 + v6b on 23 Nov)
+        add("speed", "cp_one_face", "v3 + v4b", w6.get("date"), "results/w6_camera.json", fps=check["fps"])
+    if speed["last"] or speed["benchmark"]:
+        guidance.append({"group": "speed", "key": "cg_speed", "nums": {"every": config.CNN_EVERY_N_FRAMES}})
+    if not measured:
+        return {"status": "not_measured", "reason": "no_result_file"}
+    return {"status": "measured", "live_model": live, "measured": measured, "guidance": guidance,
+            "last_updated": max(dates) if dates else None}
+
+
 # ---------------- per-image outputs (used by "Try the model"; Stage B playground) ----------------
 
 def classify_faces(grays, classifier):

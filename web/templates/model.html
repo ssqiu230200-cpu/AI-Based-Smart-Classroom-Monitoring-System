@@ -1,10 +1,13 @@
-{# AI Model page - my own CNN, the FER2013 dataset and the evaluation results (web/model_page.py). #}
+{# AI Model page - my own CNN, the FER2013 dataset and the evaluation results (web/model_page.py).
+   Stage C layout: 5 summary cards · Model Playground · Model Intelligence (3 tabs, one at a time) · 4 collapsed
+   sections (how the AI works, model history, training datasets, advanced evaluation with ALL full tables). #}
 {% extends "base.html" %}
 {% import "_icons.html" as icons %}
 {% block title %}{{ t("common.ai_model") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
 
 {% block content %}
 {% set r = data.report %}
+{% set intel = data.intel %}
 {# Short emotion names for the confusion matrix columns (English: the first 3 letters) #}
 {% set short = {"angry": "model.ang", "disgust": "model.dis", "fear": "model.fea", "happy": "model.hap",
                 "neutral": "model.neu", "sad": "model.sad_short", "surprise": "model.sur"} %}
@@ -18,46 +21,45 @@
   </div>
 </header>
 
-{# The 5 summary cards (Stage A): every value from the Model Intelligence Service (web/model_intelligence.py) -
-   which model / dataset / partition / metric it is (hover), its status (current model, last measured run, historical
-   benchmark or not measured) and when it was measured. Opening the page never runs the model or a benchmark. #}
+{# The 5 summary cards: every value from the Model Intelligence Service (web/model_intelligence.py). Visible: the
+   main number, its status and a short "original split" / "overlaps removed" tag. Method, dates, fallback model,
+   face counts and secondary metrics are in the tooltip (hover or keyboard focus). Opening the page never runs the
+   model or a benchmark. #}
 {% set c = data.cards %}
 {% set status_key = {"current_model": "model.card_current", "last_runtime": "model.card_runtime",
                      "historical_benchmark": "model.card_historical", "historical": "model.card_historical",
                      "not_measured": "model.card_not_measured"} %}
-{% macro card_status(card) %}<div class="kpi-status"><span class="pill {{ 'high' if card.status == 'current_model' else 'medium' if card.status != 'not_measured' }}">{{ t(status_key[card.status]) }}</span>{% if card.filtering %}<span>{{ t("model.card_original") }}</span>{% endif %}{% if card.date %}<span translate="no">{{ card.date }}</span>{% endif %}</div>{% endmacro %}
+{% macro card_status(card) %}<div class="kpi-status"><span class="pill {{ 'high' if card.status == 'current_model' else 'medium' if card.status != 'not_measured' }}">{{ t(status_key[card.status]) }}</span>{% if card.filtering %}<span class="pill">{{ t("model.card_original") }}</span>{% endif %}{% if card.overlap %}<span class="pill kpi-overlap">{{ t("model.card_overlap_tag", pct=card.overlap.accuracy) }}</span>{% endif %}</div>{% endmacro %}
 {% set part_key = {"ferplus": "model.part_ferplus", "raf": "model.part_raf", "side": "model.part_side"} %}
 {% set reason_key = {"no_result_file": "model.reason_no_result_file", "not_in_file": "model.reason_not_in_file",
                      "no_speed_file": "model.reason_no_speed_file"} %}
 {% macro not_measured(card) %}<div class="kpi-value small-value">{{ t("model.card_not_measured") }}</div>{% endmacro %}
-{% macro source_title(card) %}{% if card.overlap %}{{ t("model.card_source_v2", model=card.model, dataset=card.dataset, partition=t(part_key[card.key]), n="{:,}".format(card.count or 0), metric=t("model.acc_f1"), source=card.source) }} | {{ t("model.card_overlap_source", ece_a=card.overlap.ece_original, ece_b=card.overlap.ece, source=card.overlap.source) }}{% else %}{{ t("model.card_source", model=card.model, dataset=card.dataset, partition=t(part_key[card.key]), n="{:,}".format(card.count or 0), metric=t("model.acc_f1"), source=card.source) }}{% endif %}{% endmacro %}
-{# Original split first (the main number); the overlap-removed set as a second line, never mixed together #}
-{% macro overlap_line(card) %}{% if card.overlap %}<div class="kpi-overlap">{{ t("model.card_overlap_line", pct=card.overlap.accuracy, n="{:,}".format(card.overlap.count)) }}</div>{% endif %}{% endmacro %}
+{% macro source_title(card) %}{% if card.overlap %}{{ t("model.card_source_v2", model=card.model, dataset=card.dataset, partition=t(part_key[card.key]), n="{:,}".format(card.count or 0), metric=t("model.acc_f1"), source=card.source) }} | {{ t("model.card_overlap_line", pct=card.overlap.accuracy, n="{:,}".format(card.overlap.count)) }} | {{ t("model.card_overlap_source", ece_a=card.overlap.ece_original, ece_b=card.overlap.ece, source=card.overlap.source) }}{% else %}{{ t("model.card_source", model=card.model, dataset=card.dataset, partition=t(part_key[card.key]), n="{:,}".format(card.count or 0), metric=t("model.acc_f1"), source=card.source) }}{% endif %}{% if card.date %} | {{ t("model.card_measured_on", date=card.date) }}{% endif %}{% endmacro %}
 <section class="kpis" id="model-cards">
-  <div class="card kpi" data-card="deployed" title="{{ c.deployed.source }}"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.spark() }}</span>
+  <div class="card kpi" data-card="deployed" tabindex="0" title="{{ c.deployed.source }} | {% if c.deployed.fallback %}{{ t('model.card_deployed_foot', fallback=c.deployed.fallback) }} | {% endif %}{{ data.model_file }}"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.spark() }}</span>
     <div class="kpi-label">{{ t("model.live_model") }}</div>
     <div class="kpi-value small-value" translate="no">{{ c.deployed.value }}</div></div>
-    <div class="kpi-foot">{% if not c.deployed.files_ok %}{{ t("model.card_files_missing") }}{% elif c.deployed.fallback %}{{ t("model.card_deployed_foot", fallback=c.deployed.fallback) }}{% else %}{{ data.model_file }}{% endif %}
+    <div class="kpi-foot">{% if not c.deployed.files_ok %}{{ t("model.card_files_missing") }}{% endif %}
       {{ card_status(c.deployed) }}</div></div>
   {% for key, label, icon, tone in (("ferplus", "model.main_accuracy", icons.chart(), "high"), ("raf", "model.raf_card", icons.users(), "medium")) %}
   {% set card = c[key] %}
-  <div class="card kpi" data-card="{{ key }}" {% if card.status != "not_measured" %}title="{{ source_title(card) }}"{% endif %}><div class="kpi-body"><span class="kpi-icon {{ tone }}">{{ icon }}</span>
+  <div class="card kpi" data-card="{{ key }}" tabindex="0" {% if card.status != "not_measured" %}title="{{ source_title(card) }} | {{ t('model.card_ferplus_foot' if key == 'ferplus' else 'model.raf_foot', n='{:,}'.format(card.count), f=card.macro_f1) }}"{% endif %}><div class="kpi-body"><span class="kpi-icon {{ tone }}">{{ icon }}</span>
     <div class="kpi-label">{{ t(label) }}</div>
     {% if card.status == "not_measured" %}{{ not_measured(card) }}{% else %}<div class="kpi-value">{{ card.value }}%</div>{% endif %}</div>
-    <div class="kpi-foot">{% if card.status == "not_measured" %}{{ t(reason_key[card.reason]) }}{% elif key == "ferplus" %}{{ t("model.card_ferplus_foot", n="{:,}".format(card.count), f=card.macro_f1) }}{% else %}{{ t("model.raf_foot", n="{:,}".format(card.count), f=card.macro_f1) }}{% endif %}
-      {{ overlap_line(card) }}{{ card_status(card) }}</div></div>
+    <div class="kpi-foot">{% if card.status == "not_measured" %}{{ t(reason_key[card.reason]) }}{% endif %}
+      {{ card_status(card) }}</div></div>
   {% endfor %}
   {% set s = c.speed %}
-  <div class="card kpi" data-card="speed" {% if s.status != "not_measured" %}title="{{ t('model.card_speed_source', model=s.model, faces=s.faces, source=s.source) }}"{% endif %}><div class="kpi-body"><span class="kpi-icon medium">{{ icons.pulse() }}</span>
+  <div class="card kpi" data-card="speed" tabindex="0" {% if s.status != "not_measured" %}title="{{ t('model.card_speed_source', model=s.model, faces=s.faces, source=s.source) }} | {% if s.benchmark %}{{ t('model.card_speed_foot', fps=s.benchmark.fps, ms=s.benchmark.latency_ms | round | int) }}{% elif s.latency_ms %}{{ t('model.card_speed_bench_foot', ms=s.latency_ms | round | int) }}{% else %}{{ t('model.card_speed_synthetic') }}{% endif %}{% if s.date %} | {{ t('model.card_measured_on', date=s.date) }}{% endif %}"{% endif %}><div class="kpi-body"><span class="kpi-icon medium">{{ icons.pulse() }}</span>
     <div class="kpi-label">{{ t("model.speed_25") }}</div>
     {% if s.status == "not_measured" %}{{ not_measured(s) }}{% else %}<div class="kpi-value">{{ s.value }}<span class="kpi-unit" translate="no">FPS</span></div>{% endif %}</div>
-    <div class="kpi-foot">{% if s.status == "not_measured" %}{{ t(reason_key[s.reason]) }}{% elif s.benchmark %}{{ t("model.card_speed_foot", fps=s.benchmark.fps, ms=s.benchmark.latency_ms | round | int) }}{% elif s.latency_ms %}{{ t("model.card_speed_bench_foot", ms=s.latency_ms | round | int) }}{% else %}{{ t("model.card_speed_synthetic") }}{% endif %}
+    <div class="kpi-foot">{% if s.status == "not_measured" %}{{ t(reason_key[s.reason]) }}{% endif %}
       {{ card_status(s) }}</div></div>
   {% set card = c.side %}
-  <div class="card kpi" data-card="side" {% if card.status != "not_measured" %}title="{{ source_title(card) }}"{% endif %}><div class="kpi-body"><span class="kpi-icon high">{{ icons.gauge() }}</span>
+  <div class="card kpi" data-card="side" tabindex="0" {% if card.status != "not_measured" %}title="{{ source_title(card) }} | {% if card.previous %}{{ t('model.side_foot', f=card.macro_f1, old=card.previous.accuracy) }}{% else %}{{ t('model.card_ferplus_foot', n='{:,}'.format(card.count), f=card.macro_f1) }}{% endif %}"{% endif %}><div class="kpi-body"><span class="kpi-icon high">{{ icons.gauge() }}</span>
     <div class="kpi-label">{{ t("model.side_card") }}</div>
     {% if card.status == "not_measured" %}{{ not_measured(card) }}{% else %}<div class="kpi-value">{{ card.value }}%</div>{% endif %}</div>
-    <div class="kpi-foot">{% if card.status == "not_measured" %}{{ t(reason_key[card.reason]) }}{% elif card.previous %}{{ t("model.side_foot", f=card.macro_f1, old=card.previous.accuracy) }}{% else %}{{ t("model.card_ferplus_foot", n="{:,}".format(card.count), f=card.macro_f1) }}{% endif %}
+    <div class="kpi-foot">{% if card.status == "not_measured" %}{{ t(reason_key[card.reason]) }}{% endif %}
       {{ card_status(card) }}</div></div>
 </section>
 
@@ -88,11 +90,232 @@
   <div class="pg-detail" id="pg-detail" hidden></div>
 </section>
 
-{# The cards above never depend on model_report.json (they say "Not measured" themselves); the rest of the page does #}
+{# ================= Model Intelligence: three tabs, one shown at a time (js/model_tabs.js) ================= #}
+{% set perf = intel.performance %}
+{% set steps = intel.steps %}
+{% set room = intel.classroom %}
+<section class="card intel-card" id="model-intelligence">
+  <div class="card-head"><b>{{ icons.chart() }} {{ t("model.intel_title") }}</b><span class="muted small">{{ t("model.intel_sub") }}</span></div>
+  <div class="filters intel-tabs" role="tablist" aria-label="{{ t('model.intel_title') }}">
+    <button type="button" class="filter active" role="tab" id="tab-perf" aria-controls="panel-perf" aria-selected="true">{{ t("model.tab_perf") }}</button>
+    <button type="button" class="filter" role="tab" id="tab-improve" aria-controls="panel-improve" aria-selected="false" tabindex="-1">{{ t("model.tab_improve") }}</button>
+    <button type="button" class="filter" role="tab" id="tab-class" aria-controls="panel-class" aria-selected="false" tabindex="-1">{{ t("model.tab_class") }}</button>
+  </div>
+
+  {# --- Tab 1: Emotion performance (results/overlap/frozen_eval_dedup.json = the deployed model) --- #}
+  <div class="intel-panel" role="tabpanel" id="panel-perf" aria-labelledby="tab-perf">
+    {% if perf.status == "measured" %}
+    <div class="intel-controls">
+      <div class="filters" role="group" aria-label="{{ t('model.test_set') }}">
+        {% for key in perf.sets %}<button type="button" class="filter{{ ' active' if loop.first }}" data-perf-set="{{ key }}" translate="no" dir="ltr">{{ "FER+" if key == "ferplus" else "RAF-DB" }}</button>{% endfor %}
+      </div>
+      <div class="filters" role="group" aria-label="{{ t('model.perf_split') }}">
+        <button type="button" class="filter active" data-perf-split="original">{{ t("model.card_original") }}</button>
+        {% if perf.sets.values() | selectattr("removed") | list %}<button type="button" class="filter" data-perf-split="removed">{{ t("model.perf_removed") }}</button>{% endif %}
+      </div>
+    </div>
+    <p class="hint">{{ t("model.perf_hint") }}</p>
+    <ul class="bar-list perf-bars" id="perf-bars" data-levels='{{ data.levels | tojson }}'></ul>
+    <div class="perf-detail" id="perf-detail" aria-live="polite"></div>
+    <p class="hint" id="perf-source"></p>
+    <script type="application/json" id="perf-data">{{ perf | tojson }}</script>
+    {% else %}
+    <p class="hint">{{ t("model.card_not_measured") }} · {{ t("model.reason_no_result_file") }}</p>
+    {% endif %}
+  </div>
+
+  {# --- Tab 2: Model improvements - previous vs current on the SAME test faces; regressions always listed --- #}
+  {% set short_label = {"model.up_ferplus": "FER+", "model.up_raf": "RAF-DB", "model.up_kdef": "KDEF 0°",
+                        "model.up_kdef45": "KDEF 45°", "model.up_kdef90": "KDEF 90°", "model.up_ferplus45": "FER+ 45°",
+                        "model.up_ferplus20": "FER+ 20 px"} %}
+  {% macro imp_item(i) %}{% set top = [i.old, i.new] | max %}{% set scale = 1 if i.unit == "%" else 100 / (top or 1) %}
+    <li class="imp-item {{ i.kind }}">
+      <span class="imp-label">{% if i.label in short_label %}<span translate="no" dir="ltr">{{ short_label[i.label] }}</span> · {% if i.metric == "accuracy" %}{{ t("model.imp_accuracy") }}{% elif i.metric == "macro_f1" %}<span translate="no">macro-F1</span>{% else %}<span translate="no">F1</span> {{ tr(i.emotion | capitalize) }}{% endif %}{% else %}{{ t(i.label) }}{% endif %}</span>
+      <span class="imp-bars" aria-hidden="true"><span class="imp-bar old" style="width: {{ [i.old * scale, 100] | min }}%"></span><span class="imp-bar new" style="width: {{ [i.new * scale, 100] | min }}%"></span></span>
+      <span class="imp-values">{{ i.old }} → <b>{{ i.new }}</b><span translate="no">{{ i.unit if i.unit == "%" else " " ~ i.unit }}</span></span>
+      <span class="pill {{ 'high' if i.kind == 'improved' else 'low' if i.kind == 'regressed' }}">{{ "+" if i.delta > 0 }}{{ i.delta }}</span>
+    </li>{% endmacro %}
+  <div class="intel-panel" role="tabpanel" id="panel-improve" aria-labelledby="tab-improve" hidden>
+    {% if steps %}
+    <div class="filters" role="group" aria-label="{{ t('model.imp_steps') }}">
+      {% for s in steps %}<button type="button" class="filter{{ ' active' if loop.first }}" data-step="{{ loop.index0 }}"><span translate="no" dir="ltr">{{ s.old }} → {{ s.new }}</span>{% if s.current %} <span class="pill high">{{ t("model.status_live") }}</span>{% endif %}</button>{% endfor %}
+    </div>
+    <p class="hint">{{ t("model.imp_hint") }}</p>
+    {% for s in steps %}
+    <div class="imp-step" data-step-panel="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
+      <div class="imp-legend"><span class="imp-key old"></span><span translate="no">{{ s.old }}</span><span class="imp-key new"></span><span translate="no">{{ s.new }}</span></div>
+      <div class="imp-cols">
+        <div><h4 class="imp-head regressed">{{ t("model.imp_regressed", n=s.regressed | length) }}</h4>
+          {% if s.regressed %}<ul class="imp-list">{% for i in s.regressed %}{{ imp_item(i) }}{% endfor %}</ul>{% else %}<p class="hint">{{ t("model.imp_no_regression") }}</p>{% endif %}</div>
+        <div><h4 class="imp-head improved">{{ t("model.imp_improved", n=s.improved | length) }}</h4>
+          <ul class="imp-list">{% for i in s.improved %}{{ imp_item(i) }}{% endfor %}</ul></div>
+      </div>
+      {% if s.same %}<p class="hint">{{ t("model.imp_same", n=s.same | length) }}</p>{% endif %}
+      <p class="hint" translate="no">{{ s.source }}</p>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p class="hint">{{ t("model.card_not_measured") }} · {{ t("model.reason_no_result_file") }}</p>
+    {% endif %}
+  </div>
+
+  {# --- Tab 3: Classroom performance - measured values (model + date + file) kept apart from general guidance --- #}
+  {% set groups = (("camera", "model.cls_camera"), ("light", "model.cls_light"), ("size", "model.cls_size"),
+                   ("pose", "model.cls_pose"), ("speed", "model.cls_speed")) %}
+  <div class="intel-panel" role="tabpanel" id="panel-class" aria-labelledby="tab-class" hidden>
+    {% if room.status == "measured" %}
+    <p class="hint"><b>{{ t("model.cls_last_updated", date=room.last_updated) }}</b> · {{ t("model.cls_live_now", model=room.live_model) }}</p>
+    <div class="cls-cols">
+      <div class="cls-box" id="cls-measured">
+        <h4>{{ t("model.cls_measured") }}</h4>
+        {% for g, label in groups %}{% set items = room.measured | selectattr("group", "equalto", g) | list %}{% if items %}
+        <div class="cls-group"><b>{{ t(label) }}</b>
+          <ul>{% for m in items %}<li title="{{ m.source }}">{{ t("model." ~ m.key, **m.nums) }}
+            <span class="pill {{ 'high' if m.live_model else 'medium' if m.model }}">{% if m.model %}<span translate="no">{{ m.model }}</span> · {{ t("model.status_live") if m.live_model else t("model.cls_not_live") }}{% else %}{{ t("model.cls_camera_test") }}{% endif %}{% if m.date %} · <span translate="no">{{ m.date }}</span>{% endif %}</span></li>{% endfor %}</ul>
+        </div>{% endif %}{% endfor %}
+      </div>
+      <div class="cls-box cls-guidance" id="cls-guidance">
+        <h4>{{ t("model.cls_guidance") }}</h4>
+        <p class="hint">{{ t("model.cls_guidance_note") }}</p>
+        <ul>{% for gd in room.guidance %}<li><b>{{ t(dict(groups)[gd.group]) }}:</b> {{ t("model." ~ gd.key, **gd.nums) }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+    {% else %}
+    <p class="hint">{{ t("model.card_not_measured") }} · {{ t("model.reason_no_result_file") }}</p>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= Four sections, collapsed by default: details only on request ================= #}
+
+{# 1. How the AI works: the seven steps from camera to engagement (steps and numbers from config.py) #}
+<details class="card model-section" id="sec-how">
+  <summary><b>{{ icons.chart() }} {{ t("model.sec_how") }}</b><span class="muted small">{{ t("model.sec_how_hint") }}</span></summary>
+  <ol class="pipeline pipeline-steps">
+    <li><button type="button" class="pipe-step" aria-expanded="false"><b>{{ t("model.camera_frame") }}</b></button><span class="pipe-detail" hidden>{{ t("model.in_memory_only") }}</span></li>
+    <li><button type="button" class="pipe-step" aria-expanded="false"><b>{{ t("model.face_detection") }}</b></button><span class="pipe-detail" hidden>{% if data.detector == "yunet" and data.tiles %}{{ t("model.yunet_tiles", n=data.tiles | int) }}{% else %}{{ "YuNet" if data.detector == "yunet" else "Haar Cascade" }}{% endif %}</span></li>
+    <li><button type="button" class="pipe-step" aria-expanded="false"><b>{{ t("model.anonymous_id") }}</b></button><span class="pipe-detail" hidden>{{ t("model.s01_s02_by_position") }}</span></li>
+    {% if data.quality_gate %}<li><button type="button" class="pipe-step" aria-expanded="false"><b>{{ t("model.quality_gate") }}</b></button><span class="pipe-detail" hidden>{{ t("model.quality_gate_detail") }}</span></li>{% endif %}
+    <li><button type="button" class="pipe-step" aria-expanded="false"><b>{{ t("model.my_cnns", mix=data.mix_name) if data.live_mix else t("model.my_cnn") }}</b></button><span class="pipe-detail" hidden>{{ t("model.cnns_detail", n=data.image_size) if data.temperature else tr("%d×%d grayscale → 7 emotions" % (data.image_size, data.image_size)) }}</span></li>
+    <li><button type="button" class="pipe-step" aria-expanded="false"><b>{{ t("model.smoothing") }}</b></button><span class="pipe-detail" hidden>{{ t("model.ema_detail", n=data.ema | int) if data.ema else tr("last %d predictions" % data.smoothing) }}</span></li>
+    <li><button type="button" class="pipe-step" aria-expanded="false"><b>{{ t("model.engagement") }}</b></button><span class="pipe-detail" hidden>{{ t("model.high_medium_low_class") }}</span></li>
+  </ol>
+  <div class="level-chips">
+    {% if data.far.on %}<span class="pill">{{ t("model.far_note", a=data.far["from"], b=data.far.to, pct=(data.far.weight * 100) | int) }}</span>{% endif %}
+    <span class="pill">{{ t("model.side_note_uncertain", n=data.side_yaw) if data.side_mode == "uncertain" else t("model.side_note", n=data.side_yaw) }}</span>
+    <span class="pill">{{ t("model.small_note", n=data.far["from"]) }}</span>
+  </div>
+  <div class="level-chips">
+    {% for e in data.emotions %}<span class="pill {{ data.levels[e] | lower }}">{{ t("common.emotion_level", emotion=tr(e | capitalize), level=tr(data.levels[e])) }}</span>{% endfor %}
+  </div>
+  {# Emotion priority for the critical emotion capture (only when CAPTURE_CRITICAL is on, core/capture_rules.py) #}
+  {% if capture_priority %}
+  <p class="hint" id="capture-priority"><b>{{ t("capture.emotion_priority") }}</b> · {{ t("capture.normal_emotions_are_never_captured") }}</p>
+  <div class="level-chips">
+    {% for e in data.emotions %}<span class="pill {{ 'low' if capture_priority[e] == 'critical' }}">{{ t("common.emotion_level", emotion=tr(e | capitalize), level=t("capture." ~ capture_priority[e])) }}</span>{% endfor %}
+  </div>
+  {% endif %}
+</details>
+
+{# 2. Model development history: every model I trained or tested (results/*.json, web/model_page.history) #}
+{% set status_text = {"live": t("model.status_live"), "in_mix": t("model.status_in_mix"), "fallback": t("model.status_fallback"),
+                       "old": t("model.status_old"), "not_used": t("model.status_not_used"),
+                       "previous": t("model.status_previous")} %}
+{% macro score(s) %}{% if s %}<b>{{ s.accuracy }}%</b> · {{ s.macro_f1 }}%{% else %}<span class="muted">–</span>{% endif %}{% endmacro %}
+<details class="card model-section history-card" id="sec-history">
+  <summary><b>{{ icons.chart() }} {{ t("model.sec_history") }}</b><span class="muted small">{{ t("model.acc_f1") }}</span></summary>
+  <div class="table-wrap">
+    <table class="alerts-table ta-compact">
+      <thead><tr><th>{{ t("model.model") }}</th><th>{{ t("model.ferplus_col") }}</th><th>{{ t("model.original_col") }}</th>
+        <th translate="no">RAF-DB</th><th>{{ t("model.status_col") }}</th></tr></thead>
+      <tbody>
+      {% for m in data.history %}
+        <tr class="{{ 'live-row' if m.status == 'live' }}">
+          <td>{% if m.key in (None, 'v3') %}{{ model_name(m.name) }}{% else %}<span translate="no">{{ m.name }}</span>{% endif %}</td>
+          <td>{{ score(m.ferplus) }}</td><td>{{ score(m.original) }}</td><td>{{ score(m.raf) }}</td>
+          <td><span class="pill {{ 'high' if m.status == 'live' else 'medium' if m.status == 'in_mix' else 'low' if m.status == 'not_used' }}">{{ status_text[m.status] }}</span>
+            {% if m.why %}<div class="hint">{{ t("model.why_v5", a=m.why.raf_before, b=m.why.raf_after, c=m.why.ferplus_before, d=m.why.ferplus_after) }}</div>{% endif %}
+            {% if m.why_mix %}<div class="hint">{{ t("model.why_mix", a=m.why_mix.accuracy, fps=m.why_mix.fps) }}</div>{% endif %}
+            {% if m.why_rule %}<div class="hint">{{ t("model.why_rule", a=m.why_rule) }}</div>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">{{ t("model.history_hint") }} {{ t("model.custom_cnn_conv_batchnorm_maxpool_dropout") }}</p>
+</details>
+
+{# 3. Training datasets: overlap findings, FER+ = new labels for FER2013, face counts (numbers only, never pictures) #}
+{% set ov = intel.overlap %}
+<details class="card model-section" id="sec-datasets">
+  <summary><b>{{ icons.users() }} {{ t("model.sec_datasets") }}</b>{% if r %}<span class="muted small">{{ t("model.a_train_test", a="{:,}".format(r.train_total), b="{:,}".format(r.test_images)) }}</span>{% endif %}</summary>
+  <p class="hint"><b>{{ t("model.ds_ferplus_note") }}</b></p>
+  {% if ov %}
+  <div class="ds-overlap" id="ds-overlap">
+    <h4>{{ t("model.ds_overlap_title") }}</h4>
+    <ul class="dataset-notes">
+      {% for key, name in (("ferplus", "FER+"), ("raf", "RAF-DB")) %}{% if ov[key] %}{% set a, b = ov[key].original, ov[key].removed %}
+      <li>{{ t("model.ds_overlap_row", name=name, a=a.accuracy, f=a.macro_f1, n="{:,}".format(a.count), b=b.accuracy, g=b.macro_f1, m="{:,}".format(b.count)) }}</li>{% endif %}{% endfor %}
+      {% if ov.ferplus and ov.ferplus.exact_removed %}{% set x = ov.ferplus.exact_removed %}<li>{{ t("model.ds_exact_row", a=x.accuracy, f=x.macro_f1, n="{:,}".format(x.count)) }}</li>{% endif %}
+    </ul>
+    <p class="hint">{{ t("model.ds_overlap_method", method=ov.method, source=ov.source) }}{% if not ov.matches_deployed_model %} · {{ t("model.ds_overlap_other_model") }}{% endif %}</p>
+  </div>
+  {% endif %}
+  {% if r %}
+  <ul class="dataset-notes">
+    <li>{{ t("model.fer_desc", n="{:,}".format(r.train_total)) }}</li>
+    <li>{{ t("model.ferplus_desc") }}</li>
+    {% if data.raf_test_faces %}<li>{{ t("model.raf_desc_v6" if data.upgrade else "model.raf_desc", n="{:,}".format(data.raf_test_faces)) }}</li>{% endif %}
+    {% if data.upgrade %}<li>{{ t("model.kdef_desc") }}</li>{% endif %}
+  </ul>
+  <ul class="bar-list">
+    {% for d in r.dataset %}
+      <li><span class="bar-label">{{ tr(d.emotion | capitalize) }}</span>
+        <span class="bar-track"><span class="bar-fill {{ data.levels[d.emotion] | lower }}" style="width: {{ d.bar }}%"></span></span>
+        <span class="bar-value">{{ "{:,}".format(d.train) }} / {{ "{:,}".format(d.test) }}</span></li>
+    {% endfor %}
+  </ul>
+  <p class="hint">{{ t("model.train_test_images_per_emotion_the") }}</p>
+  {% endif %}
+  {# All 4 datasets with face counts (results/datasets.json) - numbers only #}
+  {% if data.datasets %}
+  <div class="table-wrap">
+    <table class="alerts-table" id="dataset-table">
+      <thead><tr><th>{{ t("model.dataset_col") }}</th><th>{{ t("model.train_col") }}</th><th>{{ t("model.test_col") }}</th>
+        <th>{{ t("model.total_col") }}</th><th>{{ t("model.used_by_col") }}</th></tr></thead>
+      <tbody>
+      {% for d in data.datasets %}
+        <tr><td translate="no"><b>{{ d.name }}</b></td><td>{{ "{:,}".format(d.train) }}</td><td>{{ "{:,}".format(d.test) }}</td>
+          <td>{{ "{:,}".format(d.total) }}</td><td translate="no">{{ d.used_by }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if data.totals %}
+  <p class="hint" id="face-totals">{{ t("model.face_totals", n="{:,}".format(data.totals.distinct), live="{:,}".format(data.totals.live_training_total)) }}</p>
+  {% endif %}
+  {# Job 4: a full table per dataset (train / test faces of every emotion) - numbers only #}
+  {% for d in data.datasets %}
+  <details class="dataset-detail">
+    <summary><b translate="no">{{ d.name }}</b> · {{ t("model.per_emotion_table") }}</summary>
+    <div class="table-wrap"><table class="alerts-table ta-compact">
+      <thead><tr><th>{{ t("model.emotion") }}</th><th>{{ t("model.train_col") }}</th><th>{{ t("model.test_col") }}</th></tr></thead>
+      <tbody>{% for e in d.per_emotion %}<tr><td>{{ tr(e.emotion | capitalize) }}</td><td>{{ "{:,}".format(e.train) }}</td><td>{{ "{:,}".format(e.test) }}</td></tr>{% endfor %}
+        <tr><td><b>{{ t("model.total_col") }}</b></td><td><b>{{ "{:,}".format(d.train) }}</b></td><td><b>{{ "{:,}".format(d.test) }}</b></td></tr></tbody>
+    </table></div>
+    {% if d.angles %}<p class="hint">{{ t("model.kdef_angles", a=d.angles.get("0", 0), b=d.angles.get("45", 0), c=d.angles.get("90", 0)) }}</p>{% endif %}
+  </details>
+  {% endfor %}
+  <p class="hint">{{ t("model.datasets_note") }}</p>
+  {% endif %}
+</details>
+
+{# 4. Advanced evaluation and technical benchmarks: ALL the full tables (nothing deleted) #}
+<details class="card model-section" id="sec-advanced">
+  <summary><b>{{ icons.chart() }} {{ t("model.sec_advanced") }}</b><span class="muted small">{{ t("model.sec_advanced_hint") }}</span></summary>
 {% if not r %}
   <div class="message error">{{ t("model.no_results") }}</div>
 {% else %}
-{% set h = data.headline %}
 
 {# Side-face model: previous live mix v3 + v6-arch vs v3 + v6b on the same test faces (results/model_v6b/comparison.json) #}
 {% set v6 = data.v6b_upgrade %}
@@ -140,63 +363,6 @@
 </section>
 {% endif %}
 
-{# How a face becomes engagement (the steps and numbers come from config.py) #}
-<section class="card pipeline-card">
-  <div class="card-head"><b>{{ icons.chart() }} {{ t("model.from_camera_to_engagement") }}</b></div>
-  <ol class="pipeline">
-    <li><b>{{ t("model.camera_frame") }}</b><span>{{ t("model.in_memory_only") }}</span></li>
-    <li><b>{{ t("model.face_detection") }}</b><span>{% if data.detector == "yunet" and data.tiles %}{{ t("model.yunet_tiles", n=data.tiles | int) }}{% else %}{{ "YuNet" if data.detector == "yunet" else "Haar Cascade" }}{% endif %}</span></li>
-    <li><b>{{ t("model.anonymous_id") }}</b><span>{{ t("model.s01_s02_by_position") }}</span></li>
-    {% if data.quality_gate %}<li><b>{{ t("model.quality_gate") }}</b><span>{{ t("model.quality_gate_detail") }}</span></li>{% endif %}
-    <li><b>{{ t("model.my_cnns", mix=data.mix_name) if data.live_mix else t("model.my_cnn") }}</b><span>{{ t("model.cnns_detail", n=data.image_size) if data.temperature else tr("%d×%d grayscale → 7 emotions" % (data.image_size, data.image_size)) }}</span></li>
-    <li><b>{{ t("model.smoothing") }}</b><span>{{ t("model.ema_detail", n=data.ema | int) if data.ema else tr("last %d predictions" % data.smoothing) }}</span></li>
-    <li><b>{{ t("model.engagement") }}</b><span>{{ t("model.high_medium_low_class") }}</span></li>
-  </ol>
-  <div class="level-chips">
-    {% if data.far.on %}<span class="pill">{{ t("model.far_note", a=data.far["from"], b=data.far.to, pct=(data.far.weight * 100) | int) }}</span>{% endif %}
-    <span class="pill">{{ t("model.side_note_uncertain", n=data.side_yaw) if data.side_mode == "uncertain" else t("model.side_note", n=data.side_yaw) }}</span>
-    <span class="pill">{{ t("model.small_note", n=data.far["from"]) }}</span>
-  </div>
-  <div class="level-chips">
-    {% for e in data.emotions %}<span class="pill {{ data.levels[e] | lower }}">{{ t("common.emotion_level", emotion=tr(e | capitalize), level=tr(data.levels[e])) }}</span>{% endfor %}
-  </div>
-  {# Emotion priority for the critical emotion capture (only when CAPTURE_CRITICAL is on, core/capture_rules.py) #}
-  {% if capture_priority %}
-  <p class="hint" id="capture-priority"><b>{{ t("capture.emotion_priority") }}</b> · {{ t("capture.normal_emotions_are_never_captured") }}</p>
-  <div class="level-chips">
-    {% for e in data.emotions %}<span class="pill {{ 'low' if capture_priority[e] == 'critical' }}">{{ t("common.emotion_level", emotion=tr(e | capitalize), level=t("capture." ~ capture_priority[e])) }}</span>{% endfor %}
-  </div>
-  {% endif %}
-</section>
-
-{# Model history: every model I trained or tested (numbers from results/*.json, web/model_page.history) #}
-{% set status_text = {"live": t("model.status_live"), "in_mix": t("model.status_in_mix"), "fallback": t("model.status_fallback"),
-                       "old": t("model.status_old"), "not_used": t("model.status_not_used"),
-                       "previous": t("model.status_previous")} %}
-{% macro score(s) %}{% if s %}<b>{{ s.accuracy }}%</b> · {{ s.macro_f1 }}%{% else %}<span class="muted">–</span>{% endif %}{% endmacro %}
-<section class="card history-card">
-  <div class="card-head"><b>{{ icons.chart() }} {{ t("model.model_history") }}</b><span class="muted small">{{ t("model.acc_f1") }}</span></div>
-  <div class="table-wrap">
-    <table class="alerts-table">
-      <thead><tr><th>{{ t("model.model") }}</th><th>{{ t("model.ferplus_col") }}</th><th>{{ t("model.original_col") }}</th>
-        <th translate="no">RAF-DB</th><th>{{ t("model.status_col") }}</th></tr></thead>
-      <tbody>
-      {% for m in data.history %}
-        <tr class="{{ 'live-row' if m.status == 'live' }}">
-          <td>{% if m.key in (None, 'v3') %}{{ model_name(m.name) }}{% else %}<span translate="no">{{ m.name }}</span>{% endif %}</td>
-          <td>{{ score(m.ferplus) }}</td><td>{{ score(m.original) }}</td><td>{{ score(m.raf) }}</td>
-          <td><span class="pill {{ 'high' if m.status == 'live' else 'medium' if m.status == 'in_mix' else 'low' if m.status == 'not_used' }}">{{ status_text[m.status] }}</span>
-            {% if m.why %}<div class="hint">{{ t("model.why_v5", a=m.why.raf_before, b=m.why.raf_after, c=m.why.ferplus_before, d=m.why.ferplus_after) }}</div>{% endif %}
-            {% if m.why_mix %}<div class="hint">{{ t("model.why_mix", a=m.why_mix.accuracy, fps=m.why_mix.fps) }}</div>{% endif %}
-            {% if m.why_rule %}<div class="hint">{{ t("model.why_rule", a=m.why_rule) }}</div>{% endif %}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <p class="hint">{{ t("model.history_hint") }} {{ t("model.custom_cnn_conv_batchnorm_maxpool_dropout") }}</p>
-</section>
-
 {# Model upgrade: old live mix v3 + v4b vs v3 + v6-arch tuned on the same test faces (results/model_v4c/final_candidates.json) #}
 {% set up = data.upgrade %}
 {% if up %}
@@ -241,57 +407,6 @@
 {% endif %}
 
 <section class="model-grid">
-  {# Datasets: FER2013 + FER+ for training, RAF-DB only for testing (numbers only, never RAF-DB pictures) #}
-  <div class="card">
-    <div class="card-head"><b>{{ icons.users() }} {{ t("model.datasets") }}</b>
-      <span class="muted small">{{ t("model.a_train_test", a="{:,}".format(r.train_total), b="{:,}".format(r.test_images)) }}</span></div>
-    <ul class="dataset-notes">
-      <li>{{ t("model.fer_desc", n="{:,}".format(r.train_total)) }}</li>
-      <li>{{ t("model.ferplus_desc") }}</li>
-      {% if data.raf_test_faces %}<li>{{ t("model.raf_desc_v6" if data.upgrade else "model.raf_desc", n="{:,}".format(data.raf_test_faces)) }}</li>{% endif %}
-      {% if data.upgrade %}<li>{{ t("model.kdef_desc") }}</li>{% endif %}
-    </ul>
-    <ul class="bar-list">
-      {% for d in r.dataset %}
-        <li><span class="bar-label">{{ tr(d.emotion | capitalize) }}</span>
-          <span class="bar-track"><span class="bar-fill {{ data.levels[d.emotion] | lower }}" style="width: {{ d.bar }}%"></span></span>
-          <span class="bar-value">{{ "{:,}".format(d.train) }} / {{ "{:,}".format(d.test) }}</span></li>
-      {% endfor %}
-    </ul>
-    <p class="hint">{{ t("model.train_test_images_per_emotion_the") }}</p>
-    {# All 4 datasets with face counts (results/datasets.json) - numbers only #}
-    {% if data.datasets %}
-    <div class="table-wrap">
-      <table class="alerts-table" id="dataset-table">
-        <thead><tr><th>{{ t("model.dataset_col") }}</th><th>{{ t("model.train_col") }}</th><th>{{ t("model.test_col") }}</th>
-          <th>{{ t("model.total_col") }}</th><th>{{ t("model.used_by_col") }}</th></tr></thead>
-        <tbody>
-        {% for d in data.datasets %}
-          <tr><td translate="no"><b>{{ d.name }}</b></td><td>{{ "{:,}".format(d.train) }}</td><td>{{ "{:,}".format(d.test) }}</td>
-            <td>{{ "{:,}".format(d.total) }}</td><td translate="no">{{ d.used_by }}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% if data.totals %}
-    <p class="hint" id="face-totals">{{ t("model.face_totals", n="{:,}".format(data.totals.distinct), live="{:,}".format(data.totals.live_training_total)) }}</p>
-    {% endif %}
-    {# Job 4: a full table per dataset (train / test faces of every emotion) - numbers only #}
-    {% for d in data.datasets %}
-    <details class="dataset-detail">
-      <summary><b translate="no">{{ d.name }}</b> · {{ t("model.per_emotion_table") }}</summary>
-      <div class="table-wrap"><table class="alerts-table ta-compact">
-        <thead><tr><th>{{ t("model.emotion") }}</th><th>{{ t("model.train_col") }}</th><th>{{ t("model.test_col") }}</th></tr></thead>
-        <tbody>{% for e in d.per_emotion %}<tr><td>{{ tr(e.emotion | capitalize) }}</td><td>{{ "{:,}".format(e.train) }}</td><td>{{ "{:,}".format(e.test) }}</td></tr>{% endfor %}
-          <tr><td><b>{{ t("model.total_col") }}</b></td><td><b>{{ "{:,}".format(d.train) }}</b></td><td><b>{{ "{:,}".format(d.test) }}</b></td></tr></tbody>
-      </table></div>
-      {% if d.angles %}<p class="hint">{{ t("model.kdef_angles", a=d.angles.get("0", 0), b=d.angles.get("45", 0), c=d.angles.get("90", 0)) }}</p>{% endif %}
-    </details>
-    {% endfor %}
-    <p class="hint">{{ t("model.datasets_note") }}</p>
-    {% endif %}
-  </div>
-
   {# Turned and far faces: v3 alone vs the v3 + v4b mix (measured when v3 + v4b was live - marked "previous") #}
   <div class="card">
     <div class="card-head"><b>{{ icons.chart() }} {{ t("model.turned_far_title") }}</b><span class="muted small">{{ t("model.acc_f1") }}</span></div>
@@ -319,10 +434,8 @@
     <p class="hint">{{ t("model.turned_far_hint") }}</p>
     {% endif %}
   </div>
-</section>
 
-<section class="model-grid">
-  {# Per emotion #}
+  {# Per emotion (v3, FER2013 original labels) #}
   <div class="card">
     <div class="card-head"><b>{{ icons.chart() }} {{ t("model.precision_recall_and_f1_per_emotion") }}</b><span class="muted small">{{ t("model.v3_original_labels") }}</span></div>
     <div class="table-wrap">
@@ -339,7 +452,9 @@
       </table>
     </div>
   </div>
+</section>
 
+<section class="model-grid">
   {# Confusion matrix #}
   <div class="card">
     <div class="card-head"><b>{{ icons.chart() }} {{ t("model.confusion_matrix") }}</b><span class="muted small">{{ t("model.rows_true_emotion_of_each_row") }}</span></div>
@@ -359,9 +474,7 @@
     </div>
     <p class="hint">{{ t("model.diagonal_correct_fear_and_sad_are") }}</p>
   </div>
-</section>
 
-<section class="model-grid">
   {# Face detector + light #}
   <div class="card">
     <div class="card-head"><b>{{ icons.monitor_cam() }} {{ t("model.face_detector_and_light") }}</b></div>
@@ -387,7 +500,9 @@
       </table>
     </div>
   </div>
+</section>
 
+<section class="model-grid">
   {# Speed #}
   <div class="card">
     <div class="card-head"><b>{{ icons.pulse() }} {{ t("model.speed_title") if data.upgrade else t("model.speed_mix_title") }}</b></div>
@@ -415,9 +530,11 @@
   </div>
 </section>
 {% endif %}
+</details>
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/model.js') }}"></script>
 <script src="{{ url_for('static', filename='js/playground.js') }}"></script>
+<script src="{{ url_for('static', filename='js/model_tabs.js') }}"></script>
 {% endblock %}

@@ -103,3 +103,6 @@ tmp/
 # Local tool settings and private screenshots
 .claude/
 results/screenshots/
+
+# workspace template for the PORTABLE VS Code (copied by maintenance\sync_all.py portable)
+!maintenance/portable_files/workspace/.vscode/

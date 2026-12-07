@@ -125,7 +125,7 @@ async function loadObserverStudy() {
                                                    text: truth });
   const a = data.agreement;
   $("obs-agreement").hidden = !a;
-  if (a) $("obs-agreement").textContent = T("obs.agreement", { n: a.n, k3: a.kappa_three, k2: a.kappa_two, pct: a.same_level_pct });
+  if (a) $("obs-agreement").textContent = T("obs.agreement", { n: a.n, kappa_three: a.kappa_three, kappa_two: a.kappa_two, pct: a.same_level_pct });
   const show = (m) => (m ? `${m.accuracy ?? "–"}% · ${m.macro_f1 ?? "–"}% · κ ${m.kappa ?? "–"}` : "–");
   const rows = [["emotion_only", T("obs.emotion_only")], ["multi_cue", T("obs.multi_cue")]].map(([key, name]) => {
     const row = document.createElement("tr");

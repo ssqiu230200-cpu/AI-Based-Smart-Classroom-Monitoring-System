@@ -95,7 +95,7 @@ class TestPages(unittest.TestCase):
         # the visible page only (every page also sends all texts to the browser in a <script>, window.I18N)
         page = re.sub(r"<script.*?</script>", "", self.client.get("/model").data.decode(), flags=re.S)
         self.assertIn(model_page.mix_name(), page)
-        self.assertIn("Model history", page)
+        self.assertIn("Model development history", page)                     # Stage C: collapsed section title
         self.assertIsNone(re.search(r"\{[a-z_0-9]+\}", page))                   # every {value} was filled in
         data = model_page.page_data()
         if data["headline"]["ferplus"]:

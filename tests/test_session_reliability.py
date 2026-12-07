@@ -236,6 +236,17 @@ class TestRecoveryAndInstances(unittest.TestCase):
         self.assertEqual(process.stdout.readline().strip(), "held")
         return process
 
+    def wait_until_windows_releases_the_lock(self, seconds=5.0):
+        """Windows frees the lock of an ended process a moment AFTER process.wait() returns ("the time it takes
+        ... depends upon available system resources", Microsoft LockFileEx documentation). Measured on this
+        laptop (100 runs each): idle 2 % still locked right after wait(), max 2.3 ms; under CPU load 100 %,
+        median 56 ms, max 452 ms - which made this test fail once during the full suite. Waits at most 5 s;
+        a lock that is really held (a running dashboard) never goes away, so the test still fails then."""
+        deadline = time.monotonic() + seconds
+        while instance_lock.other_holder(config.DATABASE_PATH) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertFalse(instance_lock.other_holder(config.DATABASE_PATH), "the ended program still holds the lock")
+
     def test_restart_marks_lesson_interrupted_and_keeps_every_second(self):
         lesson, start = self.open_lesson(3600, records=7)
         db.init_db()                                                   # like the next start of the app
@@ -255,6 +266,7 @@ class TestRecoveryAndInstances(unittest.TestCase):
         self.assertEqual(db.get_session(lesson)["status"], "running")
         holder.kill()
         holder.wait()
+        self.wait_until_windows_releases_the_lock()
         db.init_db()                                                   # the dashboard is gone (e.g. crashed)
         self.assertEqual(db.get_session(lesson)["status"], "interrupted")
 
