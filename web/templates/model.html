@@ -30,7 +30,9 @@
 {% set reason_key = {"no_result_file": "model.reason_no_result_file", "not_in_file": "model.reason_not_in_file",
                      "no_speed_file": "model.reason_no_speed_file"} %}
 {% macro not_measured(card) %}<div class="kpi-value small-value">{{ t("model.card_not_measured") }}</div>{% endmacro %}
-{% macro source_title(card) %}{{ t("model.card_source", model=card.model, dataset=card.dataset, partition=t(part_key[card.key]), n="{:,}".format(card.count or 0), metric=t("model.acc_f1"), source=card.source) }}{% endmacro %}
+{% macro source_title(card) %}{% if card.overlap %}{{ t("model.card_source_v2", model=card.model, dataset=card.dataset, partition=t(part_key[card.key]), n="{:,}".format(card.count or 0), metric=t("model.acc_f1"), source=card.source) }} | {{ t("model.card_overlap_source", ece_a=card.overlap.ece_original, ece_b=card.overlap.ece, source=card.overlap.source) }}{% else %}{{ t("model.card_source", model=card.model, dataset=card.dataset, partition=t(part_key[card.key]), n="{:,}".format(card.count or 0), metric=t("model.acc_f1"), source=card.source) }}{% endif %}{% endmacro %}
+{# Original split first (the main number); the overlap-removed set as a second line, never mixed together #}
+{% macro overlap_line(card) %}{% if card.overlap %}<div class="kpi-overlap">{{ t("model.card_overlap_line", pct=card.overlap.accuracy, n="{:,}".format(card.overlap.count)) }}</div>{% endif %}{% endmacro %}
 <section class="kpis" id="model-cards">
   <div class="card kpi" data-card="deployed" title="{{ c.deployed.source }}"><div class="kpi-body"><span class="kpi-icon medium">{{ icons.spark() }}</span>
     <div class="kpi-label">{{ t("model.live_model") }}</div>
@@ -43,7 +45,7 @@
     <div class="kpi-label">{{ t(label) }}</div>
     {% if card.status == "not_measured" %}{{ not_measured(card) }}{% else %}<div class="kpi-value">{{ card.value }}%</div>{% endif %}</div>
     <div class="kpi-foot">{% if card.status == "not_measured" %}{{ t(reason_key[card.reason]) }}{% elif key == "ferplus" %}{{ t("model.card_ferplus_foot", n="{:,}".format(card.count), f=card.macro_f1) }}{% else %}{{ t("model.raf_foot", n="{:,}".format(card.count), f=card.macro_f1) }}{% endif %}
-      {{ card_status(card) }}</div></div>
+      {{ overlap_line(card) }}{{ card_status(card) }}</div></div>
   {% endfor %}
   {% set s = c.speed %}
   <div class="card kpi" data-card="speed" {% if s.status != "not_measured" %}title="{{ t('model.card_speed_source', model=s.model, faces=s.faces, source=s.source) }}"{% endif %}><div class="kpi-body"><span class="kpi-icon medium">{{ icons.pulse() }}</span>
@@ -57,6 +59,33 @@
     {% if card.status == "not_measured" %}{{ not_measured(card) }}{% else %}<div class="kpi-value">{{ card.value }}%</div>{% endif %}</div>
     <div class="kpi-foot">{% if card.status == "not_measured" %}{{ t(reason_key[card.reason]) }}{% elif card.previous %}{{ t("model.side_foot", f=card.macro_f1, old=card.previous.accuracy) }}{% else %}{{ t("model.card_ferplus_foot", n="{:,}".format(card.count), f=card.macro_f1) }}{% endif %}
       {{ card_status(card) }}</div></div>
+</section>
+
+{# Model Playground (Stage B): real FER2013 test faces, FER+ labels, the REAL deployed model - only when asked
+   (web/model_playground.py, js/playground.js). Paused while a real lesson runs. #}
+{% set pg = data.playground %}
+<section class="card pg-card" id="playground" data-paused="{{ '1' if pg.paused else '0' }}"
+         data-pose="{{ t('model.st_pose', half=pg.pose.a45, profile=pg.pose.a90) if pg.pose else '' }}" aria-busy="false">
+  <div class="card-head">
+    <b>{{ icons.spark() }} {{ t("model.pg_title") }}</b>
+    <span class="muted small">{{ t("model.pg_sub") }}</span>
+  </div>
+  <div class="pg-controls">
+    <div class="filters" role="group">
+      <button type="button" class="filter active" data-mode="seven">{{ t("model.pg_mode_seven") }}</button>
+      <button type="button" class="filter" data-mode="random">{{ t("model.pg_mode_random") }}</button>
+    </div>
+    <label class="pg-focus-label">{{ t("model.pg_focus_label") }}
+      <select id="pg-focus">
+        <option value="">{{ t("model.pg_focus_all") }}</option>
+        {% for e, n in (pg.counts or {}).items() %}<option value="{{ e }}">{{ tr(e | capitalize) }} ({{ "{:,}".format(n) }})</option>{% endfor %}
+      </select></label>
+    <button class="btn btn-small" id="pg-new" type="button">{{ t("model.pg_new") }}</button>
+  </div>
+  <p class="hint">{{ t("model.pg_note") }}</p>
+  <p class="hint pg-status{{ ' error' if pg.paused }}" id="pg-status" aria-live="polite">{{ t("model.pg_paused") if pg.paused else t("model.pg_missing") if pg.missing else t("model.pg_empty") }}</p>
+  <div class="try-grid pg-grid" id="pg-grid"></div>
+  <div class="pg-detail" id="pg-detail" hidden></div>
 </section>
 
 {# The cards above never depend on model_report.json (they say "Not measured" themselves); the rest of the page does #}
@@ -110,17 +139,6 @@
   </div>
 </section>
 {% endif %}
-
-{# Try the model live: the same mix as the Live Monitor #}
-<section class="card try-card">
-  <div class="card-head">
-    <b>{{ icons.spark() }} {{ t("model.try_the_model") }}</b>
-    <span class="muted small" id="try-score"></span>
-    <button class="btn btn-small" id="try-btn" type="button">{{ tr("Classify %d random test faces" % try_faces) }}</button>
-  </div>
-  <p class="hint">{{ t("model.try_mix_hint", mix=data.mix_name) if data.live_mix else t("model.my_cnn_classifies_random_faces_from") }}</p>
-  <div class="try-grid" id="try-grid"></div>
-</section>
 
 {# How a face becomes engagement (the steps and numbers come from config.py) #}
 <section class="card pipeline-card">
@@ -401,4 +419,5 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/model.js') }}"></script>
+<script src="{{ url_for('static', filename='js/playground.js') }}"></script>
 {% endblock %}

@@ -1,0 +1,61 @@
+{
+ "candidate": "v3 + v6b tuned",
+ "bias": [
+  -0.9,
+  -0.4,
+  -1.2,
+  0.0,
+  0.4,
+  -0.5,
+  -1.1
+ ],
+ "weights": [
+  0.2,
+  0.0
+ ],
+ "all": {
+  "faces": 7016,
+  "accuracy": 80.8,
+  "macro_f1": 70.5,
+  "per_emotion_f1": {
+   "angry": 76.6,
+   "disgust": 51.0,
+   "fear": 52.9,
+   "happy": 91.3,
+   "neutral": 82.8,
+   "sad": 54.9,
+   "surprise": 84.1
+  },
+  "ece": 4.42
+ },
+ "without_train_duplicates": {
+  "faces": 6459,
+  "accuracy": 80.5,
+  "macro_f1": 68.5,
+  "per_emotion_f1": {
+   "angry": 75.8,
+   "disgust": 44.0,
+   "fear": 51.4,
+   "happy": 91.2,
+   "neutral": 83.1,
+   "sad": 53.7,
+   "surprise": 80.5
+  },
+  "ece": 4.06
+ },
+ "duplicates_only": {
+  "faces": 557,
+  "accuracy": 84.4,
+  "macro_f1": 78.3,
+  "per_emotion_f1": {
+   "angry": 85.0,
+   "disgust": 72.2,
+   "fear": 60.3,
+   "happy": 92.3,
+   "neutral": 75.5,
+   "sad": 68.5,
+   "surprise": 94.3
+  },
+  "ece": 10.25
+ }
+}

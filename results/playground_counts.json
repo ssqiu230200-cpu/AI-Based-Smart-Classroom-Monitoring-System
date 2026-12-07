@@ -1,0 +1,22 @@
+{
+ "source": "FER2013 PublicTest + PrivateTest rows of fer2013.csv with the FER+ votes of fer2013new.csv",
+ "rule": "FER+ majority vote is one of the 7 model classes and has no tie for first place",
+ "test_pictures": 7178,
+ "kept": 6722,
+ "left_out": {
+  "majority_other": 197,
+  "tie": 259,
+  "no_votes": 0
+ },
+ "per_class": {
+  "angry": 626,
+  "disgust": 53,
+  "fear": 165,
+  "happy": 1789,
+  "neutral": 2408,
+  "sad": 819,
+  "surprise": 862
+ },
+ "exact_training_copies_among_kept": 533,
+ "original_split": true
+}

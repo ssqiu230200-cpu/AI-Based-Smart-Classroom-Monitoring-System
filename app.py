@@ -31,6 +31,7 @@ from web.observer_eval import evaluate as evaluate_observers
 from web.model_page import login_facts
 from web.model_page import (classifier_name, get_classifier as get_model_classifier, page_data as model_page_data,
                             try_model)
+from web import model_playground as playground
 from web.reports import weekly_csv, weekly_report
 from web.security import (FORM_EXPIRED, SECURITY_HEADERS, check_csrf, csrf_token, login_limiter,
                           password_problem, secret_key)
@@ -108,7 +109,8 @@ def own_teacher_id():
     return None if db.is_admin(g.user) or db.is_viewer(g.user) else g.user["id"]
 
 
-VIEWER_ALLOWED_POSTS = ("/logout", "/language", "/api/model/try")    # nothing is changed by these
+VIEWER_ALLOWED_POSTS = ("/logout", "/language", "/api/model/try",    # nothing is changed by these
+                        "/api/model/playground/sample", "/api/model/playground/stress")
 VIEWER_TEXT = "View only: this account can look at the dashboard but cannot change anything."
 
 
@@ -1429,9 +1431,83 @@ def model_page():
     """My own CNN, the FER2013 dataset and the evaluation results (from results/*.json)."""
     if not config.MODEL_PAGE:
         abort(404)
+    data = model_page_data()
+    data["playground"] = playground_page_info()
     # Emotion priority (critical / normal) is shown only when the capture feature is switched on
-    return render_template("model.html", page="model", data=model_page_data(), try_faces=config.MODEL_TRY_FACES,
+    return render_template("model.html", page="model", data=data, try_faces=config.MODEL_TRY_FACES,
                            capture_priority=capture_store.get_priority() if config.CAPTURE_CRITICAL else None)
+
+
+# ---------------- Model Playground (AI Model page, Stage B - web/model_playground.py) ----------------
+
+def playground_paused():
+    """True while a REAL lesson runs: the playground would slow the live camera (the demo classroom is fine)."""
+    engine = app.config.get("ENGINE")
+    return bool(engine is not None and engine.running and not engine.is_demo)
+
+
+def playground_page_info():
+    """What the page needs before anything runs: paused?, data present?, faces per class, verified pose numbers.
+    Reads files only - never runs the model."""
+    from web import model_intelligence
+    info = {"paused": playground_paused(), "missing": False, "counts": None, "pose": None}
+    try:
+        info["counts"] = playground.class_counts()
+    except playground.DataMissing:
+        info["missing"] = True
+    a45, a90 = model_intelligence.result("kdef45"), model_intelligence.result("kdef90")
+    if a45["status"] == "measured" and a90["status"] == "measured":
+        info["pose"] = {"a45": a45["accuracy"], "a90": a90["accuracy"]}
+    return info
+
+
+def playground_call(work):
+    """Shared rules of both playground requests: one at a time (429), paused during a lesson (409),
+    data missing (503), model problem (500). Pictures stay in memory."""
+    if not config.MODEL_PAGE:
+        abort(404)
+    if playground_paused():
+        return jsonify({"ok": False, "paused": True}), 409
+    if not playground.busy.acquire(blocking=False):
+        return jsonify({"ok": False, "busy": True}), 429
+    try:
+        playground.data()
+        classifier = get_model_classifier(app.config.get("CAMERA_ENGINE"))
+        return work(classifier)
+    except playground.DataMissing:
+        return jsonify({"ok": False, "missing_data": True}), 503
+    except ValueError as problem:
+        return jsonify({"ok": False, "message": str(problem)}), 400
+    except Exception as problem:             # e.g. the .keras file or TensorFlow is missing
+        return jsonify({"ok": False, "message": str(problem)}), 500
+    finally:
+        playground.busy.release()
+
+
+@app.route("/api/model/playground/sample", methods=["POST"])
+@login_required
+def api_playground_sample():
+    body = request.get_json(silent=True) or {}
+    mode, focus = body.get("mode", "seven"), body.get("focus") or None
+    if mode not in ("seven", "random") or (focus is not None and focus not in EMOTIONS):
+        return jsonify({"ok": False, "message": "unknown mode or focus"}), 400
+    return playground_call(lambda classifier: jsonify(
+        {"ok": True, "cards": playground.cards(playground.sample(mode, focus), classifier)}))
+
+
+@app.route("/api/model/playground/stress", methods=["POST"])
+@login_required
+def api_playground_stress():
+    body = request.get_json(silent=True) or {}
+    index, kind = body.get("id"), body.get("kind")
+    if kind not in playground.TRANSFORMS or not isinstance(index, int) or isinstance(index, bool) or index < 0:
+        return jsonify({"ok": False, "message": "unknown picture or change"}), 400
+
+    def work(classifier):
+        if index >= len(playground.data()["faces"]):
+            raise ValueError("unknown picture")
+        return jsonify({"ok": True, "result": playground.stress(index, kind, classifier)})
+    return playground_call(work)
 
 
 @app.route("/api/model/try", methods=["POST"])

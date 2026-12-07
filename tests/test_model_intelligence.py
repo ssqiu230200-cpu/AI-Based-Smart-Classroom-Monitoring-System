@@ -61,7 +61,9 @@ class TestVerifiedNumbers(unittest.TestCase):
             self.assertEqual((card["value"], card["macro_f1"]), chapter4)             # historical numbers unchanged
             self.assertEqual(card["count"], int(np.sum(tests[test]["confusion"])))
             self.assertEqual(card["status"], "current_model")
-            self.assertEqual((card["filtering"], card["overlap_checked"]), ("original", False))
+            # the main value is the ORIGINAL split; FER+ / RAF-DB also carry the overlap-removed set (results/overlap/)
+            checked = key != "side" and os.path.exists(os.path.join(config.BASE_DIR, mi.OVERLAP_FILE))
+            self.assertEqual((card["filtering"], card["overlap_checked"]), ("original", checked))
             self.assertTrue(card["date"] and card["source"].endswith(LIVE_FILE))
         self.assertEqual(self.cards["ferplus"]["count"], 7016)
         self.assertEqual(self.cards["raf"]["count"], 3068)

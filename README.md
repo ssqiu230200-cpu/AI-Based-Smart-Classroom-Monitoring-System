@@ -178,8 +178,8 @@ flowchart LR
 ## Verified evaluation results
 
 Every number below comes from the project's own evaluation files (`results/*.json`). Test images were never used for
-training or tuning (partition level). An image-level overlap check between the FER2013 training and test sets has not been
-performed.
+training or tuning (partition level). The tables use the **original published splits**; the image-level overlap check
+below shows how much the numbers change when test images that also appear in the training data are removed.
 
 **Deployed ensemble v3 + v6b, accuracy / macro-F1 (%)**
 
@@ -196,6 +196,23 @@ performed.
 | Angry | Disgust | Fear | Happy | Neutral | Sad | Surprise |
 |---:|---:|---:|---:|---:|---:|---:|
 | 76.6 | 51.0 | 52.9 | 91.3 | 82.8 | 54.9 | 84.1 |
+
+**Train/test overlap check (deployed v3 + v6b, frozen, nothing re-tuned)**
+
+Test images that are exact copies (identical pixels) or near copies (dHash Hamming distance ≤ 6 and pixel correlation
+≥ 0.95) of training images were found and removed, and the same frozen model was scored again
+(`results/overlap/`). FER2013: 568 exact + 192 near copies + 4 mirrored; RAF-DB: 40 near copies.
+
+| Test set | Faces | Accuracy | Macro-F1 | ECE (15 bins) |
+|---|---:|---:|---:|---:|
+| FER+ test, original split | 7,016 | 80.8 | 70.5 | 4.42 |
+| FER+ test, exact copies removed | 6,459 | 80.5 | 68.5 | 4.06 |
+| FER+ test, exact + near copies removed | 6,269 | 80.6 | 67.5 | 4.10 |
+| RAF-DB test, original split | 3,068 | 74.6 | 66.5 | 2.92 |
+| RAF-DB test, near copies removed | 3,028 | 74.8 | 66.5 | 3.03 |
+
+Accuracy hardly changes; FER+ macro-F1 drops by 3 points, mainly through disgust (F1 51.0 → 40.8), fear (52.9 → 48.9)
+and surprise (84.1 → 80.1).
 
 **Other measurements**
 
@@ -354,17 +371,21 @@ missing.
 - **Hardware:** about 6 FPS with 25 faces on a 2-core laptop CPU. Very small or distant faces are counted, but their
   expression is less reliable.
 - **Tested setup:** developed and tested on Windows with one camera.
-- **Overlap not checked:** an image-level overlap check between the FER2013 training and test sets was not performed.
+- **Train/test overlap:** the published FER2013 split contains test images that also appear (exactly or nearly) in the
+  training data. Removing them changes FER+ accuracy from 80.8 % to 80.6 % and macro-F1 from 70.5 % to 67.5 %
+  (see the overlap table above). The main numbers are reported on the original split.
+- **Playground pictures:** the Model Playground shows FER2013 test images on the local computer only; they are research
+  data and are not part of this repository.
 - **Translations:** the Kurdish and Malay translations still need a native-speaker review.
 
 ---
 
 ## Roadmap
 
-- [ ] Model Playground on the AI Model page (balanced and random test samples, per-model agreement, controlled
+- [x] Model Playground on the AI Model page (balanced and random test samples, per-model agreement, controlled
       stress tests)
 - [ ] Model intelligence tabs: per-expression performance, classroom suitability, version comparisons
-- [ ] Image-level duplicate / overlap analysis of the evaluation sets
+- [x] Image-level duplicate / overlap analysis of the evaluation sets
 - [ ] Larger real-classroom validation study with observer ratings
 - [ ] Multi-camera support for large lecture halls
 - [ ] Native-speaker review of the Kurdish and Malay interface

@@ -12,8 +12,8 @@
 #   classify_faces()  per-image outputs: final probabilities + v3 and partner answers + agreement
 #
 # Rules: every number comes from a results file, config.py or a measurement; each one says which model, dataset,
-# partition and metric it is, and whether it is the original split or overlap-filtered (no overlap-filtered result
-# exists on this laptop, so every number is "original split", overlap_checked = False). Missing -> status
+# partition and metric it is, and whether it is the original split or overlap-filtered (FER+ and RAF-DB: both sets
+# from results/overlap/, see overlap(); KDEF: original split only, overlap_checked = False). Missing -> status
 # "not_measured" with a reason, never a made-up value. Reading this module never runs the model or a benchmark.
 # Measurements only - no explanation text here (texts are in translations/, page "model").
 # ============================================================
@@ -55,7 +55,15 @@ TESTS = {   # canonical test -> dataset, partition, labels (what the number belo
     "kdef45": {"dataset": "KDEF", "partition": "14 test people, 45°", "labels": "KDEF posed"},
     "kdef90": {"dataset": "KDEF", "partition": "14 test people, 90°", "labels": "KDEF posed"},
 }
-ORIGINAL = {"filtering": "original", "overlap_checked": False}
+ORIGINAL = {"filtering": "original", "overlap_checked": False}    # per test: True once overlap() covers it
+
+# Train/test overlap check (results/overlap/, README.md there): the frozen deployed model re-scored after removing
+# test pictures that are exact or near copies (dHash, Hamming <= 6, correlation >= 0.95) of training pictures.
+OVERLAP_FILE = os.path.join("results", "overlap", "frozen_eval_dedup.json")
+OVERLAP_EXACT_FILE = os.path.join("results", "overlap", "dup_impact.json")
+OVERLAP_SETS = {"ferplus": ("FER+ test (all 7,016)", "FER+ test without exact + near copies"),
+                "raf": ("RAF-DB test (all 3,068)", "RAF-DB test without exact + near copies")}
+OVERLAP_MODEL_SET = ("v3+v6b_tuned", "first")       # the model the overlap files measured
 
 # Runtime measurements: (file, faces key, model set and bias the engine ran with). The Phase 1 benchmark used the
 # REAL CameraEngine with config.py as it was on 3 Dec 2026 (LIVE_MODEL_SET "v3+v6b_tuned", first bias - config.py
@@ -150,6 +158,10 @@ def result(test, model_set=None, bias=None):
     row, where, cand = _find(model_set, bias, test)
     info = {"test": test, "model_set": model_set, "model": SET_NAMES.get(model_set, model_set), "bias_variant": bias,
             "metric": "accuracy / macro-F1 (%)", **TESTS[test], **ORIGINAL}
+    o = overlap() if test in OVERLAP_SETS and (model_set, bias) == OVERLAP_MODEL_SET else None
+    if o and o.get("matches_deployed_model") and test in o:
+        info["overlap_checked"] = True
+        info["overlap"] = {**o[test]["removed"], "ece_original": o[test]["original"]["ece"], "source": o["source"]}
     if row is None:
         return {**info, "status": "not_measured", "reason": where}
     confusion = row.get("confusion")
@@ -157,6 +169,48 @@ def result(test, model_set=None, bias=None):
             "count": int(np.sum(confusion)) if confusion else None, "per_emotion_f1": row.get("per_emotion_f1"),
             "per_emotion": _per_emotion(confusion) if confusion else None, "confusion": confusion,
             "source": f"results/{where}", "candidate": cand["name"], "date": _file_date(where)}
+
+
+def _load_json(rel):
+    import json
+    path = os.path.join(config.BASE_DIR, rel)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _overlap_row(row, filtering):
+    return {"accuracy": row["accuracy"], "macro_f1": row["macro_f1"], "count": int(row["faces"]),
+            "ece": row.get("ece_15_bins", row.get("ece")), "filtering": filtering}
+
+
+def _overlap_model_matches(model):
+    """True when the overlap file measured exactly the deployed weights, bias and temperatures (config.py)."""
+    if deployed_key() != OVERLAP_MODEL_SET:
+        return False
+    bias = [config.V6B_FIRST_BIAS[e] for e in EMOTIONS]
+    return (list(model.get("weights", [])) == [config.TUNED_FRONTAL_WEIGHT_V3, config.TUNED_SIDE_WEIGHT_V3]
+            and np.allclose(model.get("bias", []), bias)
+            and model.get("temperatures") == {"v3": config.TEMPERATURES["v3"], "v6b": config.TEMPERATURES["v6b"]})
+
+
+def overlap():
+    """Original split vs overlap-removed numbers (unchanged from the files), or None when the files are missing."""
+    data = _load_json(OVERLAP_FILE)
+    if not data:
+        return None
+    out = {"source": OVERLAP_FILE.replace(os.sep, "/"), "date": _file_date(os.path.join("overlap", "frozen_eval_dedup.json")),
+           "method": "dHash, Hamming <= 6, correlation >= 0.95",
+           "matches_deployed_model": _overlap_model_matches(data.get("model", {}))}
+    for test, (orig, removed) in OVERLAP_SETS.items():
+        if orig in data and removed in data:
+            out[test] = {"original": _overlap_row(data[orig], "original"),
+                         "removed": _overlap_row(data[removed], "exact_and_near_removed")}
+    exact = (_load_json(OVERLAP_EXACT_FILE) or {}).get("without_train_duplicates")
+    if exact and "ferplus" in out:
+        out["ferplus"]["exact_removed"] = _overlap_row(exact, "exact_removed")
+    return out
 
 
 def evaluation(model_set=None, bias=None):
@@ -212,8 +266,10 @@ def history():
 
 def limitations():
     """Known limits as facts with numbers (no sentences here)."""
-    out = [{"key": "benchmark_not_classroom"}, {"key": "labels_are_annotations"},
-           {"key": "overlap_not_checked"}]
+    out = [{"key": "benchmark_not_classroom"}, {"key": "labels_are_annotations"}]
+    o = overlap()
+    if not (o and o.get("matches_deployed_model")):
+        out.append({"key": "overlap_not_checked"})
     fer = result("ferplus")
     if fer["status"] == "measured" and fer.get("per_emotion_f1"):
         weakest = sorted(fer["per_emotion_f1"].items(), key=lambda kv: kv[1])[:3]
@@ -230,7 +286,8 @@ def limitations():
 def _benchmark_card(key, test):
     r = result(test)
     card = {"key": key, "model": r["model"], "dataset": r["dataset"], "partition": r["partition"],
-            "metric": "accuracy", **ORIGINAL}
+            "metric": "accuracy", "filtering": r["filtering"], "overlap_checked": r["overlap_checked"],
+            "overlap": r.get("overlap")}
     if r["status"] != "measured":
         return {**card, "status": "not_measured", "reason": r["reason"]}
     return {**card, "status": "current_model", "value": r["accuracy"], "unit": "%", "macro_f1": r["macro_f1"],

@@ -1,0 +1,491 @@
+{
+ "model": {
+  "name": "v3 + v6b tuned",
+  "weights": [
+   0.2,
+   0.0
+  ],
+  "bias": [
+   -0.9,
+   -0.4,
+   -1.2,
+   0.0,
+   0.4,
+   -0.5,
+   -1.1
+  ],
+  "temperatures": {
+   "v3": 0.89,
+   "v6b": 0.68
+  },
+  "note": "frozen: values asserted equal to config.py; nothing tuned"
+ },
+ "FER+ test (all 7,016)": {
+  "faces": 7016,
+  "accuracy": 80.8,
+  "macro_precision": 73.8,
+  "macro_recall": 69.0,
+  "macro_f1": 70.5,
+  "ece_15_bins": 4.42,
+  "per_class": {
+   "angry": {
+    "precision": 82.2,
+    "recall": 71.7,
+    "f1": 76.6,
+    "support": 690
+   },
+   "disgust": {
+    "precision": 47.4,
+    "recall": 55.2,
+    "f1": 51.0,
+    "support": 67
+   },
+   "fear": {
+    "precision": 58.5,
+    "recall": 48.3,
+    "f1": 52.9,
+    "support": 207
+   },
+   "happy": {
+    "precision": 92.1,
+    "recall": 90.5,
+    "f1": 91.3,
+    "support": 1833
+   },
+   "neutral": {
+    "precision": 75.6,
+    "recall": 91.6,
+    "f1": 82.8,
+    "support": 2522
+   },
+   "sad": {
+    "precision": 74.5,
+    "recall": 43.5,
+    "f1": 54.9,
+    "support": 828
+   },
+   "surprise": {
+    "precision": 86.3,
+    "recall": 81.9,
+    "f1": 84.1,
+    "support": 869
+   }
+  },
+  "confusion": [
+   [
+    495,
+    20,
+    8,
+    19,
+    121,
+    15,
+    12
+   ],
+   [
+    10,
+    37,
+    3,
+    1,
+    15,
+    1,
+    0
+   ],
+   [
+    8,
+    0,
+    100,
+    9,
+    35,
+    10,
+    45
+   ],
+   [
+    22,
+    2,
+    8,
+    1659,
+    112,
+    5,
+    25
+   ],
+   [
+    23,
+    6,
+    8,
+    57,
+    2309,
+    90,
+    29
+   ],
+   [
+    24,
+    13,
+    15,
+    31,
+    383,
+    360,
+    2
+   ],
+   [
+    20,
+    0,
+    29,
+    26,
+    80,
+    2,
+    712
+   ]
+  ]
+ },
+ "FER+ test without exact + near copies": {
+  "faces": 6269,
+  "accuracy": 80.6,
+  "macro_precision": 71.2,
+  "macro_recall": 65.7,
+  "macro_f1": 67.5,
+  "ece_15_bins": 4.1,
+  "per_class": {
+   "angry": {
+    "precision": 81.3,
+    "recall": 69.8,
+    "f1": 75.1,
+    "support": 597
+   },
+   "disgust": {
+    "precision": 37.0,
+    "recall": 45.5,
+    "f1": 40.8,
+    "support": 44
+   },
+   "fear": {
+    "precision": 56.2,
+    "recall": 43.3,
+    "f1": 48.9,
+    "support": 157
+   },
+   "happy": {
+    "precision": 92.2,
+    "recall": 90.5,
+    "f1": 91.3,
+    "support": 1747
+   },
+   "neutral": {
+    "precision": 76.1,
+    "recall": 91.8,
+    "f1": 83.2,
+    "support": 2395
+   },
+   "sad": {
+    "precision": 72.6,
+    "recall": 41.3,
+    "f1": 52.6,
+    "support": 724
+   },
+   "surprise": {
+    "precision": 82.9,
+    "recall": 77.5,
+    "f1": 80.1,
+    "support": 605
+   }
+  },
+  "confusion": [
+   [
+    417,
+    17,
+    8,
+    19,
+    111,
+    14,
+    11
+   ],
+   [
+    8,
+    20,
+    2,
+    1,
+    12,
+    1,
+    0
+   ],
+   [
+    8,
+    0,
+    68,
+    8,
+    29,
+    9,
+    35
+   ],
+   [
+    18,
+    1,
+    8,
+    1581,
+    111,
+    5,
+    23
+   ],
+   [
+    23,
+    5,
+    5,
+    55,
+    2199,
+    82,
+    26
+   ],
+   [
+    21,
+    11,
+    11,
+    28,
+    352,
+    299,
+    2
+   ],
+   [
+    18,
+    0,
+    19,
+    23,
+    74,
+    2,
+    469
+   ]
+  ]
+ },
+ "RAF-DB test (all 3,068)": {
+  "faces": 3068,
+  "accuracy": 74.6,
+  "macro_precision": 68.6,
+  "macro_recall": 67.3,
+  "macro_f1": 66.5,
+  "ece_15_bins": 2.92,
+  "per_class": {
+   "angry": {
+    "precision": 78.9,
+    "recall": 62.3,
+    "f1": 69.7,
+    "support": 162
+   },
+   "disgust": {
+    "precision": 27.2,
+    "recall": 62.5,
+    "f1": 38.0,
+    "support": 160
+   },
+   "fear": {
+    "precision": 50.6,
+    "recall": 58.1,
+    "f1": 54.1,
+    "support": 74
+   },
+   "happy": {
+    "precision": 92.1,
+    "recall": 86.2,
+    "f1": 89.1,
+    "support": 1185
+   },
+   "neutral": {
+    "precision": 69.1,
+    "recall": 74.6,
+    "f1": 71.7,
+    "support": 680
+   },
+   "sad": {
+    "precision": 76.6,
+    "recall": 65.1,
+    "f1": 70.4,
+    "support": 478
+   },
+   "surprise": {
+    "precision": 85.8,
+    "recall": 62.6,
+    "f1": 72.4,
+    "support": 329
+   }
+  },
+  "confusion": [
+   [
+    101,
+    37,
+    4,
+    10,
+    7,
+    3,
+    0
+   ],
+   [
+    7,
+    100,
+    2,
+    7,
+    26,
+    16,
+    2
+   ],
+   [
+    6,
+    7,
+    43,
+    4,
+    7,
+    2,
+    5
+   ],
+   [
+    7,
+    50,
+    8,
+    1021,
+    62,
+    27,
+    10
+   ],
+   [
+    0,
+    99,
+    2,
+    25,
+    507,
+    36,
+    11
+   ],
+   [
+    2,
+    53,
+    5,
+    26,
+    75,
+    311,
+    6
+   ],
+   [
+    5,
+    21,
+    21,
+    15,
+    50,
+    11,
+    206
+   ]
+  ]
+ },
+ "RAF-DB test without exact + near copies": {
+  "faces": 3028,
+  "accuracy": 74.8,
+  "macro_precision": 68.5,
+  "macro_recall": 67.3,
+  "macro_f1": 66.5,
+  "ece_15_bins": 3.03,
+  "per_class": {
+   "angry": {
+    "precision": 78.4,
+    "recall": 62.0,
+    "f1": 69.3,
+    "support": 158
+   },
+   "disgust": {
+    "precision": 27.4,
+    "recall": 62.3,
+    "f1": 38.1,
+    "support": 159
+   },
+   "fear": {
+    "precision": 50.0,
+    "recall": 57.5,
+    "f1": 53.5,
+    "support": 73
+   },
+   "happy": {
+    "precision": 92.2,
+    "recall": 86.2,
+    "f1": 89.1,
+    "support": 1178
+   },
+   "neutral": {
+    "precision": 69.5,
+    "recall": 74.5,
+    "f1": 71.9,
+    "support": 671
+   },
+   "sad": {
+    "precision": 76.6,
+    "recall": 65.9,
+    "f1": 70.8,
+    "support": 466
+   },
+   "surprise": {
+    "precision": 85.7,
+    "recall": 62.8,
+    "f1": 72.5,
+    "support": 323
+   }
+  },
+  "confusion": [
+   [
+    98,
+    36,
+    4,
+    10,
+    7,
+    3,
+    0
+   ],
+   [
+    7,
+    99,
+    2,
+    7,
+    26,
+    16,
+    2
+   ],
+   [
+    6,
+    7,
+    42,
+    4,
+    7,
+    2,
+    5
+   ],
+   [
+    7,
+    50,
+    8,
+    1015,
+    62,
+    26,
+    10
+   ],
+   [
+    0,
+    97,
+    2,
+    25,
+    500,
+    36,
+    11
+   ],
+   [
+    2,
+    51,
+    5,
+    26,
+    69,
+    307,
+    6
+   ],
+   [
+    5,
+    21,
+    21,
+    14,
+    48,
+    11,
+    203
+   ]
+  ]
+ }
+}

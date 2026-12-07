@@ -1,0 +1,176 @@
+{
+ "method": {
+  "hash": "64-bit dHash on 48x48 grey (and its mirror)",
+  "hamming_max": 6,
+  "pixel_correlation_min": 0.95,
+  "exact": "identical pixels (MD5)"
+ },
+ "results": [
+  {
+   "dataset": "FER2013 test vs FER2013 Training",
+   "test_images": 7178,
+   "train_images": 28709,
+   "exact_copies": 568,
+   "near_copies": 192,
+   "mirrored_near_copies": 4,
+   "flagged_total": 764,
+   "flagged_pct": 10.64,
+   "examples": [
+    {
+     "test_index": 115,
+     "train_index": 16097,
+     "hamming": 2,
+     "correlation": 0.9682,
+     "mirrored": false
+    },
+    {
+     "test_index": 123,
+     "train_index": 16788,
+     "hamming": 1,
+     "correlation": 0.9617,
+     "mirrored": false
+    },
+    {
+     "test_index": 128,
+     "train_index": 4732,
+     "hamming": 0,
+     "correlation": 1.0,
+     "mirrored": false
+    },
+    {
+     "test_index": 144,
+     "train_index": 8187,
+     "hamming": 4,
+     "correlation": 0.9545,
+     "mirrored": false
+    },
+    {
+     "test_index": 154,
+     "train_index": 28482,
+     "hamming": 4,
+     "correlation": 0.967,
+     "mirrored": false
+    },
+    {
+     "test_index": 193,
+     "train_index": 6936,
+     "hamming": 6,
+     "correlation": 0.9662,
+     "mirrored": false
+    },
+    {
+     "test_index": 193,
+     "train_index": 6938,
+     "hamming": 6,
+     "correlation": 0.9662,
+     "mirrored": false
+    },
+    {
+     "test_index": 193,
+     "train_index": 9990,
+     "hamming": 6,
+     "correlation": 0.9662,
+     "mirrored": false
+    },
+    {
+     "test_index": 193,
+     "train_index": 12243,
+     "hamming": 6,
+     "correlation": 0.9662,
+     "mirrored": false
+    },
+    {
+     "test_index": 193,
+     "train_index": 12745,
+     "hamming": 6,
+     "correlation": 0.9662,
+     "mirrored": false
+    }
+   ],
+   "seconds": 8.0
+  },
+  {
+   "dataset": "RAF-DB test vs RAF-DB train",
+   "test_images": 3068,
+   "train_images": 12271,
+   "exact_copies": 0,
+   "near_copies": 40,
+   "mirrored_near_copies": 0,
+   "flagged_total": 40,
+   "flagged_pct": 1.3,
+   "examples": [
+    {
+     "test_index": 265,
+     "train_index": 1020,
+     "hamming": 6,
+     "correlation": 0.9508,
+     "mirrored": false
+    },
+    {
+     "test_index": 283,
+     "train_index": 1218,
+     "hamming": 5,
+     "correlation": 0.9828,
+     "mirrored": false
+    },
+    {
+     "test_index": 297,
+     "train_index": 1218,
+     "hamming": 6,
+     "correlation": 0.9751,
+     "mirrored": false
+    },
+    {
+     "test_index": 315,
+     "train_index": 1220,
+     "hamming": 0,
+     "correlation": 0.9912,
+     "mirrored": false
+    },
+    {
+     "test_index": 544,
+     "train_index": 2215,
+     "hamming": 4,
+     "correlation": 0.9655,
+     "mirrored": false
+    },
+    {
+     "test_index": 677,
+     "train_index": 2802,
+     "hamming": 3,
+     "correlation": 0.96,
+     "mirrored": false
+    },
+    {
+     "test_index": 1075,
+     "train_index": 4372,
+     "hamming": 2,
+     "correlation": 0.9905,
+     "mirrored": false
+    },
+    {
+     "test_index": 1083,
+     "train_index": 4470,
+     "hamming": 4,
+     "correlation": 0.954,
+     "mirrored": false
+    },
+    {
+     "test_index": 1085,
+     "train_index": 4471,
+     "hamming": 5,
+     "correlation": 0.968,
+     "mirrored": false
+    },
+    {
+     "test_index": 1085,
+     "train_index": 4472,
+     "hamming": 6,
+     "correlation": 0.973,
+     "mirrored": false
+    }
+   ],
+   "seconds": 3.5
+  }
+ ]
+}
