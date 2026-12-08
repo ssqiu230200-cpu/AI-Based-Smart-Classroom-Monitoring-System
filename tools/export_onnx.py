@@ -22,8 +22,8 @@ import config
 
 
 def export(name):
-    source = os.path.join(config.BASE_DIR, config.MODEL_FILES[name])
-    target = os.path.join(config.BASE_DIR, config.ONNX_FILES[name])
+    source = os.path.join(config.MODELS_DIR, config.MODEL_FILES[name])
+    target = os.path.join(config.MODELS_DIR, config.ONNX_FILES[name])
     if not os.path.exists(source):
         print(f"{name}: {os.path.basename(source)} not found - skipped")
         return

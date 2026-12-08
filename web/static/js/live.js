@@ -6,7 +6,7 @@
 // Texts: T("key") from common.js (the server already translates its messages).
 // ============================================================
 
-// Emotions + engagement levels come from model/labels.json (put on the page by base.html)
+// Emotions + engagement levels come from models/labels.json (put on the page by base.html)
 const EMOTION_LEVEL = MODEL_LABELS.levels;
 const EMOTIONS = MODEL_LABELS.labels;
 const DONUT_LENGTH = 2 * Math.PI * 44;    // circumference of the donut circle (r = 44)
@@ -52,6 +52,9 @@ async function post(url, body) {
 // ---------------- drawing the page ----------------
 
 function render(data) {
+  // v1.3.0: small notice while a head of department has this class open (view only, /hod/live)
+  const viewing = document.getElementById("hod-viewing");
+  if (viewing) viewing.hidden = !data.hod_viewing;
   renderHeader(data);
   renderCamera(data);
   renderKpis(data);

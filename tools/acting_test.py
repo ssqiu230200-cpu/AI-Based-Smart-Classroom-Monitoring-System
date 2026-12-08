@@ -55,7 +55,7 @@ def load_candidates():
         result = json.load(f)
     cands = result["candidates"]
     needed = sorted({m for c in cands for m in c["models"]})
-    runs = {m: compiled(load_model(os.path.join(config.BASE_DIR, FILES[m]), compile=False)) for m in needed}
+    runs = {m: compiled(load_model(os.path.join(config.MODELS_DIR, FILES[m]), compile=False)) for m in needed}
     return cands, runs, result["temperatures"]
 
 

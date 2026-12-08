@@ -106,3 +106,19 @@ results/screenshots/
 
 # workspace template for the PORTABLE VS Code (copied by maintenance\sync_all.py portable)
 !maintenance/portable_files/workspace/.vscode/
+
+# ---- v1.3.0 folder layout ----
+# databases and runtime files (the folder itself is kept by its README)
+data/*
+!data/README.md
+# personal test photos (never commit or share)
+archive/personal_photos/
+# project VS Code settings are shared (no paths or secrets inside); other editor files stay local
+!.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Microsoft Visual C++ Redistributable for the portable edition (downloaded from Microsoft, never committed)
+maintenance/portable_files/_portable/vc_redist.x64.exe

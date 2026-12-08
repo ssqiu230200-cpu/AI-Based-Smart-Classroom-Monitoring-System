@@ -34,8 +34,8 @@ OUT = "results"
 def answers(backend, faces):
     """v3, v4b and the live mix (straight faces: 0.3 x v3 + 0.7 x v4b, temperatures on) for all faces."""
     with mock.patch.object(config, "INFERENCE_BACKEND", backend):
-        v3 = runner(os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"]))
-        v4b = runner(os.path.join(config.BASE_DIR, config.MODEL_FILES["v4b"]))
+        v3 = runner(os.path.join(config.MODELS_DIR, config.MODEL_FILES["v3"]))
+        v4b = runner(os.path.join(config.MODELS_DIR, config.MODEL_FILES["v4b"]))
     batch = (faces.astype(np.float32) / 255.0)[..., None]
     run = lambda m: np.concatenate([EmotionClassifier.run(m, batch[i:i + 256], True) for i in range(0, len(batch), 256)])
     p3, p4b = temper(run(v3), temperature("v3")), temper(run(v4b), temperature("v4b"))

@@ -129,7 +129,7 @@ class TestCodeRules(unittest.TestCase):
     def python_files(self):
         for path in glob.glob(os.path.join(config.BASE_DIR, "**", "*.py"), recursive=True):
             relative = os.path.relpath(path, config.BASE_DIR)
-            if relative.split(os.sep)[0] not in ("venv", "dataset", "tests"):
+            if relative.split(os.sep)[0] not in ("venv", "dataset", "tests", "_portable"):   # _portable: old copies
                 with open(path, encoding="utf-8", errors="ignore") as f:
                     yield relative, f.read()
 

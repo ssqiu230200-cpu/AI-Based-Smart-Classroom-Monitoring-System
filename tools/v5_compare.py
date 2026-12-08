@@ -62,7 +62,7 @@ def main():
     fer, raf_val = np.load(DATA), np.load(RAF_DATA)
     fer = {k: fer[k] for k in fer.files}                               # read once (NpzFile re-reads on every access)
     raf_val = {k: raf_val[k] for k in raf_val.files}
-    runs = {name: compiled(load_model(os.path.join(config.BASE_DIR, file), compile=False))
+    runs = {name: compiled(load_model(os.path.join(config.MODELS_DIR, file), compile=False))
             for name, file in (("v3", config.MODEL_FILES["v3"]), ("v4b", config.MODEL_FILES["v4b"]),
                                ("v5", "emotion_model_v5_best.keras"))}
 

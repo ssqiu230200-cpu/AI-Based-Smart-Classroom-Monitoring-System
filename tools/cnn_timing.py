@@ -43,7 +43,7 @@ def onnx_models(threads):
     models = []
     for name in ("v3", "v4b"):
         model = OnnxModel.__new__(OnnxModel)
-        model.session = onnxruntime.InferenceSession(os.path.join(config.BASE_DIR, config.ONNX_FILES[name]), options,
+        model.session = onnxruntime.InferenceSession(os.path.join(config.MODELS_DIR, config.ONNX_FILES[name]), options,
                                                      providers=["CPUExecutionProvider"])
         model.input = model.session.get_inputs()[0].name
         models.append(model)
@@ -53,7 +53,7 @@ def onnx_models(threads):
 def main():
     batch = np.random.default_rng(0).random((FACES, 48, 48, 1)).astype(np.float32)
     with mock.patch.object(config, "INFERENCE_BACKEND", "keras"):
-        keras = [runner(os.path.join(config.BASE_DIR, config.MODEL_FILES[n])) for n in ("v3", "v4b")]
+        keras = [runner(os.path.join(config.MODELS_DIR, config.MODEL_FILES[n])) for n in ("v3", "v4b")]
     result = {"faces": FACES, "keras_ms": timed(keras, batch)}
     print("keras:", result["keras_ms"], "ms", flush=True)
     for threads in (1, 2, 4):

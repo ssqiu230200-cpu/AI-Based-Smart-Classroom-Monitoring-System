@@ -4,7 +4,7 @@
 #   python app.py           camera / video / demo as chosen in Settings (default: camera 0)
 #   python app.py --demo    simulated classroom (no camera, no model)
 #
-# Then open http://127.0.0.1:5000 in the browser.
+# Then open http://localhost:5000 in the browser.
 # ============================================================
 
 import argparse
@@ -22,7 +22,7 @@ from flask.sessions import SecureCookieSessionInterface
 import config
 from core import capture_rules
 from core.engagement import EMOTIONS, ENGAGEMENT_MAP
-from web import capture_pages, capture_service, capture_store, db, i18n, instance_lock, lesson_report, online, phone
+from web import capture_pages, capture_service, capture_store, db, hod_live, i18n, instance_lock, lesson_report, online, phone
 from web.feedback import PROBLEM_TEXT, PROBLEMS, SEVERITIES, check_feedback, tips_for
 from web.evaluation import (SUS_QUESTIONS, alert_periods_in_minutes, compare, parse_minutes, real_checks_csv,
                             sus_csv, sus_grade, sus_score, to_csv)
@@ -47,7 +47,7 @@ class TunnelAwareSessions(SecureCookieSessionInterface):
 app = Flask(__name__, template_folder="web/templates", static_folder="web/static")
 app.session_interface = TunnelAwareSessions()
 app.secret_key = secret_key()                             # random, kept in instance/ (not in the code)
-app.permanent_session_lifetime = timedelta(days=config.REMEMBER_ME_DAYS)    # how long "Remember me" lasts
+app.permanent_session_lifetime = timedelta(hours=config.REMEMBER_ME_HOURS)  # how long "Remember me" lasts
 # The login cookie: not readable by JavaScript, not sent from other websites, HTTPS-only when turned on
 app.config.update(
     SESSION_COOKIE_NAME=config.SESSION_COOKIE_NAME,
@@ -137,7 +137,8 @@ def read_capture_switch():
 @app.before_request
 def load_logged_in_user():
     """Runs before every request: finds out who is logged in (or None).
-    Without "Remember me", a teacher is signed out after IDLE_TIMEOUT_MINUTES without activity."""
+    Without "Remember me", a teacher is signed out after IDLE_TIMEOUT_MINUTES without activity; with it, after
+    REMEMBER_ME_HOURS from the sign-in (a fixed end, not extended by using the dashboard)."""
     user_id = session.get("user_id")
     g.user = db.get_user(user_id) if user_id else None
     if g.user is None:
@@ -147,6 +148,11 @@ def load_logged_in_user():
         session.clear()
         g.user = None
         flash(f"You were signed out after {config.IDLE_TIMEOUT_MINUTES} minutes without activity.")
+        return
+    if session.permanent and now > session.get("remember_until", 0):
+        session.clear()
+        g.user = None
+        flash(f"Your remembered sign-in ended after {config.REMEMBER_ME_HOURS} hours. Please sign in again.")
         return
     session["last_seen"] = now
 
@@ -314,7 +320,7 @@ def sidebar_values():
             "languages": i18n.LANGUAGES,
             "i18n_js": {"lang": g.get("lang", i18n.DEFAULT), "dir": i18n.text_dir(g.get("lang", i18n.DEFAULT)),
                         "texts": i18n.js_texts(g.get("lang", i18n.DEFAULT))},
-            "default_password": bool(user and db.uses_default_password(user)),
+            "default_password": default_password_banner(user),
             # Critical emotion capture: "Review captures" link + badge (not for Viewer accounts)
             **capture_sidebar(user),
             # ... and the privacy texts: True = the pages say that critical face photos are kept (max 7 days)
@@ -322,6 +328,11 @@ def sidebar_values():
             # {mode} in the privacy texts (both modes are always explained): the key of the current mode text
             "privacy_mode": privacy_mode(engine),
             "badge_text": BADGE_TEXT[privacy_mode(engine)]}
+
+
+def default_password_banner(user):
+    """The yellow "default password" banner: config.SHOW_DEFAULT_PASSWORD_BANNER (hidden in the portable edition)."""
+    return bool(config.SHOW_DEFAULT_PASSWORD_BANNER and user and db.uses_default_password(user))
 
 
 def privacy_mode(engine):
@@ -402,6 +413,8 @@ def login():
             session["user_id"] = user["id"]
             session["last_seen"] = time.time()
             session.permanent = bool(request.form.get("remember"))
+            if session.permanent:                            # "Remember me on this computer": 12 hours, then sign in
+                session["remember_until"] = time.time() + config.REMEMBER_ME_HOURS * 3600
             # The language chosen on the Login page is saved in the account
             chosen = request.cookies.get("lang")
             if chosen in i18n.LANGUAGES and chosen != user["language"]:
@@ -514,8 +527,60 @@ def health_page():
     and the AI Model Supervisor. The numbers come from /api/health every 5 s.
     (2026-11-25: restored exactly as before Fix 7; also linked from the Setup tab.)"""
     from web import health
+    demo_lessons = len(db.list_sessions(limit=100000)) if config.PRESENTATION_DATABASE else None
     return render_template("health.html", page="health", lan=health.lan_info(),
-                           refresh_seconds=config.HEALTH_REFRESH_SECONDS)
+                           refresh_seconds=config.HEALTH_REFRESH_SECONDS, demo_lessons=demo_lessons)
+
+
+# ---------------- v1.3.0 presentation day: Head of Department live view (view only) ----------------
+@app.route("/hod/live")
+@admin_required
+def hod_live_page():
+    """Head of Department: the running classes, and one class VIEW ONLY (web/hod_live.py). No camera picture."""
+    return render_template("hod_live.html", page="records", session_id=request.args.get("session", type=int))
+
+
+@app.route("/api/hod/live")
+@admin_required
+def api_hod_live():
+    """Without ?session: the running classes. With ?session=ID: that lesson's class numbers (view only); the
+    teacher's Live Monitor then shows "Head of Department is viewing"."""
+    engine = get_engine()
+    running = running_lesson_id(engine)
+    wanted = request.args.get("session", type=int)
+    if wanted is None:
+        data = {"classes": hod_live.running_classes(engine, running)}
+    else:
+        data = hod_live.view_data(engine, running, wanted)
+        if data["running"]:
+            hod_live.seen(wanted, g.user["id"])
+            data["activity_label"] = page_tr(config.ACTIVITIES.get(data["activity"], data["activity"] or ""))
+    response = jsonify(data)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.route("/api/hod/leave", methods=["POST"])
+@admin_required
+def api_hod_leave():
+    """The HoD page was closed: the teacher's "viewing" notice disappears at once."""
+    hod_live.left((request.get_json(silent=True) or {}).get("session"), g.user["id"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/presentation/clear", methods=["POST"])
+@admin_required
+def api_presentation_clear():
+    """"Delete demo data": every lesson of the portable PRESENTATION database (accounts and settings stay).
+    Never on the original project's database; never while a lesson runs; needs {"confirm": "DELETE"}."""
+    if not config.PRESENTATION_DATABASE:
+        abort(403)
+    if get_engine().running:
+        return jsonify({"ok": False, "message": page_t("health.demo_running")}), 409
+    if (request.get_json(silent=True) or {}).get("confirm") != "DELETE":
+        return jsonify({"ok": False, "message": page_t("health.demo_not_confirmed")}), 400
+    deleted = db.clear_lessons()
+    return jsonify({"ok": True, "lessons": deleted, "message": page_t("health.demo_deleted", n=deleted)})
 
 
 @app.route("/api/health")
@@ -1060,6 +1125,8 @@ def api_live():
     # Phase 1: which lesson is running (a refresh or a second tab finds the same lesson) and whether this user
     # may change it (its teacher or the head of department). Numbers only; the page itself is unchanged.
     data["lesson"] = {"id": running_lesson_id(engine), "may_control": controls_running_lesson(engine)}
+    # v1.3.0: "Head of Department is viewing" while a HoD has this lesson open (/hod/live)
+    data["hod_viewing"] = hod_live.viewing(running_lesson_id(engine))
     response = jsonify(data)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -1805,16 +1872,63 @@ def make_engine(source):
     return engine
 
 
+def move_old_databases():
+    """v1.3.0: moves smart_classroom.db / demo_classroom.db (with their -wal / -shm files) from the project folder
+    into data\\ - once, while this program holds the old lock, so no other dashboard can be writing. The files are
+    moved, never copied or changed. Returns None (nothing to do), True (moved) or False (still in use elsewhere)."""
+    if config.RUNNING_TESTS:
+        return None
+    moved = None
+    for old in (config.LEGACY_DATABASE_PATH, config.LEGACY_DEMO_DATABASE_PATH):
+        new = os.path.join(config.DATA_DIR, os.path.basename(old))
+        in_use = {os.path.normcase(os.path.abspath(p)) for p in (config.DATABASE_PATH, config.DEMO_DATABASE_PATH)}
+        if os.path.normcase(os.path.abspath(old)) not in in_use:     # another database was chosen (portable, a copy)
+            continue
+        if not os.path.exists(old) or os.path.exists(new):
+            continue
+        if not instance_lock.acquire(old):
+            return False
+        try:
+            os.makedirs(config.DATA_DIR, exist_ok=True)
+            # first every change waiting in the -wal file is written into the database file itself, so the ONE
+            # main file holds everything; if moving it fails, the old place is still complete
+            import sqlite3
+            connection = sqlite3.connect(old, timeout=config.DATABASE_BUSY_TIMEOUT_SECONDS)
+            try:
+                connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            finally:
+                connection.close()
+            os.replace(old, new)
+            for suffix in ("-wal", "-shm"):              # now empty helper files: moved along with it
+                if os.path.exists(old + suffix):
+                    os.replace(old + suffix, new + suffix)
+        finally:
+            instance_lock.release(old)
+        print(f"Moved {os.path.basename(old)} into the data folder (v1.3.0 folder layout).")
+        for name in ("DATABASE_PATH", "REAL_DATABASE_PATH", "PROJECT_DATABASE_PATH", "DEMO_DATABASE_PATH"):
+            if os.path.normcase(getattr(config, name)) == os.path.normcase(old):
+                setattr(config, name, new)
+        moved = True
+    return moved
+
+
 def main():
     parser = argparse.ArgumentParser(description="Smart Classroom teacher dashboard")
     parser.add_argument("--demo", action="store_true", help="simulated classroom, no camera or model needed")
     parser.add_argument("--port", type=int, default=config.PORT)
     args = parser.parse_args()
+    config.PORT = args.port               # v1.3.0: the LAN address and QR code show the port really used
 
     # Speed plan Step 2: the dashboard is already running -> stop here, BEFORE loading a second AI model
     if config.SINGLE_INSTANCE_CHECK and already_running(args.port):
-        print(f"The dashboard is already running: open http://127.0.0.1:{args.port} in your browser.\n"
+        print(f"The dashboard is already running: open http://{config.BROWSER_HOST}:{args.port} in your browser.\n"
               "(Starting it a second time would load the AI model twice and fight for the camera.)")
+        return 3
+    # v1.3.0 folder layout: a database still in the project folder is moved into data\ (only when no other
+    # dashboard uses it). If an older dashboard is still running from the old place, nothing is moved.
+    if move_old_databases() is False:
+        print("Another Smart Classroom dashboard is still using the database in the old place (a lesson may be "
+              "running).\nClose the other dashboard window first - nothing was changed.")
         return 3
     # Phase 1 session reliability: one dashboard per database. The lock is held until the program ends (Windows
     # releases it after a crash too). A second dashboard stops here, BEFORE it could close a running lesson.
@@ -1832,6 +1946,8 @@ def main():
 def run_dashboard(args):
     """Everything main() did after the start checks (unchanged), while this program holds the dashboard lock."""
     created = db.init_db()
+    if config.PRESENTATION_DATABASE and db.get_capture_switch():
+        db.save_capture_switch(False)      # v1.3.0: never face photos in the portable presentation edition
     apply_capture_switch()           # the head of department's on/off switch (Settings & Help) wins over config.py
     if created:
         # Shown ONCE (random first passwords, nothing written in the code or saved as text) - write them down
@@ -1893,7 +2009,8 @@ def run_dashboard(args):
         if teacher:
             engine.coach.working_tips = db.working_tips(teacher["id"])
 
-    print(f"Smart Classroom dashboard ({engine.camera_name}): http://{config.HOST}:{args.port}")
+    shown_host = config.BROWSER_HOST if config.HOST == "127.0.0.1" else config.HOST
+    print(f"Smart Classroom dashboard ({engine.camera_name}): http://{shown_host}:{args.port}")
     host = config.HOST
     app.config["LAN_LISTENING"] = lan_mode_on()
     if app.config["LAN_LISTENING"]:
@@ -1904,7 +2021,12 @@ def run_dashboard(args):
 
 
 def lan_mode_on():
-    """LAN mode: the admin switch on the Health page (saved in the database) or config.ALLOW_PHONE_ACCESS."""
+    """LAN mode: the admin switch on the Health page (saved in the database) or config.ALLOW_PHONE_ACCESS.
+    v1.3.0: the portable launchers decide for one run - SMART_CLASSROOM_LAN "1" (START_PRESENTATION_LAN.bat)
+    or "0" (START_SMART_CLASSROOM.bat: this computer only, whatever the database says)."""
+    chosen = os.environ.get("SMART_CLASSROOM_LAN")
+    if chosen in ("0", "1"):
+        return chosen == "1"
     return bool(config.ALLOW_PHONE_ACCESS or db.get_lan_mode())
 
 

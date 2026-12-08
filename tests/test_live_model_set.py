@@ -24,7 +24,7 @@ def config_with(live_set):
 
 
 # Trained models are not in the public repository (dataset licences): only the file checks need them
-MODELS_PRESENT = os.path.exists(os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"]))
+MODELS_PRESENT = os.path.exists(os.path.join(config.MODELS_DIR, config.MODEL_FILES["v3"]))
 
 
 class TestOneLineSwitch(unittest.TestCase):
@@ -81,7 +81,7 @@ class TestOneLineSwitch(unittest.TestCase):
     @unittest.skipUnless(MODELS_PRESENT, "trained model files are not in the public repository (see README)")
     def test_every_old_model_file_is_kept(self):
         for name in ("v3", "v4", "v4b", "v4c", "v6arch", "v6b"):
-            self.assertTrue(os.path.exists(os.path.join(config.BASE_DIR, config.MODEL_FILES[name])), name)
+            self.assertTrue(os.path.exists(os.path.join(config.MODELS_DIR, config.MODEL_FILES[name])), name)
 
 
 class TestModelPage(unittest.TestCase):

@@ -62,7 +62,7 @@ def main():
     if "--dark-below" in sys.argv:
         config.CLAHE_DARK_BELOW = int(sys.argv[sys.argv.index("--dark-below") + 1])
         OUTPUT = OUTPUT.replace(".json", f"_{config.CLAHE_DARK_BELOW}.json")
-    runs ={m: compiled(load_model(os.path.join(config.BASE_DIR, config.MODEL_FILES[m]), compile=False))
+    runs ={m: compiled(load_model(os.path.join(config.MODELS_DIR, config.MODEL_FILES[m]), compile=False))
             for m in ("v3", "v4b")}
     fer_x, fer_y = fer2013_test()
     rows = read_labels("test")

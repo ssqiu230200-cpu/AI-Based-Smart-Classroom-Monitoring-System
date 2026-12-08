@@ -30,7 +30,7 @@ PREDICTIONS_PER_SECOND = 2
 CYCLE_SECONDS = 300
 DIP_START, DIP_END = 60, 200
 
-# Which emotions a simulated student shows, built from model/labels.json.
+# Which emotions a simulated student shows, built from models/labels.json.
 # Typical classroom weights; an emotion not listed here gets weight 1.
 TYPICAL_WEIGHT = {"neutral": 5, "happy": 4, "surprise": 1, "sad": 5, "fear": 2, "angry": 1.5, "disgust": 1.5}
 

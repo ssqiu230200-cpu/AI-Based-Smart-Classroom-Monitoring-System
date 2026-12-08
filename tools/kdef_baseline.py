@@ -43,7 +43,7 @@ def main():
     test = data["part"] == "test"
     faces, truth, angle = data["x"][test], data["label"][test], data["angle"][test]
     yaws = [None if np.isnan(y) else float(y) for y in data["yaw"][test]]
-    runs = {name: compiled(load_model(os.path.join(config.BASE_DIR, config.MODEL_FILES[name]), compile=False))
+    runs = {name: compiled(load_model(os.path.join(config.MODELS_DIR, config.MODEL_FILES[name]), compile=False))
             for name in ("v3", "v4b")}
     p = all_models(runs, faces, yaws)
 

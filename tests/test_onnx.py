@@ -13,8 +13,8 @@ import numpy as np
 import config
 from core.classifier import EmotionClassifier, OnnxModel, runner
 
-V3 = os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"])
-HAVE_ONNX = all(os.path.exists(os.path.join(config.BASE_DIR, config.ONNX_FILES[n])) for n in ("v3", "v4b"))
+V3 = os.path.join(config.MODELS_DIR, config.MODEL_FILES["v3"])
+HAVE_ONNX = all(os.path.exists(os.path.join(config.MODELS_DIR, config.ONNX_FILES[n])) for n in ("v3", "v4b"))
 
 
 @unittest.skipUnless(HAVE_ONNX, "run tools\\export_onnx.py first")
@@ -43,7 +43,7 @@ class TestBackend(unittest.TestCase):
             clf = EmotionClassifier()
         self.assertIsInstance(clf._run_model, OnnxModel)
         # the partner (v6arch since 2026-11-20) has no ONNX file -> it correctly uses Keras (see TestFallback)
-        partner_onnx = os.path.join(config.BASE_DIR, config.ONNX_FILES[config.V4_MODEL])
+        partner_onnx = os.path.join(config.MODELS_DIR, config.ONNX_FILES[config.V4_MODEL])
         self.assertEqual(isinstance(clf._run_v4, OnnxModel), os.path.exists(partner_onnx))
         frame = np.random.default_rng(2).integers(0, 255, (200, 300, 3)).astype(np.uint8)
         result = clf.predict(frame, [(10, 10, 60, 60), (150, 20, 50, 50)], yaws=[0, 30])
@@ -70,6 +70,7 @@ class TestSettings(unittest.TestCase):
         self.assertTrue(config.ENSEMBLE_MIRROR_AVERAGING)                    # mirror averaging stays on
         self.assertEqual(config.ONNX_FILES["v4b"], "emotion_model_v4b.onnx")
 
+    @unittest.skipUnless(os.path.exists(os.path.join(config.BASE_DIR, ".gitignore")), "no .gitignore here (portable edition)")
     def test_onnx_files_never_in_backups_or_git(self):
         with open(os.path.join(config.BASE_DIR, ".gitignore"), encoding="utf-8") as f:
             self.assertIn("emotion_model_*.onnx", f.read())

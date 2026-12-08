@@ -1,0 +1,137 @@
+{# Head of Department live view (v1.3.0, route /hod/live, administrator only). VIEW ONLY: the list of running
+   classes, and for an opened class the class engagement, overall class mood, timeline, alerts and lesson timer.
+   No camera picture, no Start / Stop, no capture controls - all numbers come from the server (teacher's camera).
+   Script: static/js/hod_live.js · styles: static/css/hod_live.css · server: web/hod_live.py #}
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}{{ t("hodlive.title") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/hod_live.css') }}">{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ title_html(t("hodlive.page_title")) }}</h1>
+    <div class="chips">
+      <span class="chip"><b>{{ t("hodlive.view_only") }}</b></span>
+      <span class="chip">{{ t("live.updates") }} <b>{{ t("hodlive.every_2s") }}</b></span>
+    </div>
+  </div>
+  <div class="header-buttons">
+    <a class="btn btn-light btn-small" href="{{ url_for('department_weekly_page') }}">{{ t("hodlive.back") }}</a>
+    <span class="pill high">{{ icons.lock() }} {{ t("hodlive.no_camera_here") }}</span>
+  </div>
+</header>
+
+{# 1. Running classes (list) #}
+<section class="card" id="hod-list" {% if session_id %}hidden{% endif %}>
+  <div class="card-head"><b>{{ t("hodlive.running_classes") }}</b></div>
+  <div class="table-wrap">
+    <table class="alerts-table">
+      <thead><tr><th>{{ t("records.class") }}</th><th>{{ t("hodlive.teacher") }}</th><th>{{ t("hodlive.started") }}</th>
+        <th>{{ t("hodlive.lesson_time") }}</th><th>{{ t("live.students_detected") }}</th><th></th></tr></thead>
+      <tbody id="hod-list-rows">
+        <tr><td colspan="6" class="table-empty">{{ t("hodlive.loading") }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">{{ t("hodlive.list_note") }}</p>
+</section>
+
+{# 2. One class, view only #}
+<section id="hod-view" data-session="{{ session_id or '' }}" {% if not session_id %}hidden{% endif %}>
+  <div class="card hod-class-head">
+    <div>
+      <div class="muted small">{{ t("records.class") }}</div>
+      <b id="hod-class" translate="no">–</b>
+      <span class="muted small" id="hod-teacher"></span>
+    </div>
+    <div>
+      <div class="muted small">{{ t("hodlive.started") }}</div>
+      <b id="hod-started">–</b>
+    </div>
+    <div>
+      <div class="muted small">{{ t("hodlive.lesson_time") }}</div>
+      <b class="hod-timer" id="hod-timer">00:00</b>
+    </div>
+    <div>
+      <div class="muted small">{{ t("hodlive.activity") }}</div>
+      <b id="hod-activity">–</b>
+    </div>
+  </div>
+
+  <div class="banner banner-alert" id="hod-alert" hidden>
+    <span class="banner-icon">{{ icons.warning() }}</span>
+    <div><b>{{ t("hodlive.alert_active") }}</b> <span id="hod-alert-text"></span></div>
+  </div>
+  <div class="card hod-ended" id="hod-ended" hidden>
+    <b>{{ t("hodlive.ended") }}</b>
+    <a class="btn btn-small" id="hod-report" href="#">{{ t("hodlive.open_report") }}</a>
+  </div>
+
+  <section class="kpis hod-kpis">
+    <div class="card kpi">
+      <div class="kpi-body">
+        <span class="kpi-icon high">{{ icons.gauge() }}</span>
+        <div class="kpi-label">{{ t("live.class_engagement") }}</div>
+        <div class="kpi-value t-high" id="hod-engagement">–</div>
+      </div>
+      <div class="kpi-foot">
+        <b class="t-high" id="hod-high">{{ t("common.high") }} 0</b> ·
+        <b class="t-medium" id="hod-medium">{{ t("common.medium") }} 0</b> ·
+        <b class="t-low" id="hod-low">{{ t("common.low") }} 0</b>
+      </div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-body">
+        <span class="kpi-icon high">{{ icons.check() }}</span>
+        <div class="kpi-label">{{ t("live.participating") }}</div>
+        <div class="kpi-value" id="hod-participating">–</div>
+      </div>
+      <div class="kpi-foot" id="hod-participating-sub">–</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-body">
+        <span class="kpi-icon low">{{ icons.trend_down() }}</span>
+        <div class="kpi-label">{{ t("live.low_engagement_share") }}</div>
+        <div class="kpi-value" id="hod-lowshare">–</div>
+      </div>
+      <div class="kpi-foot" id="hod-lowshare-sub">–</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-body">
+        <span class="kpi-icon medium">{{ icons.smile() }}</span>
+        <div class="kpi-label">{{ t("hodlive.class_mood") }}</div>
+        <div class="kpi-value" id="hod-mood">–</div>
+      </div>
+      <div class="kpi-foot" id="hod-mood-sub">–</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><b>{{ t("hodlive.timeline") }}</b><span class="muted small">{{ t("hodlive.per_minute") }}</span></div>
+    <div class="hod-timeline" id="hod-timeline" aria-label="{{ t('hodlive.timeline') }}"></div>
+    <div class="legend small">
+      <span><i class="dot high"></i>{{ t("common.high") }}</span>
+      <span><i class="dot medium"></i>{{ t("common.medium") }}</span>
+      <span><i class="dot low"></i>{{ t("common.low") }}</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><b>{{ t("hodlive.alerts_this_lesson") }}</b></div>
+    <div class="table-wrap">
+      <table class="alerts-table">
+        <thead><tr><th>{{ t("hodlive.time") }}</th><th>{{ t("live.low_engagement_share") }}</th>
+          <th>{{ t("hodlive.duration") }}</th><th>{{ t("hodlive.main_emotion") }}</th><th>{{ t("hodlive.status") }}</th></tr></thead>
+        <tbody id="hod-alerts"><tr><td colspan="5" class="table-empty">{{ t("hodlive.no_alerts") }}</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="muted small">{{ t("hodlive.privacy_note") }}</p>
+  <a class="btn btn-light btn-small" href="{{ url_for('hod_live_page') }}">{{ t("hodlive.all_classes") }}</a>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/hod_live.js') }}"></script>
+{% endblock %}

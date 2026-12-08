@@ -16,6 +16,7 @@
     <a class="btn btn-light btn-small" href="?week={{ report.previous }}">{{ t("records.previous_week") }}</a>
     <a class="btn btn-light btn-small" href="?week={{ report.next }}">{{ t("records.next_week") }}</a>
     <a class="btn btn-light btn-small" href="{{ url_for('records') }}">{{ t("report.back_to_records") }}</a>
+    <a class="btn btn-small" href="/hod/live">{{ t("hodlive.open_button") }}</a>
     <button class="btn btn-small" type="button" id="export-pdf">{{ t("report.export_pdf") }}</button>
   </div>
 </header>

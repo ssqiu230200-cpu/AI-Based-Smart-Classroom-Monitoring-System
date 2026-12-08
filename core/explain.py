@@ -10,7 +10,7 @@
 import config
 from core.engagement import ENGAGEMENT_MAP
 
-# Emotions that give a Low engagement level (sad, angry, fear, disgust - from model/labels.json)
+# Emotions that give a Low engagement level (sad, angry, fear, disgust - from models/labels.json)
 LOW_EMOTIONS = [emotion for emotion, level in ENGAGEMENT_MAP.items() if level == "Low"]
 
 

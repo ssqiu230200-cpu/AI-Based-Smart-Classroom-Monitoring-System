@@ -335,7 +335,7 @@ def capture_limit_part(runs, data, temperatures, before_captures):
 def main():
     with np.load(DATA) as stored:
         data = {key: stored[key] for key in stored.files}      # read every array ONCE (npz reads again on every use)
-    runs = {name: compiled(load_model(os.path.join(config.BASE_DIR, config.MODEL_FILES[name]), compile=False))
+    runs = {name: compiled(load_model(os.path.join(config.MODELS_DIR, config.MODEL_FILES[name]), compile=False))
             for name in ("v3", "v4", "v4b")}
     again = [a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--again=")]
     if again:                                        # e.g. --again=quality,lessons: measure only these parts again

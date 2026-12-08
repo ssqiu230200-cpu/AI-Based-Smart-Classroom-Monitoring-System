@@ -20,6 +20,8 @@ from web import capture_store, db
 
 PRODUCTION = os.path.join(config.BASE_DIR, "smart_classroom.db")
 DEMO_PRODUCTION = os.path.join(config.BASE_DIR, "demo_classroom.db")
+NEW_PRODUCTION = os.path.join(config.BASE_DIR, "data", "smart_classroom.db")          # v1.3.0 layout
+NEW_DEMO_PRODUCTION = os.path.join(config.BASE_DIR, "data", "demo_classroom.db")
 
 
 def fingerprint(path):
@@ -45,7 +47,9 @@ class TestPathsDuringTests(unittest.TestCase):
 
     def test_protected_files_are_the_real_ones(self):
         protected = {os.path.normcase(os.path.abspath(p)) for p in config.PROTECTED_DATABASE_PATHS}
-        self.assertEqual(protected, {os.path.normcase(PRODUCTION), os.path.normcase(DEMO_PRODUCTION)})
+        # v1.3.0: the old place (project folder) AND the new place (data\) are both protected
+        expected = {os.path.normcase(p) for p in (PRODUCTION, DEMO_PRODUCTION, NEW_PRODUCTION, NEW_DEMO_PRODUCTION)}
+        self.assertEqual(protected, expected)
 
     def test_default_paths_point_to_a_temporary_folder(self):
         # the values the tests save and later "restore" are temporary files, not the real ones

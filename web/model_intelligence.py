@@ -102,7 +102,7 @@ def deployed():
     tuned = getattr(config, "ENSEMBLE_TUNED_WEIGHTS", False)
     return {
         "set": model_set, "name": SET_NAMES.get(model_set, model_set), "bias_variant": bias, "partner": partner,
-        "files": [{"file": f, "exists": os.path.exists(os.path.join(config.BASE_DIR, f))} for f in files],
+        "files": [{"file": f, "exists": os.path.exists(os.path.join(config.MODELS_DIR, f))} for f in files],
         "weights_v3": ({"frontal": config.TUNED_FRONTAL_WEIGHT_V3, "turned": config.TUNED_SIDE_WEIGHT_V3} if tuned else
                        {"frontal": config.ENSEMBLE_FRONTAL_WEIGHT_V3, "turned": config.ENSEMBLE_SIDE_WEIGHT_V3})
                       if partner else None,

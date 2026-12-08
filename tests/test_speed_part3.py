@@ -52,7 +52,9 @@ class TestFirstRunPasswords(unittest.TestCase):
     """No password in the code: a real first start makes a random password per account (or uses the environment)."""
 
     def test_random_outside_tests(self):
-        with mock.patch.object(config, "RUNNING_TESTS", False):
+        # without the environment variable (tests/__init__.py sets a throwaway one when test_accounts.json is missing)
+        with mock.patch.object(config, "RUNNING_TESTS", False), mock.patch.dict(os.environ):
+            os.environ.pop(db.DEFAULT_ACCOUNTS[0]["password_env"], None)
             a, b = (db.first_run_password(db.DEFAULT_ACCOUNTS[0]) for _ in range(2))
         self.assertNotEqual(a, b)
         self.assertGreaterEqual(len(a), 12)

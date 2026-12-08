@@ -33,7 +33,7 @@ from core.detector import FaceDetector
 
 TEMP = os.path.join(tempfile.gettempdir(), "sc_v4")
 DATA = os.path.join(TEMP, "ferplus_data.npz")
-MY_LABELS = ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"]        # model/labels.json order
+MY_LABELS = ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"]        # models/labels.json order
 CSV_LABELS = ["angry", "disgust", "fear", "happy", "sad", "surprise", "neutral"]       # fer2013.csv numbers 0-6
 FERPLUS_COLUMNS = {"neutral": "neutral", "happiness": "happy", "surprise": "surprise", "sadness": "sad",
                    "anger": "angry", "disgust": "disgust", "fear": "fear"}

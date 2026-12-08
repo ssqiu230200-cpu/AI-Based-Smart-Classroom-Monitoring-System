@@ -1,0 +1,27 @@
+{
+  // Smart Classroom - VS Code settings for the ORIGINAL project (v1.3.0).
+  // Uses the project's own virtual environment and keeps the Explorer clean.
+  "python.defaultInterpreterPath": "${workspaceFolder}/venv/Scripts/python.exe",
+  "python.analysis.extraPaths": ["${workspaceFolder}"],
+  "python.testing.unittestEnabled": true,
+  "python.testing.pytestEnabled": false,
+  "python.testing.unittestArgs": ["-s", "tests", "-p", "test_*.py", "-t", "."],
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    "**/.pytest_cache": true,
+    "**/*.db-wal": true,
+    "**/*.db-shm": true,
+    "**/*.db.lock": true,
+    "venv": true
+  },
+  "search.exclude": {
+    "venv": true,
+    "dataset": true,
+    "results/**/*.json": true
+  },
+  "files.watcherExclude": {
+    "**/venv/**": true,
+    "**/dataset/**": true
+  }
+}

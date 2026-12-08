@@ -67,7 +67,7 @@ def scores(prob, truth):
 
 def main():
     data = np.load(DATA)
-    runs = {name: compiled(load_model(os.path.join(config.BASE_DIR, config.MODEL_FILES[name]), compile=False))
+    runs = {name: compiled(load_model(os.path.join(config.MODELS_DIR, config.MODEL_FILES[name]), compile=False))
             for name in ("v3", "v4", "v4b")}
 
     # far_mix weight on the VALIDATION faces made 20-35 px and turned 0-45 deg (FER+ labels)

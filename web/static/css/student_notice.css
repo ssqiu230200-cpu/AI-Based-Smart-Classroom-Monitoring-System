@@ -1,0 +1,13 @@
+/* Student notice page (/evaluation/notice): printable notice for students about the camera study.
+   Moved out of templates/student_notice.html in v1.3.0 (same rules, unchanged). */
+body { font-family: "DM Sans", "Noto Sans Arabic", system-ui, "Segoe UI", Arial, sans-serif; color: #0F1E36; margin: 48px auto;
+       max-width: 720px; font-size: 16px; line-height: 1.55; padding: 0 24px; background: #fff; }
+h1 { font-size: 28px; margin: 0 0 6px; color: #1B3B80; }
+.sub { color: #5A6880; margin: 0 0 26px; }
+ul { padding-left: 22px; }
+[dir="rtl"] ul { padding-left: 0; padding-right: 22px; }
+li { margin-bottom: 8px; }
+.box { border: 2px solid #1B3B80; border-radius: 12px; padding: 18px 22px; margin: 22px 0; background: #F1F4F9; }
+.note { font-size: 13px; color: #5A6880; margin-top: 26px; }
+@media print { body { margin: 15mm auto; } button { display: none; } }
+.privacy-modes svg { width: 15px; height: 15px; vertical-align: -2px; color: #1B3B80; }

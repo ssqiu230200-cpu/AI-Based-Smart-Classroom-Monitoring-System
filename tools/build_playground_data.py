@@ -24,7 +24,7 @@ import numpy as np
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT)
 
-MY_LABELS = ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"]          # model/labels.json order
+MY_LABELS = ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"]          # models/labels.json order
 CSV_LABELS = ["angry", "disgust", "fear", "happy", "sad", "surprise", "neutral"]         # fer2013.csv numbers 0-6
 FERPLUS_COLUMNS = {"anger": "angry", "disgust": "disgust", "fear": "fear", "happiness": "happy",
                    "neutral": "neutral", "sadness": "sad", "surprise": "surprise"}

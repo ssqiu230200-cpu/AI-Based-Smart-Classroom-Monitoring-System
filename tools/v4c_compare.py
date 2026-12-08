@@ -109,9 +109,9 @@ def cnn_ms(runs, options, faces=25, rounds=5, calls=10):
 def main():
     started = time.time()
     fer, raf_val, kdef = (dict(np.load(p)) for p in (DATA, RAF_DATA, KDEF_DATA))
-    new = [k for k, f in NEW_FILES.items() if os.path.exists(os.path.join(config.BASE_DIR, f))]
+    new = [k for k, f in NEW_FILES.items() if os.path.exists(os.path.join(config.MODELS_DIR, f))]
     files = {"v3": config.MODEL_FILES["v3"], "v4b": config.MODEL_FILES["v4b"], **{k: NEW_FILES[k] for k in new}}
-    runs = {k: compiled(load_model(os.path.join(config.BASE_DIR, f), compile=False)) for k, f in files.items()}
+    runs = {k: compiled(load_model(os.path.join(config.MODELS_DIR, f), compile=False)) for k, f in files.items()}
     options = ["v3+v4b"] + [o for k in new for o in (f"v3+{k}", k)]
     print("models:", list(files), "options:", options, flush=True)
 

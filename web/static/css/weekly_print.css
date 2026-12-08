@@ -1,0 +1,13 @@
+/* Weekly report print page (/reports/weekly/print): printable weekly summary (Save as PDF).
+   Moved out of templates/weekly_print.html in v1.3.0 (same rules, unchanged). */
+body { font-family: "DM Sans", "Noto Sans Arabic", system-ui, "Segoe UI", Arial, sans-serif; color: #0F1E36; margin: 32px; font-size: 13px; background: #fff; }
+h1 { font-size: 22px; margin: 0 0 4px; color: #1B3B80; }
+.sub { color: #5A6880; margin: 0 0 20px; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+th { text-align: start; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #5A6880;
+     border-bottom: 2px solid #1B3B80; padding: 6px 8px; }
+td { padding: 7px 8px; border-bottom: 1px solid #DCE3EE; vertical-align: top; }
+.sentence { color: #5A6880; font-style: italic; }
+.up { color: #0D7F6A; } .down { color: #C2461A; }
+.note { font-size: 11px; color: #5A6880; margin-top: 24px; }
+@media print { body { margin: 12mm; } button { display: none; } }

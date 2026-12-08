@@ -221,7 +221,7 @@ class TestModelFilesUnchanged(unittest.TestCase):
         self.assertEqual(len(sums), 14)
         for digest, name in sums:
             h = hashlib.sha256()
-            with open(os.path.join(config.BASE_DIR, name), "rb") as f:
+            with open(os.path.join(config.MODELS_DIR, name), "rb") as f:          # v1.3.0: models\ folder
                 for block in iter(lambda: f.read(1 << 20), b""):
                     h.update(block)
             self.assertEqual(h.hexdigest(), digest, name)

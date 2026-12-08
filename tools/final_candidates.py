@@ -135,8 +135,8 @@ def tune(val, pair, floor):
 def accuracy_part():
     started = time.time()
     fer, raf_val, kdef = (dict(np.load(p)) for p in (DATA, RAF_DATA, KDEF_DATA))
-    have = {k: f for k, f in FILES.items() if os.path.exists(os.path.join(config.BASE_DIR, f))}
-    runs = {k: compiled(load_model(os.path.join(config.BASE_DIR, f), compile=False)) for k, f in have.items()}
+    have = {k: f for k, f in FILES.items() if os.path.exists(os.path.join(config.MODELS_DIR, f))}
+    runs = {k: compiled(load_model(os.path.join(config.MODELS_DIR, f), compile=False)) for k, f in have.items()}
 
     usable = fer["val_usable"]
     fer_vx, fer_vy = fer["val_x"][usable], fer["val_soft"][usable].argmax(axis=1)

@@ -299,8 +299,8 @@ pip install -r requirements.txt
 
 | File | Why it is excluded | How to get it |
 |---|---|---|
-| Trained models `emotion_model_*_best.keras` | v6b and other fine-tuned models were trained on RAF-DB and KDEF, which are licensed for non-commercial research only | Train them with the scripts: `train_model.py` → `train_model_v2.py` → `train_model_v3.py`, then `train_model_v4.py` → `train_model_v4b.py` → `train_model_v4c.py` → `train_model_v6arch.py` → `train_model_v6b.py`. Without the partner model the app runs **v3 alone**. |
-| `face_detection_yunet.onnx` | Third-party model | Download `face_detection_yunet_2023mar.onnx` from the [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) and save it as `face_detection_yunet.onnx`. Or set `FACE_DETECTOR = "haar"` in `config.py`. |
+| Trained models `models/emotion_model_*_best.keras` | v6b and other fine-tuned models were trained on RAF-DB and KDEF, which are licensed for non-commercial research only | Train them with the scripts in `training/` (run from the project folder): `train_model.py` → `train_model_v2.py` → `train_model_v3.py`, then `train_model_v4.py` → `train_model_v4b.py` → `train_model_v4c.py` → `train_model_v6arch.py` → `train_model_v6b.py`. Without the partner model the app runs **v3 alone**. |
+| `face_detection_yunet.onnx` | Third-party model | Download `face_detection_yunet_2023mar.onnx` from the [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) and save it as `models/face_detection_yunet.onnx`. Or set `FACE_DETECTOR = "haar"` in `config.py`. |
 | Datasets | Licence terms (no redistribution) | FER2013 → `dataset/FER2013/train|test/<emotion>/`; FER+ labels → `dataset/FERPlus/fer2013new.csv`; RAF-DB and KDEF only with your own academic access |
 | Database, backups, `.env`, `instance/` | Private data and secrets | Created automatically on first start |
 
@@ -315,11 +315,11 @@ python app.py
   are printed once in the console**. Write them down and change them after signing in (*Settings & Help → Account*).
 - Optionally, set your own first passwords beforehand with the environment variables
   `SMART_CLASSROOM_TEACHER_PASSWORD` and `SMART_CLASSROOM_ADMIN_PASSWORD`.
-- Open <http://127.0.0.1:5000>. `start_camera.bat` does the same with a double-click.
+- Open <http://localhost:5000>. `scripts\start_camera.bat` does the same with a double-click.
 
 ### 4. Demo mode (no camera, no model)
 
-Set `DEMO_MODE = True` in `config.py`, then run `python app.py --demo` (or `start_demo.bat`).
+Set `DEMO_MODE = True` in `config.py`, then run `python app.py --demo` (or `scripts\start_demo.bat`).
 
 - 24 simulated students.
 - Its own separate database.
@@ -329,17 +329,23 @@ Set `DEMO_MODE = True` in `config.py`, then run `python app.py --demo` (or `star
 
 ## Project structure
 
+See `FOLDER_MAP.md` (every moved file) and `CODE_TOUR.md` (a guided tour of the code).
+
 ```
 app.py                 Flask routes, login, API, MJPEG video feed
 config.py              all settings in one place
 core/                  detector, classifier (ensemble), tracker, engagement, engine, demo, advisor, coach
 web/                   database, migrations, background writer, model intelligence, health, templates, static files
 translations/          English, Kurdish Sorani, Malay
+models/                trained models + face detectors + labels.json (models are not in this repository)
+training/              CNN training and evaluation scripts (baseline → v6b)
+data/                  SQLite databases (created on first start, never shared)
 tools/                 benchmarks, evaluation, dataset preparation, screenshots, database tools
+scripts/               double-click launchers (.bat)
 tests/                 automated tests (unittest)
-train_model*.py        CNN training scripts (baseline → v6b)
-results/*.json         evaluation numbers read by the AI Model page
+results/               evaluation numbers read by the AI Model page
 docs/screenshots/      README screenshots (simulated data only)
+archive/               early prototypes, kept for the history
 ```
 
 ---

@@ -1,0 +1,16 @@
+﻿{
+  // VS Code tasks for the Smart Classroom project.
+  // Run with: Terminal -> Run Task... -> "Open database"
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Open database",
+      "detail": "Fresh photo-free copy of smart_classroom.db, opened read-only in DB Browser for SQLite",
+      "type": "shell",
+      "command": "${workspaceFolder}\\scripts\\open_database.bat",
+      "options": { "cwd": "${workspaceFolder}", "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] } },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    }
+  ]
+}

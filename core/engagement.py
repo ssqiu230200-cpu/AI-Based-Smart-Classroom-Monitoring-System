@@ -11,7 +11,7 @@ import numpy as np
 import config
 from core import head_pose
 
-# Emotions and their engagement level come from model/labels.json (nothing hard-coded)
+# Emotions and their engagement level come from models/labels.json (nothing hard-coded)
 with open(config.LABELS_PATH) as f:
     MODEL_INFO = json.load(f)
 EMOTIONS = MODEL_INFO["labels"]          # in the order the model outputs them
@@ -21,7 +21,7 @@ ENGAGEMENT_MAP = {emotion: level.capitalize()
                   for level, emotions in MODEL_INFO["engagement"].items() for emotion in emotions}
 missing = set(EMOTIONS) - set(ENGAGEMENT_MAP)
 if missing:
-    raise ValueError(f"model/labels.json: no engagement level for {sorted(missing)}")
+    raise ValueError(f"models/labels.json: no engagement level for {sorted(missing)}")
 
 # Points per level for the class engagement %
 LEVEL_SCORE = {"High": 1.0, "Medium": 0.5, "Low": 0.0}

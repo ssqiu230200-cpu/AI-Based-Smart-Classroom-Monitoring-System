@@ -109,7 +109,7 @@ STEADY_ACTIONS = {
     "disgust": ["Some students look uncomfortable: check the topic and the room (heat, noise, light)."],
 }
 
-from core.engagement import EMOTIONS     # emotion names come from model/labels.json
+from core.engagement import EMOTIONS     # emotion names come from models/labels.json
 
 
 # ---------------- 1. summarise the recent class numbers ----------------

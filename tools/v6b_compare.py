@@ -50,8 +50,8 @@ def live_candidate():
 
 
 def load_runs(names):
-    return {m: compiled(load_model(os.path.join(config.BASE_DIR, FILES[m]), compile=False)) for m in names
-            if os.path.exists(os.path.join(config.BASE_DIR, FILES[m]))}
+    return {m: compiled(load_model(os.path.join(config.MODELS_DIR, FILES[m]), compile=False)) for m in names
+            if os.path.exists(os.path.join(config.MODELS_DIR, FILES[m]))}
 
 
 def test_sets():

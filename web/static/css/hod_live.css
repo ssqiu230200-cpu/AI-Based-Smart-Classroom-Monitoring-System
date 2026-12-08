@@ -1,0 +1,18 @@
+/* Head of Department live view (/hod/live, v1.3.0): only the parts this page adds. Colours and cards come from
+   style.css / theme.css / gold.css (the same theme as every other page). */
+.hod-class-head { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; margin-bottom: 16px; }
+.hod-timer { font-size: 22px; font-variant-numeric: tabular-nums; }
+.hod-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hod-ended { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.hod-timeline { display: flex; align-items: flex-end; gap: 10px; height: 180px; padding: 8px 4px 22px; }
+.hod-bar { position: relative; flex: 1 1 0; max-width: 64px; height: 100%; display: flex; flex-direction: column-reverse;
+           border-radius: 6px 6px 0 0; overflow: visible; }
+.hod-bar small { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 11px; opacity: 0.75; }
+.hod-part { display: block; width: 100%; }
+.hod-part.high { background: var(--high, #0D7F6A); }
+.hod-part.medium { background: var(--medium, #3F6CC4); }
+.hod-part.low { background: var(--low, #C2461A); }
+#hod-alert { margin-bottom: 16px; }
+@media (max-width: 900px) { .hod-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Teacher's Live Monitor: small notice while a head of department has the class open */
+.hod-viewing { border-color: currentColor; }

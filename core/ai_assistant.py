@@ -140,7 +140,7 @@ def build_lesson_numbers(timeline, session_start, now, alerts, tips_tried=()):
     """Builds the data for the AI from the engine's per-second records - numbers only.
     timeline: per-second records (time, total, engagement_pct, low_share_pct, emotion_counts)
     alerts: the session's alerts (objects with started_at / ended_at)."""
-    from core.engagement import EMOTIONS                # emotion names from model/labels.json
+    from core.engagement import EMOTIONS                # emotion names from models/labels.json
 
     with_faces = [r for r in timeline if r["total"] > 0]
     last_minute = [r for r in with_faces if now - r["time"] <= 60]

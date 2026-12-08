@@ -87,8 +87,8 @@ def fps(u):
 def main():
     fer = dict(np.load(DATA))
     raf = dict(np.load(RAF_DATA))
-    runs = {"v3": compiled(load_model(os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"]), compile=False)),
-            "v4b": compiled(load_model(os.path.join(config.BASE_DIR, config.MODEL_FILES["v4b"]), compile=False)),
+    runs = {"v3": compiled(load_model(os.path.join(config.MODELS_DIR, config.MODEL_FILES["v3"]), compile=False)),
+            "v4b": compiled(load_model(os.path.join(config.MODELS_DIR, config.MODEL_FILES["v4b"]), compile=False)),
             "v5": compiled(load_model(config.V5_MODEL_PATH, compile=False))}
     u, validation = choose_weight(runs, fer, raf)
 

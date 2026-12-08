@@ -5,10 +5,12 @@
 import glob
 import json
 import os
+import sys
 import re
 import unittest
 
 import config
+from tests import PORTABLE_EDITION
 
 ROOT = config.BASE_DIR
 OLD_PATH = re.compile(r'dataset[/\\]+(train|test)\b|"dataset", "(train|test)"|open\("fer2013new\.csv"\)')
@@ -33,17 +35,19 @@ class TestDatasetLayout(unittest.TestCase):
         self.assertEqual(bad, [])
 
     @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, "dataset")), "no dataset folder on this computer")
+    @unittest.skipIf(PORTABLE_EDITION, "the portable edition carries only the FER2013 test faces and FER+ files")
     def test_four_dataset_folders(self):
         for name in ("FER2013", "FERPlus", "RAF-DB", "KDEF"):
             self.assertTrue(os.path.isdir(os.path.join(ROOT, "dataset", name)), name)
         self.assertFalse(os.path.exists(os.path.join(ROOT, "dataset", "train")))
         self.assertFalse(os.path.exists(os.path.join(ROOT, "dataset", "test")))
         self.assertFalse(os.path.exists(os.path.join(ROOT, "fer2013new.csv")))      # moved to dataset\FERPlus
-        with open(os.path.join(ROOT, "model", "labels.json")) as f:
+        with open(os.path.join(ROOT, "models", "labels.json")) as f:
             labels = json.load(f)
         labels = labels.get("labels", labels) if isinstance(labels, dict) else labels
         self.assertEqual(sorted(os.listdir(os.path.join(ROOT, "dataset", "FER2013", "train")))[:7], sorted(labels)[:7])
 
+    @unittest.skipIf(PORTABLE_EDITION, "the portable edition carries only the FER2013 test faces and FER+ files")
     def test_counts_file_and_readme(self):
         path = os.path.join(ROOT, "results", "datasets.json")
         if not os.path.exists(path):
@@ -65,9 +69,10 @@ class TestDatasetLayout(unittest.TestCase):
         self.assertEqual([r["name"] for r in rows], ["FER2013", "FER+", "RAF-DB", "KDEF"])
 
     def test_v6b_never_overwrites_an_old_model(self):
+        sys.path.insert(0, os.path.join(ROOT, "training"))      # v1.3.0: training scripts are in the training folder
         import train_model_v6b as v6b
         base = v6b.base
-        self.assertEqual(base.NEW_MODEL, "emotion_model_v6b_best.keras")
+        self.assertEqual(base.NEW_MODEL, "models/emotion_model_v6b_best.keras")
         for name in ("emotion_model_v3_best.keras", "emotion_model_v4b_best.keras", "emotion_model_v4c_best.keras",
                      "emotion_model_v6arch_best.keras", "emotion_model_v5_best.keras"):
             self.assertIn(name, base.PROTECTED)

@@ -52,7 +52,7 @@ def runner(model_path):
     else the compiled Keras model (as before)."""
     if getattr(config, "INFERENCE_BACKEND", "keras") == "onnx":
         name = next((k for k, f in config.MODEL_FILES.items() if f == os.path.basename(model_path)), None)
-        onnx_path = os.path.join(config.BASE_DIR, config.ONNX_FILES[name]) if name else None
+        onnx_path = os.path.join(config.MODELS_DIR, config.ONNX_FILES[name]) if name else None
         if onnx_path and os.path.exists(onnx_path):
             return OnnxModel(onnx_path)
         print(f"INFERENCE_BACKEND onnx: no ONNX file for {os.path.basename(model_path)} - using Keras.")

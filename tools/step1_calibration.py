@@ -137,7 +137,7 @@ def main():
     fer = {k: fer[k] for k in fer.files}
     kdef = np.load(KDEF_DATA)
     kdef = {k: kdef[k] for k in kdef.files}
-    runs = {name: compiled(load_model(os.path.join(config.BASE_DIR, config.MODEL_FILES[name]), compile=False))
+    runs = {name: compiled(load_model(os.path.join(config.MODELS_DIR, config.MODEL_FILES[name]), compile=False))
             for name in ("v3", "v4b")}
 
     # ---- validation faces ----

@@ -598,6 +598,23 @@ def get_capture_switch():
     return None if row is None else bool(json.loads(row["value"]))
 
 
+def clear_lessons():
+    """v1.3.0 "Delete demo data" (portable PRESENTATION database only - app.py checks that): deletes every lesson
+    and every row that belongs to a lesson (all tables with a session_id column) and the weekly sentences made from
+    them. Accounts, classes and settings stay. Returns the number of lessons deleted."""
+    with connect() as c:
+        lessons = c.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
+        tables = [row[0] for row in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+        for table in tables:
+            columns = [row[1] for row in c.execute(f"PRAGMA table_info({table})")]
+            if table != "sessions" and "session_id" in columns:
+                c.execute(f"DELETE FROM {table}")
+        if "weekly_sentences" in tables:
+            c.execute("DELETE FROM weekly_sentences")
+        c.execute("DELETE FROM sessions")
+    return lessons
+
+
 def get_lan_mode():
     """LAN mode (admin switch on the Health page): True = the dashboard also listens on the local network
     (0.0.0.0) at the NEXT start. Never saved = False (only this laptop)."""

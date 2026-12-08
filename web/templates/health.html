@@ -155,6 +155,20 @@
   {% endif %}
 </section>
 
+{# v1.3.0: portable PRESENTATION database only - "Delete demo data" (js/presentation_clear.js) #}
+{% if demo_lessons is not none %}
+<section class="card health-lan" id="demo-data" data-count="{{ demo_lessons }}">
+  <div class="lan-row">
+    <span class="lan-icon" aria-hidden="true">{{ icons.chart() }}</span>
+    <div class="lan-text"><b>{{ t("health.demo_title") }}</b>
+      <span class="muted small" id="demo-count">{{ t("health.demo_count", n=demo_lessons) }}</span></div>
+    <button class="btn btn-small lan-toggle" type="button" id="demo-delete" {% if not demo_lessons %}disabled{% endif %}>{{ t("health.demo_delete") }}</button>
+  </div>
+  <p class="card-note">{{ t("health.demo_note") }}</p>
+  <p class="card-note" id="demo-message" hidden></p>
+</section>
+{% endif %}
+
 <details class="card health-tech">
   <summary>{{ icons.clock() }} {{ t("health.technical_details") }}</summary>
   <dl class="health-list">
@@ -168,4 +182,5 @@
 </details>
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/health.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/health.js') }}"></script>
+{% if demo_lessons is not none %}<script src="{{ url_for('static', filename='js/presentation_clear.js') }}"></script>{% endif %}{% endblock %}

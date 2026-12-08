@@ -41,7 +41,7 @@ class FakeModel:
 
 
 # Trained models are not in the public repository (dataset licences): tests that load them skip without them
-MODELS_PRESENT = os.path.exists(os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"]))
+MODELS_PRESENT = os.path.exists(os.path.join(config.MODELS_DIR, config.MODEL_FILES["v3"]))
 NO_MODELS = "trained model files are not in the public repository (see README)"
 
 
@@ -69,13 +69,13 @@ class TestMixing(unittest.TestCase):
         self.assertEqual(EMOTIONS[int(result[0].argmax())], "happy")
 
     def test_missing_v4_file_falls_back_to_v3(self):
-        missing = os.path.join(config.BASE_DIR, "no_such_model.keras")
+        missing = os.path.join(config.MODELS_DIR, "no_such_model.keras")
         with mock.patch.multiple(config, V4_MODEL_PATH=missing, V4_FALLBACK_PATH=missing):
             clf = classifier_module.EmotionClassifier(mode="ensemble_pose")
         self.assertEqual((clf.mode, clf._run_v4), ("v3", None))
 
     def test_missing_v4b_file_falls_back_to_v4(self):
-        with mock.patch.object(config, "V4_MODEL_PATH", os.path.join(config.BASE_DIR, "no_such_model.keras")):
+        with mock.patch.object(config, "V4_MODEL_PATH", os.path.join(config.MODELS_DIR, "no_such_model.keras")):
             clf = classifier_module.EmotionClassifier(mode="ensemble_pose")
         self.assertEqual((clf.mode, clf.partner), ("ensemble_pose", config.MODEL_FILES["v4"]))
 
@@ -131,11 +131,12 @@ class TestHeadTurnWarp(unittest.TestCase):
 class TestFiles(unittest.TestCase):
     @unittest.skipUnless(MODELS_PRESENT, NO_MODELS)
     def test_v3_is_never_replaced(self):
-        self.assertTrue(os.path.exists(os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"])))
+        self.assertTrue(os.path.exists(os.path.join(config.MODELS_DIR, config.MODEL_FILES["v3"])))
         self.assertNotEqual(config.MODEL_FILES["v3"], config.MODEL_FILES["v4"])
         for name in ("v4", "v4b"):                                          # v4 stays as the fallback
-            self.assertTrue(os.path.exists(os.path.join(config.BASE_DIR, config.MODEL_FILES[name])))
+            self.assertTrue(os.path.exists(os.path.join(config.MODELS_DIR, config.MODEL_FILES[name])))
 
+    @unittest.skipUnless(os.path.exists(os.path.join(config.BASE_DIR, ".gitignore")), "no .gitignore here (portable edition)")
     def test_token_and_csv_never_in_the_project(self):
         self.assertFalse(os.path.exists(os.path.join(config.BASE_DIR, "kaggle.json")))
         self.assertFalse(os.path.exists(os.path.join(config.BASE_DIR, ".kaggle")))

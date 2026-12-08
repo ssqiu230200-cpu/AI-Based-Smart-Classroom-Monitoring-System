@@ -102,7 +102,7 @@
                  autocomplete="current-password" required>
         </div>
         <div class="form-row">
-          <label><input type="checkbox" name="remember" value="1"> {{ t("login.remember_me") }}</label>
+          <label><input type="checkbox" name="remember" value="1"> {{ t("login.remember_this_computer") }}</label>
           <a href="{{ url_for('login', forgot=1) }}">{{ t("login.forgot_password") }}</a>
         </div>
         <button class="btn" type="submit">{{ t("login.sign_in") }}</button>

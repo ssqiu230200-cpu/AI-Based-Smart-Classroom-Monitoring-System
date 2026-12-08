@@ -86,7 +86,7 @@ def main():
     labels, mirror = args.labels, args.ensemble_mirror == "on"
     config.ENSEMBLE_MIRROR_AVERAGING = mirror
     data = np.load(DATA)
-    run3 = compiled(load_model(os.path.join(config.BASE_DIR, config.MODEL_FILES["v3"]), compile=False))
+    run3 = compiled(load_model(os.path.join(config.MODELS_DIR, config.MODEL_FILES["v3"]), compile=False))
     run4 = compiled(load_model(config.V4_MODEL_PATH, compile=False))
 
     # 1. Weights on the validation pictures (original labels, or FER+ majority for faces with a usable FER+ vote)

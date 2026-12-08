@@ -15,6 +15,8 @@
       <span class="chip">{{ t("live.class") }} <b id="class-name" translate="no">{{ tr(class_name) }}</b></span>
       <span class="chip">{{ t("live.session") }} <b id="session-time">{{ t("live.not_started") }}</b></span>
       <span class="chip">{{ t("live.updates") }} <b>{{ t("live.every_second") }}</b></span>
+      {# v1.3.0: shown only while a head of department has this class open (view only, /hod/live) #}
+      <span class="chip hod-viewing" id="hod-viewing" hidden>{{ t("live.hod_viewing") }}</span>
       {# Critical emotion capture: only a small number, no pop-up, no sound (filled by live.js) #}
       {% if capture_on %}<a class="chip" id="capture-chip" href="{{ url_for('review') }}" hidden></a>
         {# Pause / Resume capture (lecturer of the lesson or head of department; works in Teaching mode too) #}

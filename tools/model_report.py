@@ -98,7 +98,7 @@ def main():
     report = {"dataset": dataset_counts(), "test_images": int(len(test_labels)), "models": [], "lighting": {}}
 
     for name, path in MODELS:
-        if not os.path.exists(path):
+        path = os.path.join("models", path)          # v1.3.0: trained models are in models\n        if not os.path.exists(path):
             print(f"- {name}: {path} not found, skipped")
             continue
         print(f"- {name}...")

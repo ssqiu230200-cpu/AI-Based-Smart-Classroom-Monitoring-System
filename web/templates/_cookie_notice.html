@@ -6,10 +6,5 @@
   <p>{{ t("common.cookies_this_dashboard_uses_only_essential") }} {{ t("common.cookie_lang") }}</p>
   <button class="btn btn-small" type="button" id="cookie-ok">{{ t("common.ok") }}</button>
 </div>
-<script>
-  document.getElementById("cookie-ok").addEventListener("click", () => {
-    document.cookie = "cookie_notice=ok; max-age=31536000; path=/; SameSite=Lax";
-    document.getElementById("cookie-notice").remove();
-  });
-</script>
+<script src="{{ url_for('static', filename='js/cookie_notice.js') }}"></script>
 {% endif %}

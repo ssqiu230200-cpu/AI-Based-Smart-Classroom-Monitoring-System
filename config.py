@@ -8,6 +8,9 @@
 import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# v1.3.0 folder layout: trained models + face detectors + labels in models\, databases in data\ (FOLDER_MAP.md)
+MODELS_DIR = os.path.join(BASE_DIR, "models")
+DATA_DIR = os.path.join(BASE_DIR, "data")
 ENV_PATH = os.path.join(BASE_DIR, ".env")       # secrets file (API keys, the photo encryption key)
 
 # Load secrets (e.g. GEMINI_API_KEY) from the .env file next to app.py into the environment.
@@ -47,7 +50,7 @@ MODEL_FILES = {"v2": "emotion_model_v2_best.keras", "v3": "emotion_model_v3_best
                "v4c": "emotion_model_v4c_best.keras",     # v4c: model upgrade Step 2 (train_model_v4c.py)
                "v6arch": "emotion_model_v6arch_best.keras",  # v6-arch: Step 3, SE block + wider dense (train_model_v6arch.py)
                "v6b": "emotion_model_v6b_best.keras"}        # v6b: v6-arch + KDEF 90 deg side faces (train_model_v6b.py)
-MODEL_PATH = os.path.join(BASE_DIR, MODEL_FILES[MODEL_VERSION])
+MODEL_PATH = os.path.join(MODELS_DIR, MODEL_FILES[MODEL_VERSION])
 # Upgrade Step G: v3 and v4 (my same CNN, trained again with FER+ labels + head turns) WORK TOGETHER - v3 is never
 # replaced. "v3" = only v3 (as before). "ensemble_pose" = by the head turn (yaw, from the YuNet points):
 #   |yaw| <  ENSEMBLE_FRONTAL_YAW          frontal: weighted average of v3 + v4 (weight chosen on validation)
@@ -77,13 +80,13 @@ NEW_MIX = LIVE_MODEL_SET in ("v3+v6b_tuned", "v3+v6arch_tuned")      # tuned wei
 V4_MODEL = {"v3+v6b_tuned": "v6b", "v3+v6arch_tuned": "v6arch", "v3+v4b": "v4b"}[LIVE_MODEL_SET]
 FAR_FACE_MODEL = "ensemble_pose"     # far faces use the same mix as near faces (v4b alone was not clearly better)
 FAR_MIX_WEIGHT_V3 = 0.0
-V4_MODEL_PATH = os.path.join(BASE_DIR, MODEL_FILES[V4_MODEL])
-V4_FALLBACK_PATH = os.path.join(BASE_DIR, MODEL_FILES["v4"])
-V4B_MODEL_PATH = os.path.join(BASE_DIR, MODEL_FILES["v4b"])
+V4_MODEL_PATH = os.path.join(MODELS_DIR, MODEL_FILES[V4_MODEL])
+V4_FALLBACK_PATH = os.path.join(MODELS_DIR, MODEL_FILES["v4"])
+V4B_MODEL_PATH = os.path.join(MODELS_DIR, MODEL_FILES["v4b"])
 # RAF-DB test: v5 (fine-tuned on FER+ + RAF-DB) as a THIRD model in the mix. 0.0 = off (as before, v3 + v4b only).
 # > 0: v3 keeps its head-turn weight, v5 gets V5_MIX_WEIGHT, v4b the rest. Off until the student says yes.
 V5_MIX_WEIGHT = 0.0
-V5_MODEL_PATH = os.path.join(BASE_DIR, "emotion_model_v5_best.keras")
+V5_MODEL_PATH = os.path.join(MODELS_DIR, "emotion_model_v5_best.keras")
 ENSEMBLE_FRONTAL_YAW = 20
 ENSEMBLE_FRONTAL_WEIGHT_V3 = 0.3     # frontal faces: 0.3 x v3 + 0.7 x v4b
 ENSEMBLE_SIDE_WEIGHT_V3 = 0.1        # side faces: 0.1 x v3 + 0.9 x v4b
@@ -122,7 +125,7 @@ ENSEMBLE_MIRROR_AVERAGING = True
 # ONNX 374-656 ms) because TensorFlow's compiled graph with oneDNN is already fast - so Keras stays.
 INFERENCE_BACKEND = "keras"
 ONNX_FILES = {name: file.replace("_best.keras", ".onnx") for name, file in MODEL_FILES.items()}
-LABELS_PATH = os.path.join(BASE_DIR, "model", "labels.json")
+LABELS_PATH = os.path.join(MODELS_DIR, "labels.json")
 IMAGE_SIZE = 48           # the model expects 48x48 grayscale faces, pixels scaled 0-1
 # Look at every face twice (normal + mirrored) and average both answers.
 # Test set: v2 63.5% -> 64.2% accuracy, every emotion slightly better. Costs ~2 ms extra.
@@ -135,9 +138,9 @@ MIRROR_AVERAGING = True
 # The DNN res10 detector cannot be used: OpenCV 5 removed its Caffe loader.
 # ------------------------------------------------------------
 FACE_DETECTOR = "yunet"
-YUNET_PATH = os.path.join(BASE_DIR, "face_detection_yunet.onnx")
+YUNET_PATH = os.path.join(MODELS_DIR, "face_detection_yunet.onnx")
 YUNET_SCORE_THRESHOLD = 0.6          # minimum confidence to accept a face
-HAAR_PATH = os.path.join(BASE_DIR, "haarcascade_frontalface_default.xml")
+HAAR_PATH = os.path.join(MODELS_DIR, "haarcascade_frontalface_default.xml")
 # Two face sizes (Step F result: my CNN keeps its quality down to about 36 px, results/robustness.md):
 MIN_FACE_SIZE_COUNT = 20             # faces from 20 px: the student is counted (head direction only)
 MIN_FACE_SIZE_EMOTION = 36           # faces from 36 px: the emotion is read at full quality ("near" faces)
@@ -447,10 +450,27 @@ UPDATE_INTERVAL_SECONDS = 1          # dashboard refresh rate
 HISTORY_MINUTES = 8                  # length of the "engagement over time" chart
 DEMO_STUDENTS = 24                   # number of simulated students in --demo mode
 
-DATABASE_PATH = os.path.join(BASE_DIR, "smart_classroom.db")
-# Demo mode (start_demo.bat / --demo) uses its OWN database: simulated lessons and the demo teachers
+# v1.3.0: the databases live in data\. A database still in the old place (project folder) is used where it is
+# until app.py moves it into data\ at a start when no other dashboard is running (move_old_databases in app.py).
+LEGACY_DATABASE_PATH = os.path.join(BASE_DIR, "smart_classroom.db")
+LEGACY_DEMO_DATABASE_PATH = os.path.join(BASE_DIR, "demo_classroom.db")
+
+
+def _database_file(name, legacy):
+    """data\<name>, or the old file in the project folder while it has not been moved yet."""
+    new = os.path.join(DATA_DIR, name)
+    return legacy if (not os.path.exists(new) and os.path.exists(legacy)) else new
+
+
+DATABASE_PATH = _database_file("smart_classroom.db", LEGACY_DATABASE_PATH)
+# Demo mode (scripts\start_demo.bat / --demo) uses its OWN database: simulated lessons and the demo teachers
 # of tools/seed_demo.py are never written to the real database, the weekly report or the results.
-DEMO_DATABASE_PATH = os.path.join(BASE_DIR, "demo_classroom.db")
+DEMO_DATABASE_PATH = _database_file("demo_classroom.db", LEGACY_DEMO_DATABASE_PATH)
+# Portable edition only: its launchers point the dashboard at the separate PRESENTATION database in _portable# (and its own simulation database). Never set in the original project.
+if os.environ.get("SMART_CLASSROOM_DATABASE"):
+    DATABASE_PATH = os.path.abspath(os.environ["SMART_CLASSROOM_DATABASE"])
+if os.environ.get("SMART_CLASSROOM_DEMO_DATABASE"):
+    DEMO_DATABASE_PATH = os.path.abspath(os.environ["SMART_CLASSROOM_DEMO_DATABASE"])
 REAL_DATABASE_PATH = DATABASE_PATH
 # Phase 1 database safety: how long a write waits when another connection holds the database for a moment
 # (e.g. a capture save or the daily clean-up) before it gives up with "database is locked". Was 5 s (Python default).
@@ -473,7 +493,8 @@ DB_WRITE_FLUSH_SECONDS = 15          # Stop / closing the program waits at most 
 # never change the real lessons, summaries, settings or captures. As a second, hard guard,
 # web/db.py refuses to open the two files below while tests run (it stops with an error).
 # ------------------------------------------------------------
-PROTECTED_DATABASE_PATHS = (DATABASE_PATH, DEMO_DATABASE_PATH)
+PROTECTED_DATABASE_PATHS = (DATABASE_PATH, DEMO_DATABASE_PATH, LEGACY_DATABASE_PATH, LEGACY_DEMO_DATABASE_PATH,
+                            os.path.join(DATA_DIR, "smart_classroom.db"), os.path.join(DATA_DIR, "demo_classroom.db"))
 # The student's real database FILE (never redirected, also not by tools that point REAL_DATABASE_PATH at a copy):
 # used where "is this the real file?" matters - the safety copy before an upgrade, the quiet-lesson recovery rule
 PROJECT_DATABASE_PATH = DATABASE_PATH
@@ -517,7 +538,11 @@ SESSION_COOKIE_NAME = "scm_session"
 # True = the login cookie is only sent over HTTPS. Turn ON when the dashboard runs on the
 # university network with https://. Must stay False for http://127.0.0.1 on this laptop.
 SESSION_COOKIE_SECURE = os.environ.get("SMART_CLASSROOM_HTTPS") == "1"
-REMEMBER_ME_DAYS = 7                 # "Remember me" keeps the teacher signed in for 7 days
+REMEMBER_ME_HOURS = 12               # "Remember me on this computer": signed in for 12 hours on that browser
+                                     # (v1.3.0, student's choice; was 7 days). Review captures still ask the password.
+BROWSER_HOST = "localhost"           # the address the launchers open and print (http://localhost:5000): the SAME
+                                     # address in the original and the portable edition, so the browser's saved
+                                     # password fills in on both (saved passwords belong to one exact address)
 IDLE_TIMEOUT_MINUTES = 30            # without "Remember me": signed out after 30 minutes without activity
 MAX_LOGIN_ATTEMPTS = 5               # wrong passwords before the account is locked for a while
 LOCKOUT_MINUTES = 5
@@ -532,6 +557,15 @@ STATIC_CACHE_SECONDS = 7 * 24 * 3600
 # Still only local: requests from internet addresses are refused; login, cookies and CSRF stay the same.
 # Restart the dashboard after changing this. Windows asks once to allow Python on "Private networks".
 ALLOW_PHONE_ACCESS = False
+# v1.3.0 presentation day: the PORTABLE launchers decide LAN mode for one run (SMART_CLASSROOM_LAN):
+#   "1" = START_PRESENTATION_LAN.bat (this laptop + the local network), "0" = START_SMART_CLASSROOM.bat (this
+#   laptop only, whatever the database says). Not set (original project) = ALLOW_PHONE_ACCESS / the Health switch.
+# The portable edition (SMART_CLASSROOM_PORTABLE=1, set by its launchers) works on its PRESENTATION database.
+PORTABLE_EDITION = os.environ.get("SMART_CLASSROOM_PORTABLE") == "1"
+PRESENTATION_DATABASE = PORTABLE_EDITION
+# The yellow "default password" banner: shown in the original project, hidden in the portable edition (the
+# presentation keeps the usual sign-in; it is never online).
+SHOW_DEFAULT_PASSWORD_BANNER = not PORTABLE_EDITION
 # LAN mode (2026-11-22): the administrator can also switch it on in the Health page (saved in the database,
 # used at the next start). Waitress threads: each open Live Monitor keeps 1 for its camera stream.
 WEB_THREADS = 16

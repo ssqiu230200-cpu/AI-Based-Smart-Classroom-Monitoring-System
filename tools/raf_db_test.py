@@ -136,7 +136,7 @@ def main():
     live, plain = np.array(live), np.array(plain)
     print(f"{len(rows)} test faces, YuNet found {found} ({100 * found / len(rows):.1f}%)", flush=True)
 
-    runs = {name: compiled(load_model(os.path.join(config.BASE_DIR, config.MODEL_FILES[name]), compile=False))
+    runs = {name: compiled(load_model(os.path.join(config.MODELS_DIR, config.MODEL_FILES[name]), compile=False))
             for name in ("v3", "v4", "v4b")}
     report = {"test_faces": len(rows), "yunet_found": found,
               "turned_over_45": int(sum(1 for y in yaws if y is not None and abs(y) > config.SIDE_FACE_YAW)),
@@ -255,7 +255,7 @@ def later_parts():
                   "**A. Label check.** v4 and v4b were trained with FER+ votes mapped **by column name** "
                   "(`tools/prepare_ferplus.py`: neutral → neutral, happiness → happy, surprise → surprise, sadness → sad, "
                   "anger → angry, disgust → disgust, fear → fear; contempt / unknown / not-a-face dropped) into the order of "
-                  "`model/labels.json` (surprise = 6, neutral = 4). No mapping bug. F1 per emotion on the FER2013 test set "
+                  "`models/labels.json` (surprise = 6, neutral = 4). No mapping bug. F1 per emotion on the FER2013 test set "
                   "(7,178 faces, original labels, pictures as they are):", "",
                   "| Emotion | v3 | v4b | v3 + v4b |", "|---|---|---|---|"]
         lines += [f"| {e} | " + " | ".join(f"{a[m]['per_emotion_f1'][e]}%" for m in ("v3", "v4b", "v3+v4b")) + " |"
