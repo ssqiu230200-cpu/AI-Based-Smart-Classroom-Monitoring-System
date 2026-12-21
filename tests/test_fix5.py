@@ -14,7 +14,8 @@ import unittest
 from tests.test_capture_database import FETCH, HEAD, TEACHER
 from tests.test_capture_review import OTHER, ReviewTestCase
 from tests.test_teaching_assistant import ReportDatabase
-from web import capture_store, db, lesson_report, weekly
+from web import capture_store, lesson_report, weekly
+from database import db
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -25,7 +26,7 @@ def visible(response):
 
 class TestEmptyStateIcons(unittest.TestCase):
     def test_icon_has_a_fixed_small_size(self):
-        with open(os.path.join(ROOT, "web", "static", "css", "gold.css"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "static", "css", "gold.css"), encoding="utf-8") as f:
             css = f.read()
         box = re.search(r"\.empty-state \.empty-icon \{[^}]*\}", css).group(0)
         self.assertIn("width: 48px", box)
@@ -36,16 +37,16 @@ class TestEmptyStateIcons(unittest.TestCase):
 
 class TestCrystalPicture(unittest.TestCase):
     def test_small_files_used_on_login_and_sidebar(self):
-        folder = os.path.join(ROOT, "web", "static", "img")
+        folder = os.path.join(ROOT, "static", "img")
         self.assertLess(os.path.getsize(os.path.join(folder, "crystal.webp")), 150 * 1024)
         self.assertLess(os.path.getsize(os.path.join(folder, "crystal_small.webp")), 20 * 1024)
-        with open(os.path.join(ROOT, "web", "templates", "login.html"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "templates", "login.html"), encoding="utf-8") as f:
             # 2026-11-24 (student): the Login page uses the 22 Nov diamond again (tests/test_fix7.py)
             self.assertNotIn("img/crystal.webp", f.read())
-        with open(os.path.join(ROOT, "web", "static", "css", "gold.css"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "static", "css", "gold.css"), encoding="utf-8") as f:
             css = f.read()
         self.assertIn("prefers-reduced-motion: reduce", css)
-        with open(os.path.join(ROOT, "web", "templates", "base.html"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "templates", "base.html"), encoding="utf-8") as f:
             self.assertIn("img/crystal_small.webp", f.read())
 
 

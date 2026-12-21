@@ -30,7 +30,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import EmotionClassifier, compiled, temper
+from models.classifier import EmotionClassifier, compiled, temper
 from core.engagement import (EMOTIONS, ENGAGEMENT_MAP, AlertMonitor, class_stats, confirm_step, student_state,
                              update_student)
 from core.quality import face_quality

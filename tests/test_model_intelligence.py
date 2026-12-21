@@ -15,7 +15,8 @@ import config
 from app import app
 from core.demo import DemoEngine
 from core.engagement import EMOTIONS
-from web import db, model_intelligence as mi, model_page
+from web import model_intelligence as mi, model_page
+from database import db
 
 LIVE_FILE = "model_v6b/comparison.json"
 BASELINE_SUMS = os.path.join(os.path.dirname(config.BASE_DIR), "SmartClassroomProject_backups",
@@ -112,7 +113,7 @@ class TestNotMeasured(unittest.TestCase):
 
 
 class FakeClassifier:
-    """Two-model answer like core/classifier.py: last_parts = (v3, partner); final = bias(0.2 v3 + 0.8 partner)."""
+    """Two-model answer like models/classifier.py: last_parts = (v3, partner); final = bias(0.2 v3 + 0.8 partner)."""
     labels = EMOTIONS
     partner_key = "v6b"
     _run_v5 = None
@@ -121,7 +122,7 @@ class FakeClassifier:
         self.consistent = consistent
 
     def predict(self, frame, boxes):
-        from core.classifier import class_bias, v3_weight
+        from models.classifier import class_bias, v3_weight
         n = len(boxes)
         v3 = np.tile(np.eye(7)[EMOTIONS.index("sad")] * 0.6 + 0.4 / 7, (n, 1))
         partner = np.tile(np.eye(7)[EMOTIONS.index("angry")] * 0.6 + 0.4 / 7, (n, 1))
@@ -171,7 +172,7 @@ class TestPage(unittest.TestCase):
 
     def test_opening_the_page_never_runs_the_model(self):
         with mock.patch.object(model_page, "get_classifier", side_effect=AssertionError("model loaded")), \
-                mock.patch("core.classifier.EmotionClassifier", side_effect=AssertionError("model loaded")):
+                mock.patch("models.classifier.EmotionClassifier", side_effect=AssertionError("model loaded")):
             page = self.client.get("/model")
         self.assertEqual(page.status_code, 200)
         self.assertNotIn("data:image", page.data.decode())                            # no face picture on open

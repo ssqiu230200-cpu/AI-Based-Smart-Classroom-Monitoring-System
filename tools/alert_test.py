@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 from core.engagement import ENGAGEMENT_MAP, AlertMonitor, class_stats
 from core.engine import BaseEngine
-from web import db
+from database import db
 from web.history import SessionSaver
 
 OUTPUT = os.path.join("results", "alert_tests.json")

@@ -30,7 +30,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import EmotionClassifier, compiled, temper
+from models.classifier import EmotionClassifier, compiled, temper
 from tools.prepare_ferplus import DATA
 from tools.prepare_kdef import KDEF_DATA, OUT
 from tools.prepare_raf_db import RAF_DATA
@@ -264,7 +264,7 @@ def fps_part():
     for order in (range(len(cands)), reversed(range(len(cands)))):
         for i in order:
             c, k = cands[i], classifiers[i]
-            with mock.patch("core.classifier.EmotionClassifier", lambda k=k: k), \
+            with mock.patch("models.classifier.EmotionClassifier", lambda k=k: k), \
                     mock.patch.object(config, "ENSEMBLE_FRONTAL_WEIGHT_V3", c["weights"][0]), \
                     mock.patch.object(config, "ENSEMBLE_SIDE_WEIGHT_V3", c["weights"][1]):
                 run = measure_engine(picture)

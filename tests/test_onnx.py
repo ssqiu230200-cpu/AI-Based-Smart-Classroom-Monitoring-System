@@ -11,7 +11,7 @@ from unittest import mock
 import numpy as np
 
 import config
-from core.classifier import EmotionClassifier, OnnxModel, runner
+from models.classifier import EmotionClassifier, OnnxModel, runner
 
 V3 = os.path.join(config.MODELS_DIR, config.MODEL_FILES["v3"])
 HAVE_ONNX = all(os.path.exists(os.path.join(config.MODELS_DIR, config.ONNX_FILES[n])) for n in ("v3", "v4b"))

@@ -11,7 +11,7 @@ import unittest
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db
+from database import db
 from web.security import login_limiter
 
 VIEWER = {"email": "supervisor@uni.edu", "password": "viewer-pass-1", "role": "Viewer"}

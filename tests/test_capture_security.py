@@ -19,7 +19,8 @@ from app import app
 from core.demo import DemoEngine
 from tests.test_capture_database import HEAD, TEACHER, FETCH, DatabaseTestCase
 from tools.backup_database import backup
-from web import capture_crypto, capture_store, db
+from web import capture_crypto, capture_store
+from database import db
 from web.security import login_limiter
 
 # A recognisable "photo": if these bytes (or their encrypted form) are in the file, the photo is still there

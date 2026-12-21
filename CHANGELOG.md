@@ -3,6 +3,64 @@
 All three editions (original project, portable edition, public repository) carry the same version number
 (`VERSION`). Earlier versions are described in the git history and the tags.
 
+## 1.4.0 (2026-12-21)
+
+### Head of Department: two clear functions
+- "Watch Live Class" (menu, department page, Live Monitor): the active classes to choose from, then the teacher's
+  live picture with boxes and labels, face count, engagement, seven-emotion mix, alerts, timeline and lesson details.
+  "No live class right now" when there is none.
+- "Open My Camera" (only on the laptop that runs the dashboard): teach an own lesson. It never interrupts a teacher's lesson.
+- Eligible lessons (a real class, "Students were informed" confirmed) are available by themselves
+  (`AUTO_SHARE_WITH_HEAD`). The teacher gets a notice when the Head of Department starts watching and can still
+  press "Stop sharing".
+- Fixed: the alert table of Live class always said "Resolved", also for an active alert.
+
+### Phone (same Wi-Fi)
+- A Head of Department on another device only watches, enforced on the server: no camera, no Start / Stop, no change of
+  the camera in Settings, no pause of a teacher's capture.
+- A slow phone skips pictures instead of falling behind (`WEB_BUFFER_BYTES`); up to 8 pictures per second (was 5).
+- The teacher sees the QR code in Settings, Camera tab, while LAN mode is running.
+
+### Camera speed
+- The same YuNet file is run by ONNX Runtime (`models/yunet_fast.py`, `YUNET_BACKEND`): identical faces, boxes and
+  points, faster detection. Measurements: `results/speed/v140_camera_speed.md`. No model file was changed.
+
+### Capture
+- Checked end to end for every class (`tools/capture_classes_test.py`). The Start window now says before Start which
+  permission is missing: the class is switched off, or "Students were informed" is not confirmed yet.
+
+### Finding code
+- `CODE_TOUR.md`, chapter 10: every important button, algorithm, formula, table and role rule with its exact line
+  (`tools/make_code_index.py`).
+
+## 1.3.1 (2026-12-14)
+
+### Fixes and speed
+- AI Model page error (500): came from the dashboard still running the code from before the 1.3.0 folder move;
+  fixed by the restart (every page, every role, checked in a real browser by a new test).
+- `http://localhost` answered after about 2 s per new connection on Windows: the server also listens on `::1`.
+- Camera speed measured without a camera (`tools/speed_no_camera.py`, simulated classroom): not slower than 1.2.0;
+  viewers never run face detection or the emotion model. The video stream now wakes up for each new picture
+  (picture to browser 26 -> 12 ms).
+
+### Pages
+- "Camera setup" removed from the menu for every role: the same check is the Camera tab of Setup
+  (`/camera-setup` opens it).
+- AI Model page: the lower part in plain words (4 summary cards from the Model Intelligence Service); full tables
+  behind "Show details", closed by default. The top is unchanged.
+- Head of Department "Live class" (admin menu): the running lesson with the same camera picture and numbers as the
+  teacher's Live Monitor, every second; "No live class right now" otherwise. The Head of Department only watches a
+  teacher's lesson; teaching works on the laptop only (other devices: camera and Start / Stop refused and logged).
+- "Share with Head of Department" on the Live Monitor: QR code + LAN address (never localhost), or how to switch
+  LAN mode on. QR code shown directly on System health; "localhost works only on this laptop" help line.
+- LAN mode off now disconnects other devices at once.
+- iPhone screens (375 / 390 / 430 px): Menu button, one column, tables scroll inside cards, 16 px fields, 44 px
+  buttons, notch / home bar safe areas (`static/css/phone.css`; the desktop layout is unchanged).
+
+### Folders
+- `templates/`, `static/css/`, `static/js/` at the top; each page's files share one name; `models/` also holds the
+  model loading code; new `database/` and `evaluation/` folders. Every move: `FOLDER_MAP.md`.
+
 ## 1.3.0 (2026-12-08)
 
 ### Folder structure (original project)

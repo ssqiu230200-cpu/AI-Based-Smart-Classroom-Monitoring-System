@@ -153,7 +153,8 @@ def main():
 
     import app as dashboard
     from flask import request, session
-    from web import db, security
+    from web import security
+    from database import db
     from web.history import SessionSaver
     db.init_db()
     users = {u["role"]: dict(u) for u in db.list_users()}

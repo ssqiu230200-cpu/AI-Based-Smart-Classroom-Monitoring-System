@@ -1,7 +1,7 @@
 # ============================================================
 # SMART CLASSROOM - RAF-DB last test (no training): a 3-model mix v3 + v4b + v5
 #
-# Mix (core/classifier.py with V5_MIX_WEIGHT > 0): v3 keeps its head-turn weight (0.3 straight / 0.1 turned),
+# Mix (models/classifier.py with V5_MIX_WEIGHT > 0): v3 keeps its head-turn weight (0.3 straight / 0.1 turned),
 #   v5 gets the weight u, v4b the rest. Each model's temperature first (v5: 0.74, fitted on validation).
 # 1. u is chosen on VALIDATION faces only (FER+ validation + the 10% RAF-DB validation part), turned 0-45 deg and
 #    made 20-48 px: the u with the best RAF-DB validation macro-F1 whose FER+ validation macro-F1 is at most
@@ -30,7 +30,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import compiled, temper
+from models.classifier import compiled, temper
 from tools.prepare_ferplus import DATA
 from tools.prepare_raf_db import RAF_DATA
 from tools.raf_db_test import RAF_DIR, live_face, probabilities, read_labels

@@ -23,7 +23,7 @@ from sklearn.metrics import f1_score
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import EmotionClassifier, runner, temperature, temper
+from models.classifier import EmotionClassifier, runner, temperature, temper
 from tools.benchmark_fps import classroom_picture, measure_engine, measure_pipeline
 from tools.prepare_ferplus import DATA
 
@@ -74,7 +74,7 @@ def speed():
     rows = []
     for backend in ("keras", "onnx"):
         with mock.patch.object(config, "INFERENCE_BACKEND", backend):
-            from core.detector import FaceDetector
+            from models.detector import FaceDetector
             pipeline, found = measure_pipeline(FaceDetector(), EmotionClassifier(), picture, frames=40)
             for every in (1, 2, 3, 4):
                 with mock.patch.object(config, "PREDICT_EVERY_N_FRAMES", every):

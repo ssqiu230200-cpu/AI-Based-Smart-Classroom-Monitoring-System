@@ -18,7 +18,7 @@ from app import app
 from core.demo import DemoEngine
 from tests.test_capture_review import ReviewTestCase
 from tests.test_capture_database import TEACHER as CAPTURE_TEACHER
-from web import db
+from database import db
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EMAIL = "teacher@smartclassroom.local"
@@ -145,6 +145,30 @@ class TestSameAddressInBothEditions(unittest.TestCase):
             self.assertIn("localhost", text, path)
             code = "\n".join(l for l in text.splitlines() if not l.strip().startswith(("#", "rem", "::")))
             self.assertNotRegex(code, r"start\s+(\"\"\s+)?http://127\.0\.0\.1", path)
+
+
+class TestLocalhostIsFast(unittest.TestCase):
+    """v1.3.0 speed fix: http://localhost tries ::1 (IPv6) first on Windows; without a listener there every new
+    connection waited about 2 s. The server also listens on ::1 (this computer only) when IPv6 is available."""
+
+    def test_listens_on_ipv6_loopback_too(self):
+        import app as app_module
+        import socket
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        addresses = app_module.listen_addresses("127.0.0.1", port)
+        self.assertTrue(addresses.startswith(f"127.0.0.1:{port}"))
+        if socket.has_ipv6:
+            try:
+                with socket.socket(socket.AF_INET6) as probe:
+                    probe.bind(("::1", port))
+                ipv6 = True
+            except OSError:
+                ipv6 = False
+            self.assertEqual(f"[::1]:{port}" in addresses, ipv6)
+        self.assertIn(f"[::1]", app_module.listen_addresses("0.0.0.0", port) if socket.has_ipv6 else "[::1]")
+        self.assertNotIn("::1", app_module.listen_addresses("192.168.1.5", port))   # other hosts: unchanged
 
 
 if __name__ == "__main__":

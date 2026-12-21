@@ -34,7 +34,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import compiled, temper
+from models.classifier import compiled, temper
 from tools.prepare_ferplus import DATA
 from tools.prepare_kdef import KDEF_DATA, OUT
 from tools.raf_db_test import LABELS, RAF_DIR, live_face, probabilities, read_labels

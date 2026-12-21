@@ -19,7 +19,8 @@ from app import app
 from core.capture import crop_face
 from core.demo import DemoEngine
 from tests.test_capture_database import FETCH, HEAD, TEACHER, DatabaseTestCase
-from web import capture_store, db
+from web import capture_store
+from database import db
 from web.security import login_limiter
 
 VIEWER = {"email": "supervisor@uni.edu", "password": "viewer-pass-1", "role": "Viewer"}

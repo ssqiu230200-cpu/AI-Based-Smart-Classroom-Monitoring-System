@@ -26,7 +26,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precisio
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.detector import FaceDetector
+from models.detector import FaceDetector
 from tensorflow.keras.models import load_model
 
 MODELS = [

@@ -113,7 +113,7 @@ def deployed():
         "image_size": config.IMAGE_SIZE,
         # one line in config.py (LIVE_MODEL_SET) switches back to this set
         "fallback": {"set": fallback, "name": SET_NAMES.get(fallback)} if fallback else None,
-        # core/classifier.py: partner file missing -> v4 file; that missing too -> v3 alone
+        # models/classifier.py: partner file missing -> v4 file; that missing too -> v3 alone
         "file_fallback": [os.path.basename(config.V4_FALLBACK_PATH), "v3 alone"] if partner else None,
         "source": "config.py (LIVE_MODEL_SET, V6B_BIAS_RETUNED)",
     }
@@ -509,6 +509,39 @@ def classroom_performance(page):
             "last_updated": max(dates) if dates else None}
 
 
+def plain_summary(intel):
+    """v1.3.1 (A4): the few facts for the plain-word summary cards in the lower part of the AI Model page. They are
+    only CHOSEN from the Model Intelligence numbers above (emotion_performance, improvement_steps,
+    classroom_performance) - nothing new is calculated, rounded differently or measured. A part without numbers is
+    left out (the card is then not shown)."""
+    out = {}
+    perf = intel.get("performance") or {}
+    if perf.get("status") == "measured" and perf.get("sets"):
+        test = "ferplus" if "ferplus" in perf["sets"] else next(iter(perf["sets"]))
+        s = perf["sets"][test]["original"]
+        ranked = sorted(s["emotions"], key=lambda c: c["f1"])
+        out["expressions"] = {
+            "test": test, "count": s["count"], "accuracy": s["accuracy"],
+            "best": [{"emotion": c["emotion"], "f1": c["f1"]} for c in ranked[::-1][:2]],
+            "weak": [{"emotion": c["emotion"], "f1": c["f1"],
+                      "mixed": c["confusions"][0]["emotion"] if c["confusions"] else None} for c in ranked[:2]]}
+    steps = intel.get("steps") or []
+    if steps:
+        step = next((s for s in steps if s["current"]), steps[0])
+        percent = lambda items: [i for i in items if i["unit"] == "%" and i["better"] == "higher"]   # noqa: E731
+        out["change"] = {"old": step["old"], "new": step["new"], "current": bool(step["current"]),
+                         "improved": len(step["improved"]), "regressed": len(step["regressed"]),
+                         "best": max(percent(step["improved"]), key=lambda i: i["delta"], default=None),
+                         "worst": min(percent(step["regressed"]), key=lambda i: i["delta"], default=None)}
+    room = intel.get("classroom") or {}
+    if room.get("status") == "measured":
+        found = {m["key"]: m["nums"] for m in room["measured"]}
+        facts = {key: found[key] for key in ("cp_pose", "cp_light", "cp_speed") if key in found}
+        if facts:
+            out["classroom"] = {"last_updated": room.get("last_updated"), **facts}
+    return out
+
+
 # ---------------- per-image outputs (used by "Try the model"; Stage B playground) ----------------
 
 def classify_faces(grays, classifier):
@@ -542,7 +575,7 @@ def classify_faces(grays, classifier):
 
 def _parts_match(final, parts, classifier):
     """True when the v3 / partner parts recombine into the final answer (frontal weight, class bias)."""
-    from core.classifier import class_bias, v3_weight
+    from models.classifier import class_bias, v3_weight
     if getattr(classifier, "_run_v5", None) is not None:
         return False                     # three-model mix: parts do not tell the whole story
     weight = v3_weight(None)             # faces given without a head direction count as frontal

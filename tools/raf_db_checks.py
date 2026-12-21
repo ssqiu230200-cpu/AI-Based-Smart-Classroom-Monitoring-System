@@ -26,7 +26,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import align_face, compiled, temper, v3_weight
+from models.classifier import align_face, compiled, temper, v3_weight
 from core.head_pose import head_angles
 from tools.raf_db_test import LABELS, PAD, RAF_DIR, OUT, probabilities, read_labels, scores
 

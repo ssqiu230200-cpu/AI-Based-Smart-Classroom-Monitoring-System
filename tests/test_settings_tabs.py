@@ -69,7 +69,7 @@ class TestTabs(TabsTestCase):
                 self.assertLessEqual(html.count('class="settings-column"'), 2, f"{account['email']} {name}")
 
     def test_the_last_tab_is_remembered(self):
-        with open(os.path.join(config.BASE_DIR, "web", "static", "js", "settings.js"), encoding="utf-8") as file:
+        with open(os.path.join(config.BASE_DIR, "static", "js", "settings.js"), encoding="utf-8") as file:
             script = file.read()
         self.assertIn("localStorage.setItem(TAB_KEY", script)
         self.assertIn("localStorage.getItem(TAB_KEY", script)

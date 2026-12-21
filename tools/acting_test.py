@@ -49,7 +49,7 @@ TOO_FAR = config.MIN_FACE_SIZE_EMOTION        # faces smaller than this (px) are
 
 def load_candidates():
     from tensorflow.keras.models import load_model
-    from core.classifier import compiled
+    from models.classifier import compiled
     from tools.final_candidates import FILES, RESULT
     with open(RESULT) as f:
         result = json.load(f)
@@ -109,8 +109,8 @@ def draw(frame, lines, box=None):
 
 def run_camera(acted_list):
     import cv2
-    from core.classifier import EmotionClassifier, temper
-    from core.detector import FaceDetector
+    from models.classifier import EmotionClassifier, temper
+    from models.detector import FaceDetector
     from core.engine import open_camera
     from tools.final_candidates import mix
     cands, runs, temps = load_candidates()

@@ -1,7 +1,7 @@
 # ============================================================
 # SMART CLASSROOM - the browser tab icon
 # Draws the dashboard logo (a white smiley on a navy-blue square) with Pillow and saves:
-#   web/static/icons/icon-192.png
+#   static/icons/icon-192.png
 #
 #   python tools\make_app_icons.py
 # ============================================================
@@ -11,7 +11,7 @@ import os
 from PIL import Image, ImageDraw
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FOLDER = os.path.join(PROJECT, "web", "static", "icons")
+FOLDER = os.path.join(PROJECT, "static", "icons")
 TOP, BOTTOM = (41, 82, 179), (10, 22, 60)          # #2952B3 -> dark navy (the dashboard colours)
 
 

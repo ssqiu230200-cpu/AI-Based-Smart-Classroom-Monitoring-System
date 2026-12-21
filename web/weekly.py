@@ -15,7 +15,7 @@
 
 from datetime import date, datetime, timedelta, timezone
 
-from web import db
+from database import db
 from web.lesson_report import (TIP_TEXTS, _capture_counts, _minutes_of, _weighted, class_text,
                                finished_lessons, negative_moments)
 

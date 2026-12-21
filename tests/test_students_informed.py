@@ -13,7 +13,8 @@ import config
 from app import app
 from tests.test_capture_database import FETCH, HEAD, TEACHER
 from tests.test_capture_lesson_control import OTHER, ControlTestCase
-from web import capture_store, db
+from web import capture_store
+from database import db
 
 
 def visible(html):
@@ -135,7 +136,7 @@ class TestTeacherFollowsTheAdminSwitch(ControlTestCase):
         self.assertIn('href="/settings#privacy"', head.get("/review").data.decode())
 
     def test_chip_and_pause_stay_visible_while_presenting(self):
-        with open("web/static/css/style.css", encoding="utf-8") as f:
+        with open("static/css/common.css", encoding="utf-8") as f:
             css = f.read()
         self.assertNotIn("body.presenting #capture-chip", css)
         self.assertNotIn("body.presenting #capture-pause", css)

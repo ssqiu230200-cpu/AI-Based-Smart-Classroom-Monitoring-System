@@ -258,7 +258,7 @@ def main():
 
     import app as dashboard
     from flask import redirect, session
-    from web import db
+    from database import db
     from web.history import SessionSaver
     db.init_db()
     dashboard.apply_settings_to_engine(engine, db.get_settings())

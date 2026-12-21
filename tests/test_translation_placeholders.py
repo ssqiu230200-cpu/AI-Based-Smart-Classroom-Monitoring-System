@@ -48,7 +48,7 @@ class ObserverAgreementLine(unittest.TestCase):
     """The Evaluation page line 'Observer agreement (Cohen's kappa)' shows the real kappa values."""
 
     def test_page_sends_exactly_the_names_the_text_uses(self):
-        with open(os.path.join(ROOT, "web", "static", "js", "evaluation.js"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "static", "js", "evaluation.js"), encoding="utf-8") as f:
             js = f.read()
         call = re.search(r'T\("obs\.agreement",\s*\{([^}]*)\}', js).group(1)
         sent = set(re.findall(r"([a-z_]+)\s*:", call))

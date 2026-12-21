@@ -1,0 +1,37 @@
+/* Head of Department live view (/hod/live, v1.3.0): only the parts this page adds. Colours and cards come from
+   common.css / theme.css / gold.css (the same theme as every other page). */
+.hod-class-head { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; margin-bottom: 16px; }
+.hod-timer { font-size: 22px; font-variant-numeric: tabular-nums; }
+.hod-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }     /* v1.3.1: + students detected */
+/* v1.3.1 Live class: "No live class right now" and the expression mix (camera card: common.css, as Live Monitor) */
+.hod-none { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+.hod-none p { margin: 4px 0 0; }
+.hod-mix li { grid-template-columns: 110px 1fr 80px; }
+.hod-ended { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.hod-timeline { display: flex; align-items: flex-end; gap: 10px; height: 180px; padding: 8px 4px 22px; }
+.hod-bar { position: relative; flex: 1 1 0; max-width: 64px; height: 100%; display: flex; flex-direction: column-reverse;
+           border-radius: 6px 6px 0 0; overflow: visible; }
+.hod-bar small { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 11px; opacity: 0.75; }
+.hod-part { display: block; width: 100%; }
+.hod-part.high { background: var(--high, #0D7F6A); }
+.hod-part.medium { background: var(--medium, #3F6CC4); }
+.hod-part.low { background: var(--low, #C2461A); }
+#hod-alert { margin-bottom: 16px; }
+@media (max-width: 1300px) { .hod-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .hod-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Teacher's Live Monitor: small notice while a head of department has the class open */
+.hod-viewing { border-color: currentColor; }
+/* v1.4.0 "Watch Live Class": the running classes as big buttons (easy to tap on a phone) */
+.hod-choices { display: grid; gap: 12px; margin: 12px 0; }
+.hod-choice { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 14px; color: inherit;
+              text-decoration: none; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); }
+.hod-choice:hover, .hod-choice:focus-visible { background: rgba(255, 255, 255, 0.1); }
+.hod-choice-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hod-choice-text b { font-size: 17px; overflow-wrap: anywhere; }
+.hod-choice-text small { opacity: 0.8; }
+.hod-choice-live { flex: none; padding: 4px 10px; border-radius: 8px; background: var(--low, #C2461A); color: #fff;
+                   font-size: 12px; font-weight: 700; }
+@media (max-width: 560px) {
+  .hod-choice { flex-wrap: wrap; }
+  .hod-choice .btn { width: 100%; justify-content: center; text-align: center; }
+}

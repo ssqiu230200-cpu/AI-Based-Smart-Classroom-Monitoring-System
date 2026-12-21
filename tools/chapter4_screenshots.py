@@ -242,7 +242,7 @@ def prepare_copy(folder):
     strip_photos(copy)                                       # never any real capture photo in the copy
     # the copy is treated as a DEMO database: the simulated lessons (demo = 1) are shown, as in start_demo.bat
     config.DATABASE_PATH = config.REAL_DATABASE_PATH = config.DEMO_DATABASE_PATH = copy
-    from web import db
+    from database import db
     db.init_db()
     with db.connect() as c:                                  # the copy keeps no real lesson, capture or feedback
         tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
@@ -501,7 +501,7 @@ def real_trial():
         shutil.copy(config.REAL_DATABASE_PATH, copy)
         config.DATABASE_PATH = config.REAL_DATABASE_PATH = copy
         config.CAPTURE_CRITICAL = True
-        from web import db
+        from database import db
         db.init_db()
         with db.connect() as c:
             lesson = c.execute("SELECT s.id, s.teacher_id FROM sessions s JOIN critical_captures k ON k.lesson_id = s.id "

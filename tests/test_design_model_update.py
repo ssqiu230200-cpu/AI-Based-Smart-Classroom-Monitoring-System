@@ -16,7 +16,8 @@ import app as app_module
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db, model_page
+from web import model_page
+from database import db
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FETCH = {"X-Requested-With": "fetch"}
@@ -30,11 +31,11 @@ def read(*parts):
 class TestColours(unittest.TestCase):
     def test_one_theme_for_login_and_dashboard(self):
         # Royal Purple & Gold: the Login page and every page after login load the same theme
-        self.assertIn("css/theme.css", read("web", "templates", "base.html"))
-        self.assertIn("css/theme.css", read("web", "templates", "login.html"))
+        self.assertIn("css/theme.css", read("templates", "base.html"))
+        self.assertIn("css/theme.css", read("templates", "login.html"))
 
     def test_glass_blur_only_on_login_card_and_small_popups(self):
-        theme = read("web", "static", "css", "theme.css")
+        theme = read("static", "css", "theme.css")
         self.assertIn("--glass-blur: none", theme)                    # cards / sidebar / Live Monitor: no blur
         login_card = theme[theme.index(".login-card {"):theme.index("}", theme.index(".login-card {"))]
         self.assertIn("backdrop-filter: blur(", login_card)
@@ -42,7 +43,7 @@ class TestColours(unittest.TestCase):
         self.assertIn(".aurora span { display: none; }", theme)       # no big moving background blobs
 
     def test_crystals_purple_with_gold_edge_same_shape(self):
-        icons = read("web", "templates", "_icons.html")
+        icons = read("templates", "_icons.html")
         crystal = icons[icons.index("macro crystal"):icons.index("endmacro", icons.index("macro crystal"))]
         for colour in ("#A99BFF", "#7B61FF", "#3A22B0", "#F3C86F"):
             self.assertIn(colour, crystal)
@@ -51,7 +52,7 @@ class TestColours(unittest.TestCase):
         self.assertEqual(crystal.count("<polygon"), 5)                           # same facets
 
     def test_new_colours_and_unchanged_engagement_colours(self):
-        theme = read("web", "static", "css", "theme.css")
+        theme = read("static", "css", "theme.css")
         for colour in ("#0E0A40", "#1A0F5C", "#2D0140", "#7B61FF", "#A99BFF", "#E5A83C", "#F3C86F", "#B8B0E6"):
             self.assertIn(colour, theme)
         self.assertNotIn("#A305A6", theme)                                       # magenta removed

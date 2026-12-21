@@ -1,7 +1,7 @@
 # ============================================================
 # SMART CLASSROOM - Model upgrade Step 0: BASELINE of the CURRENT live model on KDEF (no training)
 #
-# The live mix exactly as core/classifier.py: v3 + v4b, mirror averaging, each model's temperature
+# The live mix exactly as models/classifier.py: v3 + v4b, mirror averaging, each model's temperature
 # (config.TEMPERATURES), v3 weight from the head turn measured from YuNet's 5 face points
 # (0.3 when the face is straight, 0.1 when turned).
 # Faces: KDEF TEST people only (tools/prepare_kdef.py, split by person) - straight (S) and 45 deg (HL + HR)
@@ -21,7 +21,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import compiled
+from models.classifier import compiled
 from tools.prepare_kdef import KDEF_DATA, OUT
 from tools.raf_db_test import LABELS, all_models, scores
 

@@ -13,7 +13,8 @@ from core import learning_states
 from core.ai_coach import AFTER_SECONDS, AICoach, TIPS
 from core.learning_states import LearningStates, class_pct
 from tests.test_capture_database import DatabaseTestCase
-from web import db, lesson_report
+from web import lesson_report
+from database import db
 
 
 def face(sid, emotion, head):

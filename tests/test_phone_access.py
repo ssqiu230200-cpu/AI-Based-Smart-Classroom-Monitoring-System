@@ -13,7 +13,8 @@ import config
 import app as dashboard
 from app import app
 from core.demo import DemoEngine
-from web import db, phone
+from web import phone
+from database import db
 
 TEACHER = {"email": "teacher@smartclassroom.local", "password": "tpass4821", "role": "Teacher"}
 PHONE = {"REMOTE_ADDR": "192.168.1.50"}          # a phone on the same Wi-Fi

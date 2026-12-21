@@ -29,7 +29,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.detector import FaceDetector
+from models.detector import FaceDetector
 
 RESOLUTIONS = [(1280, 720), (1920, 1080)]
 SECONDS = 10                    # per resolution

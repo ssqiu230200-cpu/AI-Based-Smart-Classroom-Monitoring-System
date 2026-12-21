@@ -17,7 +17,8 @@ from app import app
 from core.demo import DemoEngine
 from tests.test_capture_database import FETCH, HEAD, TEACHER, DatabaseTestCase
 from tests.test_capture_review import JPEG
-from web import capture_store, db, lesson_report
+from web import capture_store, lesson_report
+from database import db
 from web.security import login_limiter
 
 SECOND = {"email": "second.teacher@uni.edu", "password": "second-pass-1", "role": "Teacher"}

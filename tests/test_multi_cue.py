@@ -16,7 +16,7 @@ import numpy as np
 
 import config
 from core import head_pose
-from core.classifier import align_face, eye_angle
+from models.classifier import align_face, eye_angle
 from core.engagement import EMOTIONS, class_stats, engagement_level, student_state, update_student
 from core.tracker import Track
 
@@ -252,7 +252,7 @@ class TestDashboardTexts(unittest.TestCase):
                 self.assertIn(value, texts["live.head_counts"], lang)
 
     def test_live_page_line_is_hidden_until_switched_on(self):
-        with open(os.path.join(config.BASE_DIR, "web", "templates", "live.html"), encoding="utf-8") as f:
+        with open(os.path.join(config.BASE_DIR, "templates", "live_monitor.html"), encoding="utf-8") as f:
             self.assertIn('id="head-counts" hidden', f.read())
 
 

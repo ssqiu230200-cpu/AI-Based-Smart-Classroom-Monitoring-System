@@ -14,7 +14,8 @@ import config
 from core import capture_rules
 from core.capture import CaptureWatcher
 from core.engagement import EMOTIONS
-from web import capture_crypto, capture_service, capture_store, db
+from web import capture_crypto, capture_service, capture_store
+from database import db
 
 BOX = (400, 200, 160, 160)                       # a big, near face
 rng = np.random.default_rng(0)
@@ -244,7 +245,7 @@ class TestLearningAndEncryption(unittest.TestCase):
 
 class TestPanel(unittest.TestCase):
     def test_live_js_and_page(self):
-        with open(os.path.join(config.BASE_DIR, "web", "static", "js", "live.js"), encoding="utf-8") as f:
+        with open(os.path.join(config.BASE_DIR, "static", "js", "live_monitor.js"), encoding="utf-8") as f:
             js = f.read()
         self.assertIn("renderCapturePanel", js)
         from web import i18n

@@ -12,7 +12,8 @@ import numpy as np
 
 import config
 from core.model_supervisor import ModelSupervisor
-from web import db, health
+from web import health
+from database import db
 
 NOW = 1_800_000_000
 

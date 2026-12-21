@@ -16,7 +16,7 @@ from app import app
 from core.demo import DemoEngine
 from core.engagement import EMOTIONS, AlertMonitor, class_stats, student_state, update_student
 from core.tracker import Track
-from web import db
+from database import db
 from web.history import SessionSaver
 
 FETCH = {"X-Requested-With": "fetch"}

@@ -1,8 +1,8 @@
 # ============================================================
 # SMART CLASSROOM - Side faces: the LIVE model on KDEF full-profile photos (FL / FR, ~90 deg)
 #
-# Exactly the live path: YuNet face + 5 points (core/detector.py) -> head turn from the points
-# (core/head_pose.py) -> the live classifier (core/classifier.py, config.LIVE_MODEL_SET).
+# Exactly the live path: YuNet face + 5 points (models/detector.py) -> head turn from the points
+# (core/head_pose.py) -> the live classifier (models/classifier.py, config.LIVE_MODEL_SET).
 # Only the 14 KDEF TEST people (results/model_v4c/kdef_split.json), never used for training.
 # Also measures the head turn YuNet gives for straight (S) and 45 deg (HL/HR) photos, to check the
 # "emotion shown below 45 deg" rule. Photos are read into memory only; nothing is saved but numbers.
@@ -22,8 +22,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config                                                       # noqa: E402
 from core import head_pose                                         # noqa: E402
-from core.classifier import EmotionClassifier                      # noqa: E402
-from core.detector import FaceDetector                              # noqa: E402
+from models.classifier import EmotionClassifier                      # noqa: E402
+from models.detector import FaceDetector                              # noqa: E402
 from core.engagement import EMOTIONS                               # noqa: E402
 from tools.prepare_kdef import KDEF_TO_MINE, NAME, SPLIT_FILE, read_names   # noqa: E402
 

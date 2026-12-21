@@ -16,7 +16,8 @@ import unittest
 from unittest import mock
 
 import config
-from web import capture_store, db
+from web import capture_store
+from database import db
 
 PRODUCTION = os.path.join(config.BASE_DIR, "smart_classroom.db")
 DEMO_PRODUCTION = os.path.join(config.BASE_DIR, "demo_classroom.db")

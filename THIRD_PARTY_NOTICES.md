@@ -33,5 +33,5 @@ online AI client libraries (`google-genai`, `anthropic`) are used only when an A
 
 | Font | Licence |
 |---|---|
-| DM Sans (`web/static/fonts/dmsans-*.woff2`) | SIL Open Font License 1.1, Copyright 2014 The DM Sans Project Authors - `web/static/fonts/OFL-DMSans.txt` |
-| Noto Sans Arabic (`web/static/fonts/notosansarabic-*.woff2`) | SIL Open Font License 1.1, Copyright 2022 The Noto Project Authors - `web/static/fonts/OFL-NotoSansArabic.txt` |
+| DM Sans (`static/fonts/dmsans-*.woff2`) | SIL Open Font License 1.1, Copyright 2014 The DM Sans Project Authors - `static/fonts/OFL-DMSans.txt` |
+| Noto Sans Arabic (`static/fonts/notosansarabic-*.woff2`) | SIL Open Font License 1.1, Copyright 2022 The Noto Project Authors - `static/fonts/OFL-NotoSansArabic.txt` |

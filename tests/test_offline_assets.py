@@ -13,16 +13,16 @@ from unittest import mock
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db
+from database import db
 
-STATIC = os.path.join(config.BASE_DIR, "web", "static")
+STATIC = os.path.join(config.BASE_DIR, "static")
 EXTERNAL = re.compile(r"""(?:src|href)\s*=\s*["']\s*(?:https?:)?//""", re.I)
 CSS_EXTERNAL = re.compile(r"""url\(\s*["']?\s*(?:https?:)?//|@import\s+["']?(?:https?:)?//""", re.I)
 
 
 class TestNoExternalAssets(unittest.TestCase):
     def test_templates_load_nothing_from_the_internet(self):
-        folder = os.path.join(config.BASE_DIR, "web", "templates")
+        folder = os.path.join(config.BASE_DIR, "templates")
         for name in os.listdir(folder):
             with open(os.path.join(folder, name), encoding="utf-8") as f:
                 text = f.read()

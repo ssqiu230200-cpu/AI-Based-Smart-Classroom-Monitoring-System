@@ -18,7 +18,8 @@ from core.capture import crop_face
 from tests.test_capture_database import FETCH, HEAD, TEACHER
 from tests.test_capture_flow import BOX, FRAME
 from tests.test_capture_lesson_control import ControlTestCase
-from web import capture_service, capture_store, db
+from web import capture_service, capture_store
+from database import db
 
 
 def visible(html):
@@ -41,7 +42,7 @@ class TestStartWindow(ConsentTestCase):
         self.assertEqual(classes, {1: True, self.other_class: False})
         page = visible(teacher.get("/live").data.decode())
         self.assertIn('id="class-capture"', page)
-        self.assertIn("Capture is not allowed for this class.", page)                  # the hint (shown by live.js)
+        self.assertIn("Capture is switched off for this class.", page)                  # the hint (shown by live_monitor.js)
         self.assertNotIn("Students were informed", page.split('id="class-dialog"')[1].split("</dialog>")[0])
 
     def test_not_allowed_class_never_captures(self):

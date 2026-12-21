@@ -43,7 +43,7 @@ def start_server(kind):
     import app as dashboard
     from flask import session
     from core.demo import DemoEngine
-    from web import db
+    from database import db
 
     db.init_db()
     engine = DemoEngine(seed=1)
@@ -112,7 +112,7 @@ def measure(address):
     out["login_page_first"] = round(timed(client, base + "/login")[0], 1)
     timed(client, base + "/_lan_login")
     out["live_page"] = summary(timed(client, base + "/live", 5))
-    out["css_file"] = summary(timed(client, base + "/static/css/style.css", 10))
+    out["css_file"] = summary(timed(client, base + "/static/css/common.css", 10))
     out["api_live_alone"] = summary(timed(client, base + "/api/live", 20))
     # with the camera stream open (as on the real Live Monitor page)
     stream = {}

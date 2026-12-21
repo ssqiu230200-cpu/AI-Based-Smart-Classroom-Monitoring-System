@@ -2,7 +2,7 @@
 # SMART CLASSROOM - Critical emotion capture: the database part (Step 2 of the capture feature)
 #
 # The ONLY file that reads or writes the 4 capture tables (the "capture service").
-# Same SQLite file as the rest (config.DATABASE_PATH, project folder - not inside web/static).
+# Same SQLite file as the rest (config.DATABASE_PATH, project folder - not inside static).
 #
 #   emotion_priority   emotion -> critical / normal (who changed it, when)
 #   lesson_consent     per lesson: the teacher's "Students were informed" tick (no second consent box)
@@ -34,7 +34,8 @@ from datetime import datetime, timedelta, timezone
 
 import config
 from core import capture_rules
-from web import capture_crypto, db
+from web import capture_crypto
+from database import db
 
 STATUSES = ("pending", "accepted", "rejected", "expired", "deleted_on_request")
 # switch_on / switch_off = the head of department switched the whole feature on or off (no capture_id)

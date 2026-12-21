@@ -14,9 +14,9 @@ from unittest import mock
 import numpy as np
 
 import config
-from core import classifier as classifier_module
+from models import classifier as classifier_module
 from core import explain
-from core.classifier import temper
+from models.classifier import temper
 from core.engagement import (EMOTIONS, AlertMonitor, class_stats, confirm_step, ema_update, student_state,
                              update_student)
 from core.engine import timeline_record

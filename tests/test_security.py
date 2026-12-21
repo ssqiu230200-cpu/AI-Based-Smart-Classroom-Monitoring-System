@@ -11,7 +11,8 @@ import unittest
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db, security
+from web import security
+from database import db
 from web.security import login_limiter, password_problem
 
 FETCH = {"X-Requested-With": "fetch"}

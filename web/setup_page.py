@@ -12,7 +12,8 @@
 from datetime import datetime, timezone
 
 import config
-from web import capture_store, db, model_page
+from web import capture_store, model_page
+from database import db
 
 MODEL_NAMES = {"v3+v6b_tuned": "Own CNN v3 + v6b (tuned)", "v3+v6arch_tuned": "Own CNN v3 + v6-arch (tuned)",
                "v3+v4b": "Own CNN v3 + v4b"}

@@ -19,7 +19,8 @@ from app import app
 from core.demo import DemoEngine
 from core.engagement import EMOTIONS
 from tools import build_playground_data as builder
-from web import db, model_intelligence as mi, model_playground as pg
+from web import model_intelligence as mi, model_playground as pg
+from database import db
 
 FETCH = {"X-Requested-With": "fetch"}
 
@@ -39,14 +40,14 @@ def fake_data(per_class=3):
 
 
 class FakeClassifier:
-    """Answers like core/classifier.py: final = bias(0.2 v3 + 0.8 v6b); v3 and v6b both favour the FER+ label of
+    """Answers like models/classifier.py: final = bias(0.2 v3 + 0.8 v6b); v3 and v6b both favour the FER+ label of
     bright pictures and 'neutral' for dark ones (so a light change can change the answer)."""
     labels = EMOTIONS
     partner_key = "v6b"
     _run_v5 = None
 
     def predict(self, frame, boxes):
-        from core.classifier import class_bias, v3_weight
+        from models.classifier import class_bias, v3_weight
         rows_v3, rows_v6 = [], []
         gray = frame[:, :, 0]
         for x, y, w, h in boxes:

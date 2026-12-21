@@ -1,6 +1,7 @@
 # Phase 1 (Dec 2026): session reliability - regression tests
 #  - double Start (same tab, second tab, other teacher, 5 clicks at the same moment) -> one lesson, nothing changed
-#  - only the lesson's teacher or the head of department can stop / change the running lesson (server-side)
+#  - only the lesson's teacher (v1.3.1: or who started it) can stop / change the running lesson (server-side);
+#    the head of department only watches a teacher's lesson
 #  - a refresh / second tab finds the same running lesson; double Stop stays safe
 #  - a lesson whose database row cannot be saved is not run unsaved
 #  - one dashboard per database (instance lock); a second instance or a maintenance tool never closes a running lesson
@@ -23,7 +24,7 @@ import app as app_module
 from app import app
 from core.demo import DemoEngine
 from tools import migrate_database
-from web import db, instance_lock, migrations
+from database import db, instance_lock, migrations
 from web.history import SessionSaver
 
 FETCH = {"X-Requested-With": "fetch"}
@@ -32,7 +33,7 @@ ADMIN = {"email": "admin@smartclassroom.local", "password": "apass4821"}
 OTHER = {"email": "other.teacher@smartclassroom.local", "password": "Other-teacher-2026"}
 RECORD = {"total": 3, "high": 1, "medium": 1, "low": 1, "engagement_pct": 50.0, "low_share_pct": 33.3,
           "emotion_counts": {"happy": 1, "neutral": 1, "sad": 1}}
-HOLD_LOCK = ("import sys, time; sys.path.insert(0, sys.argv[1]); from web import instance_lock; "
+HOLD_LOCK = ("import sys, time; sys.path.insert(0, sys.argv[1]); from database import instance_lock; "
              "print('held' if instance_lock.acquire(sys.argv[2]) else 'busy', flush=True); time.sleep(float(sys.argv[3]))")
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -194,11 +195,15 @@ class TestOwnership(SessionTestCase):
         self.assertEqual(self.other.post("/api/activity", json={"activity": "quiz"}, headers=FETCH).status_code, 200)
         self.assertTrue(self.client(OTHER).get("/api/live").get_json()["lesson"]["may_control"])
 
-    def test_owner_and_head_of_department_can_control(self):
+    def test_owner_controls_head_of_department_only_watches(self):
         owner = self.client(TEACHER)
         self.assertEqual(owner.post("/api/activity", json={"activity": "group"}, headers=FETCH).status_code, 200)
+        # v1.3.1: the head of department watches a teacher's lesson (Live class) and cannot change or stop it
         admin = self.client(ADMIN)
-        self.assertEqual(admin.post("/api/session/stop", headers=FETCH).status_code, 200)
+        self.assertEqual(admin.post("/api/session/stop", headers=FETCH).status_code, 403)
+        self.assertEqual(admin.post("/api/activity", json={"activity": "quiz"}, headers=FETCH).status_code, 403)
+        self.assertTrue(self.engine.running)
+        self.assertEqual(owner.post("/api/session/stop", headers=FETCH).status_code, 200)
         self.assertFalse(self.engine.running)
         self.assertEqual(self.sessions()[0]["status"], "completed")
 

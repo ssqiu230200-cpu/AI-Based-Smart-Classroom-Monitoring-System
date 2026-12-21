@@ -13,7 +13,8 @@ import config
 from app import app
 from core.demo import DemoEngine
 from tests.test_capture_database import HEAD, TEACHER, DatabaseTestCase
-from web import capture_store, db
+from web import capture_store
+from database import db
 from web.security import login_limiter
 
 

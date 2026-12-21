@@ -20,8 +20,8 @@ import cv2
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import EmotionClassifier
-from core.detector import FaceDetector
+from models.classifier import EmotionClassifier
+from models.detector import FaceDetector
 
 parser = argparse.ArgumentParser(description="Test face detection + emotion classification on the webcam.")
 parser.add_argument("--camera", type=int, default=config.CAMERA_INDEX, help="camera number (0 = built-in)")

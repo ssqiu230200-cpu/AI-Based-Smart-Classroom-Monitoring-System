@@ -15,7 +15,8 @@ from core import f9_answer
 from core.coach import Coach
 from core.engagement import EMOTIONS
 from core.instant_feedback import InstantFeedback
-from web import db, lesson_report
+from web import lesson_report
+from database import db
 from web.history import minute_extras
 
 NOW = 1_800_000_000.0
@@ -351,7 +352,7 @@ class TestPages(ReportDatabase):
 
 class TestLivePage(unittest.TestCase):
     def test_live_js_has_instant_and_f9(self):
-        with open(os.path.join(config.BASE_DIR, "web", "static", "js", "live.js"), encoding="utf-8") as f:
+        with open(os.path.join(config.BASE_DIR, "static", "js", "live_monitor.js"), encoding="utf-8") as f:
             js = f.read()
         for part in ("renderInstant", "renderF9", "/api/instant/mute", "report_url"):
             self.assertIn(part, js)

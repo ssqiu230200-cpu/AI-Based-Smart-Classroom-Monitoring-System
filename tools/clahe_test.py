@@ -23,7 +23,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import compiled, light_fix, temper
+from models.classifier import compiled, light_fix, temper
 from tools.raf_db_checks import fer2013_test
 from tools.raf_db_test import RAF_DIR, live_face, probabilities, read_labels, scores
 

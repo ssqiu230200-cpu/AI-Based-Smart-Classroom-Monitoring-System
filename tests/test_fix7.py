@@ -16,7 +16,8 @@ from unittest import mock
 from werkzeug.security import generate_password_hash
 
 import config
-from web import db, passwords
+from web import passwords
+from database import db
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEACHER = {"email": "teacher@smartclassroom.local", "password": "tpass4821"}
@@ -129,15 +130,15 @@ class TestProtectedRoutes(AppCase):
 
 class TestDiamond(unittest.TestCase):
     def test_login_uses_the_22_nov_diamond(self):
-        with open(os.path.join(ROOT, "web", "templates", "login.html"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "templates", "login.html"), encoding="utf-8") as f:
             login = f.read()
         self.assertIn('icons.crystal("login-a", "crystal crystal-large")', login)
         self.assertIn('icons.crystal("login-b", "crystal crystal-small")', login)
         self.assertNotIn("crystal3d", login)
         self.assertNotIn("crystal.webp", login)
-        with open(os.path.join(ROOT, "web", "static", "css", "gold.css"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "static", "css", "gold.css"), encoding="utf-8") as f:
             gold = f.read()
-        self.assertNotIn(".crystal-large {", gold)                                    # style.css + theme.css only
+        self.assertNotIn(".crystal-large {", gold)                                    # common.css + theme.css only
 
 
 class TestSetupTab(AppCase):
@@ -149,9 +150,11 @@ class TestSetupTab(AppCase):
                          'id="subtab-model"', 'id="subtab-camera"', 'id="check-camera"', "0.55", "30 s per face"):
                 self.assertIn(part, page, part)
             self.assertIn('href="/setup"', page)
-            # 2026-11-25 (student): AI Model + Camera setup are own sidebar items again, linked from Setup too
-            for full in ('href="/model"', 'href="/camera-setup"', 'id="setup-full-pages"'):
+            # 2026-11-25 (student): AI Model is an own sidebar item again, linked from Setup too
+            # (v1.3.1: Camera setup removed - the same check is the Camera tab here)
+            for full in ('href="/model"', 'id="setup-full-pages"'):
                 self.assertIn(full, page, full)
+            self.assertNotIn('href="/camera-setup"', page)
             self.assertNotIn('href="/accepted"', page)
         self.assertIn('id="lan-switch"', page)                                        # head of department only
         self.assertIn('href="/health"', page)                                          # System health: head only
@@ -159,15 +162,14 @@ class TestSetupTab(AppCase):
     def test_full_pages_are_back(self):
         """2026-11-25 (student): the full pages as before Fix 7, at their old addresses."""
         client, _ = self.login(ADMIN)
-        camera = self.visible(client.get("/camera-setup"))
-        self.assertIn('id="check-camera"', camera)
+        self.assertTrue(client.get("/camera-setup").headers["Location"].endswith("/setup#camera"))   # v1.3.1
         health = client.get("/health")
         self.assertEqual(health.status_code, 200)
         self.assertNotIn("setup-status", self.visible(health))
         model = client.get("/model")
         self.assertEqual(model.status_code, 200)
         teacher, _ = self.login(TEACHER)
-        self.assertEqual(teacher.get("/camera-setup").status_code, 200)
+        self.assertEqual(teacher.get("/camera-setup").status_code, 302)                # v1.3.1: -> Setup
         self.assertNotIn('href="/health"', self.visible(teacher.get("/live")))       # still head of department only
 
     def test_accepted_cases_merged_into_review(self):

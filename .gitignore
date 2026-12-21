@@ -80,10 +80,10 @@ emotion_model_*.onnx
 *.mov
 *.mkv
 *.wmv
-!web/static/**/*.png
-!web/static/**/*.jpg
-!web/static/**/*.webp
-!web/static/**/*.svg
+!static/**/*.png
+!static/**/*.jpg
+!static/**/*.webp
+!static/**/*.svg
 # README screenshots (simulated classroom only - no real faces, names or lessons)
 !docs/screenshots/*.png
 # Encryption keys and credentials

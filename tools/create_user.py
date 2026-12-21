@@ -16,7 +16,7 @@ import sys
 # Lets this script find config.py and web/ in the project folder
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from web import db
+from database import db
 
 
 def main():

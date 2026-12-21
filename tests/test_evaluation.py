@@ -10,7 +10,7 @@ import unittest
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db
+from database import db
 from web.evaluation import SUS_QUESTIONS, compare, episodes, parse_minutes, sus_grade, sus_score
 from web.history import SessionSaver
 

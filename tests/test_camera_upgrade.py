@@ -16,12 +16,12 @@ import numpy as np
 import config
 from app import app
 from core import camera_check
-from core import classifier as classifier_module
-from core import detector as detector_module
+from models import classifier as classifier_module
+from models import detector as detector_module
 from core import engine as engine_module
 from core.demo import DemoEngine
 from core.tracker import CentroidTracker
-from web import db
+from database import db
 from web.security import login_limiter
 
 SMALL = ((100, 100, 24, 24, 0.9), [(108, 108), (116, 108), (112, 113), (109, 118), (115, 118)])
@@ -259,16 +259,20 @@ class TestSetupPage(unittest.TestCase):
     def test_page_needs_login_and_works_for_teacher_and_head(self):
         self.assertEqual(app.test_client().get("/camera-setup").status_code, 302)
         self.assertEqual(self.post(app.test_client()).status_code, 401)
-        self.assertIn(b'id="check-camera"', self.teacher().get("/camera-setup").data)
+        # v1.3.1: the separate page was removed - old links open the Camera tab of Setup (same check)
         head = self.client("admin@smartclassroom.local", "apass4821", "Administrator")
-        self.assertEqual(head.get("/camera-setup").status_code, 200)       # 2026-11-25: the full page is back
-        # the Setup tab keeps the same check in its "Camera" part and links to the full page
-        self.assertIn(b'id="check-camera"', self.teacher().get("/setup").data)
-        self.assertIn(b'href="/camera-setup"', head.get("/setup").data)
+        for client in (self.teacher(), head):
+            answer = client.get("/camera-setup")
+            self.assertEqual(answer.status_code, 302)
+            self.assertTrue(answer.headers["Location"].endswith("/setup#camera"))
+            self.assertIn(b'id="check-camera"', client.get("/setup").data)
+            self.assertNotIn(b'href="/camera-setup"', client.get("/setup").data)
+            self.assertNotIn(b'href="/camera-setup"', client.get("/live").data)      # not in the menu
 
     def test_viewer_cannot_run_the_check(self):
         viewer = self.client("supervisor@uni.edu", "viewer-pass-1", "Viewer")
         self.assertEqual(self.post(viewer).status_code, 403)
+        self.assertTrue(viewer.get("/camera-setup").headers["Location"].endswith("/live"))   # no Setup page
 
     def test_demo_and_running_lesson(self):
         self.assertEqual(self.post(self.teacher()).get_json()["reason"], "demo")

@@ -381,6 +381,7 @@ def _add_intelligence(data):
     from web import model_intelligence as mi
     data["intel"] = {"performance": mi.emotion_performance(), "steps": mi.improvement_steps(data),
                      "classroom": mi.classroom_performance(data), "overlap": mi.overlap()}
+    data["intel"]["plain"] = mi.plain_summary(data["intel"])       # v1.3.1: the summary cards (chosen, not new)
     return data
 
 
@@ -405,7 +406,7 @@ def get_classifier(camera_engine=None):
         return camera_engine.classifier
     with _classifier_lock:
         if _classifier is None:
-            from core.classifier import EmotionClassifier
+            from models.classifier import EmotionClassifier
             _classifier = EmotionClassifier()
         return _classifier
 

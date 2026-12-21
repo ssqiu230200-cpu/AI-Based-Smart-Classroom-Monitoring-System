@@ -7,7 +7,7 @@ from unittest import mock
 import numpy as np
 
 import config
-from core.classifier import class_bias, v3_weight
+from models.classifier import class_bias, v3_weight
 
 LABELS = ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"]
 

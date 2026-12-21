@@ -22,7 +22,8 @@ import cv2
 
 import config
 from core import capture_rules
-from web import capture_store, db
+from web import capture_store
+from database import db
 
 QUEUE_SIZE = 8                 # a few crops at most wait in memory (usually 0-1)
 

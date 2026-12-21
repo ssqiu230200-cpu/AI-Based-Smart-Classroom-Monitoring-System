@@ -27,8 +27,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
 from core import engine as engine_module
-from core.classifier import EmotionClassifier
-from core.detector import FaceDetector
+from models.classifier import EmotionClassifier
+from models.detector import FaceDetector
 from core.engagement import student_state, update_student
 from core.engine import CameraEngine, draw_student, encode_jpeg
 from core.tracker import CentroidTracker

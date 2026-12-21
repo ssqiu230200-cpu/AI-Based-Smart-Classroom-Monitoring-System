@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
 from core import calibration
-from core.classifier import EmotionClassifier
+from models.classifier import EmotionClassifier
 
 CRITICAL = ["sad", "angry", "fear", "disgust"]
 OUTPUT = os.path.join("results", "feedback_calibration")

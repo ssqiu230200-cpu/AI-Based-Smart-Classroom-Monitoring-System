@@ -15,7 +15,8 @@ import config
 from app import app
 from core.demo import DemoEngine
 from tools import start_online
-from web import db, online
+from web import online
+from database import db
 from web.security import login_limiter
 
 TEACHER = {"email": "teacher@smartclassroom.local", "password": "tpass4821", "role": "Teacher"}

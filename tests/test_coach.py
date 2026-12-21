@@ -11,7 +11,7 @@ import config
 from app import app
 from core.coach import Coach, level_for
 from core.demo import DemoEngine
-from web import db
+from database import db
 
 START = 1_800_000_000.0           # lesson start (seconds)
 FETCH = {"X-Requested-With": "fetch"}

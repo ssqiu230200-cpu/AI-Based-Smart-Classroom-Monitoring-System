@@ -1,4 +1,4 @@
-# Phase 1 (Dec 2026): background database writer (web/db_writer.py) + pending-writes file - regression tests
+# Phase 1 (Dec 2026): background database writer (database/db_writer.py) + pending-writes file - regression tests
 #  - the camera thread never waits, also while the database is locked
 #  - temporary lock -> retried, saved once (no duplicate); permanent failure / queue overflow -> kept in the file,
 #    counted, written at the next start (never silently lost, never twice)
@@ -17,8 +17,8 @@ from unittest import mock
 
 import config
 from core.demo import DemoEngine
-from web import db, pending_writes
-from web.db_writer import DatabaseWriter
+from database import db, pending_writes
+from database.db_writer import DatabaseWriter
 from web.history import SessionSaver
 from web.observation_quality import lesson_quality
 

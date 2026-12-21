@@ -49,11 +49,14 @@ Internet addresses are always refused.
 
 1. Scan the QR code in your black window with the phone or laptop camera, or type the address into the browser.
 2. Sign in as **Administrator / Head of Department** (existing account).
-3. The Department weekly report opens. Press **Live classes**.
-4. Your class appears in the list as soon as you start a lesson. Press **Open (view only)**.
-5. The supervisor sees class engagement, the overall class mood, the engagement timeline, alerts and the lesson
-   timer, refreshed every 2 seconds. Their page has **no camera, no Start / Stop and no capture buttons**. It
-   never uses the supervisor's camera. All numbers come from your laptop's camera.
+3. The Department weekly report opens. Press the gold button **Watch Live Class**.
+4. Your class appears by itself as soon as you start a lesson (you do not need to press Share). Press **Watch Live Class**
+   on the class.
+5. The supervisor sees the **same camera picture** as your screen, with boxes and emotion labels, and the face count,
+   engagement, seven-emotion mix, alerts, timeline and lesson details, refreshed every second. It works the same on an
+   iPhone in Safari.
+6. Their page has **no Start / Stop and no capture buttons** and never uses their own camera. The server refuses it too.
+   You get the notice **"Head of Department is viewing"**. **Stop sharing** on your Live Monitor closes their view.
 
 ## 5. What to click, in order (suggested demonstration)
 
@@ -62,7 +65,7 @@ Internet addresses are always refused.
 2. Show the live camera view: boxes, anonymous IDs (S01…), and the note "processed in memory, no images stored".
 3. Show the KPI cards and charts. Explain High / Medium / Low and the participation rule.
 4. Look sad or turn away for about a minute to show the **low engagement alert** (threshold and trigger time are
-   in Settings & Help). The supervisor's view shows the same alert within a few seconds.
+   in Settings & Help). The supervisor's view shows the same alert at the same time.
 5. Change the **activity** (Lecture → Group work): it appears in the supervisor's view.
 6. **Stop session** → the lesson report opens. On the supervisor's laptop the view says "This lesson has ended"
    with a link to the same report. The Records and weekly pages include the lesson.

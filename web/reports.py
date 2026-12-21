@@ -11,7 +11,8 @@ from datetime import date, datetime, timedelta
 import config
 from core.engagement import EMOTIONS
 from core.lesson_summary import WEEKLY_SENTENCES, build_week_numbers
-from web import capture_reports, db
+from web import capture_reports
+from database import db
 from web.feedback import PROBLEM_TEXT
 from web.i18n import translate
 

@@ -69,6 +69,9 @@ class BaseEngine:
 
     def __init__(self):
         self.lock = threading.Lock()   # the loop thread writes, the dashboard reads
+        # v1.3.1 speed: the video streams sleep until the loop has a NEW picture (no 30 ms polling delay).
+        # Same lock as above: a viewer only ever gets the picture the loop already made (never extra AI work).
+        self.new_picture = threading.Condition(self.lock)
         self.thread = None
         self.running = False
         self.alert_monitor = AlertMonitor()
@@ -172,6 +175,7 @@ class BaseEngine:
             self.session_end = time.time()
             self.jpeg = None            # privacy: drop the last picture
             self.camera_connected = False
+            self.new_picture.notify_all()          # open video streams end at once
             alert = self.alert_monitor.active_alert
             if alert:
                 alert.ended_at = self.session_end
@@ -240,6 +244,7 @@ class BaseEngine:
             self.students = students
             self.stats = stats
             self.jpeg = jpeg
+            self.new_picture.notify_all()          # wake the video streams (viewers): a new picture is ready
             self.fps = fps
             self.latency_ms = latency_ms
             self.resolution = resolution
@@ -375,6 +380,14 @@ class BaseEngine:
         with self.lock:
             return self.jpeg
 
+    def wait_for_jpeg(self, previous, timeout):
+        """v1.3.1: waits (at most `timeout` s) until the camera loop has published a picture other than
+        `previous`, then returns the newest one (or the same / None after the timeout or at Stop).
+        Every viewer gets the SAME picture the loop already made - watching never runs detection or the CNN."""
+        with self.new_picture:
+            self.new_picture.wait_for(lambda: self.jpeg is not previous or not self.running, timeout)
+            return self.jpeg
+
     def record_tip_feedback(self, tip_id, verdict):
         """'I tried this' / 'Not useful' from the dashboard. Returns False if that tip is not shown now."""
         with self.lock:
@@ -453,8 +466,8 @@ class CameraEngine(BaseEngine):
     def __init__(self, source=config.CAMERA_SOURCE, detector=config.FACE_DETECTOR):
         super().__init__()
         # Imported here (not at the top) so demo mode never has to load TensorFlow
-        from core.classifier import EmotionClassifier
-        from core.detector import FaceDetector
+        from models.classifier import EmotionClassifier
+        from models.detector import FaceDetector
         self.source = source            # camera number or video file path
         self.detector = FaceDetector(detector)
         self.classifier = EmotionClassifier()

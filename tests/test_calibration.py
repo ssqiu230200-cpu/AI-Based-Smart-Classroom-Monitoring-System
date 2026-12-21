@@ -15,7 +15,8 @@ from core import calibration
 from core.capture import CaptureWatcher
 from core.demo import DemoEngine
 from tests.test_capture_database import FETCH, HEAD, TEACHER, DatabaseTestCase
-from web import capture_service, capture_store, db
+from web import capture_service, capture_store
+from database import db
 from web.security import login_limiter
 
 

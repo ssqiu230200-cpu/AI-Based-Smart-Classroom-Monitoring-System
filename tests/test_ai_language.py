@@ -15,7 +15,8 @@ import config
 from core import ai_assistant
 from core.ai_prompts import summary_system_text, suggestions_system_text, weekly_system_text
 from core.lesson_summary import WeeklySentences, build_week_numbers, make_summary, parse_sentence, parse_summary
-from web import db, i18n
+from web import i18n
+from database import db
 from web.history import SessionSaver
 
 READY = {"provider": "gemini", "ready": True}

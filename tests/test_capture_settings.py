@@ -15,7 +15,7 @@ import config
 from app import app
 from core import capture_rules
 from core.demo import DemoEngine
-from web import db
+from database import db
 from web.security import login_limiter
 
 TEACHER = {"email": "teacher@smartclassroom.local", "password": "tpass4821", "role": "Teacher"}

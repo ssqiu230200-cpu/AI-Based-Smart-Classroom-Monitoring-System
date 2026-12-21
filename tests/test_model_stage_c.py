@@ -14,7 +14,7 @@ import unittest
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db
+from database import db
 from web import model_intelligence as mi
 from web import model_page
 

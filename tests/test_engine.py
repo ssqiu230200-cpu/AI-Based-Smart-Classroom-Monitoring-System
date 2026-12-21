@@ -40,7 +40,7 @@ class TestDemoEngine(unittest.TestCase):
         time.sleep(0.5)
         engine.stop_session()
         # Only fails if something imported TensorFlow on the demo path
-        if "core.classifier" not in sys.modules:
+        if "models.classifier" not in sys.modules:
             self.assertNotIn("tensorflow", sys.modules)
 
     def test_settings_apply_live(self):

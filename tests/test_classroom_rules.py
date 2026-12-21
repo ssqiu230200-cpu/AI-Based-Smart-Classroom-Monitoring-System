@@ -14,7 +14,7 @@ from core.advisor import best_suggestion
 from core.coach import Coach
 from core.demo import DemoEngine
 from core.engagement import AlertMonitor
-from web import db
+from database import db
 from web.history import SessionSaver
 from web.reports import weekly_report
 

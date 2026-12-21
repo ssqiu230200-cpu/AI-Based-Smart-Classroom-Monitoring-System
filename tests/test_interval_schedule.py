@@ -19,7 +19,7 @@ import config
 from core.demo import DemoEngine
 from core.intervals import IntervalClock, record_quality
 from tools import migrate_database
-from web import db, migrations
+from database import db, migrations
 from web.history import SessionSaver
 from web.observation_quality import lesson_quality
 

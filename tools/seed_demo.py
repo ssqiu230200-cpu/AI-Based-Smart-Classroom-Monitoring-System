@@ -26,7 +26,7 @@ from datetime import date, datetime, timedelta
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.engagement import EMOTIONS, ENGAGEMENT_MAP
-from web import db
+from database import db
 
 DOMAIN = "@demo.school"
 PASSWORD = "demo1234"

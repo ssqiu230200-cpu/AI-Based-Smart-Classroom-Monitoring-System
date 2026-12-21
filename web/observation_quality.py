@@ -16,8 +16,8 @@
 # Shown nowhere on the dashboard yet (later page-improvement phase): used by the results and tools.
 # ============================================================
 
-from web import db
-from web.migrations import GAP_REASONS, RECORD_QUALITIES
+from database import db
+from database.migrations import GAP_REASONS, RECORD_QUALITIES
 
 
 def lesson_quality(session_id):

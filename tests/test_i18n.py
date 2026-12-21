@@ -124,7 +124,7 @@ class TestInTheApp(unittest.TestCase):
         import tempfile
         from app import app
         from core.demo import DemoEngine
-        from web import db
+        from database import db
         self.folder = tempfile.TemporaryDirectory()
         self.saved = config.DATABASE_PATH
         config.DATABASE_PATH = os.path.join(self.folder.name, "test.db")

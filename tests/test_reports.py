@@ -12,7 +12,7 @@ from app import app
 from core.demo import DemoEngine
 from core.engagement import EMOTIONS
 from core.engine import check_camera, open_camera
-from web import db
+from database import db
 from web.history import SessionSaver
 from web.reports import week_start, weekly_csv, weekly_report
 

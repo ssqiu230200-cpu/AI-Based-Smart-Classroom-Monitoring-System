@@ -18,7 +18,8 @@ import config
 from app import app
 from core import capture_rules
 from core.demo import DemoEngine
-from web import capture_store, db
+from web import capture_store
+from database import db
 from web.history import SessionSaver
 from web.security import login_limiter
 

@@ -1,6 +1,6 @@
 # ============================================================
 # SMART CLASSROOM - cut the login crystal out of the design reference (2026-11-23)
-#   docs\design\login_reference.png  ->  web\static\img\crystal.webp  (+ crystal_small.webp for the sidebar)
+#   docs\design\login_reference.png  ->  static\img\crystal.webp  (+ crystal_small.webp for the sidebar)
 # The dark purple background is removed with a soft mask made from the brightness above the background,
 # feathered at the edges, so only the crystal, its gold rim light, the flare and the light pool stay.
 # Run once:  python tools\cut_crystal.py
@@ -13,7 +13,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "docs", "design", "login_reference.png")
-OUT = os.path.join(ROOT, "web", "static", "img")
+OUT = os.path.join(ROOT, "static", "img")
 BOX = (515, 50, 805, 472)          # x1, y1, x2, y2 in the 1280 x 720 reference (right of the headline text)
 
 

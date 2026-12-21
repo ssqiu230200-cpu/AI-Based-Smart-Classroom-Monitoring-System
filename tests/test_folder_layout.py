@@ -13,7 +13,7 @@ from unittest import mock
 
 import config
 from tests import PORTABLE_EDITION
-from web import instance_lock
+from database import instance_lock
 
 ROOT = config.BASE_DIR
 
@@ -36,12 +36,28 @@ class TestFolders(unittest.TestCase):
 
     def test_tracked_files_are_in_their_folders(self):
         for path in ("models/labels.json", "models/haarcascade_frontalface_default.xml", "training/train_model_v3.py",
-                     "training/train_model_v6b.py", "training/evaluate_model.py", "scripts/start_camera.bat",
+                     "training/train_model_v6b.py", "evaluation/evaluate_model.py", "scripts/start_camera.bat",
                      "scripts/open_dashboard.bat", "archive/early_prototypes/webcam_emotion.py",
-                     "FOLDER_MAP.md", "CODE_TOUR.md"):
+                     "FOLDER_MAP.md", "CODE_TOUR.md",
+                     # v1.3.1: one folder per kind of file
+                     "templates/live_monitor.html", "static/css/common.css", "static/js/live_monitor.js",
+                     "static/js/common.js", "models/classifier.py", "models/detector.py", "database/db.py",
+                     "database/migrations.py", "archive/unused_pages/camera_setup.html"):
             if PORTABLE_EDITION and path.startswith("scripts/"):
                 continue                            # scripts\ uses the development venv: not in the portable edition
             self.assertTrue(os.path.exists(os.path.join(ROOT, path)), path)
+
+    def test_each_page_has_one_name(self):
+        """v1.3.1: a page's HTML, CSS and JS share one name (shared files: common.css / common.js)."""
+        for page, css, js in (("live_monitor", False, True), ("live_class", True, True), ("system_health", True, True),
+                              ("ai_model", False, True), ("manage_teachers", False, True), ("setup", False, True)):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, "templates", page + ".html")), page)
+            if css:
+                self.assertTrue(os.path.exists(os.path.join(ROOT, "static", "css", page + ".css")), page)
+            if js:
+                self.assertTrue(os.path.exists(os.path.join(ROOT, "static", "js", page + ".js")), page)
+        for old in (("web", "templates"), ("web", "static"), ("web", "db.py"), ("core", "classifier.py")):
+            self.assertFalse(os.path.exists(os.path.join(ROOT, *old)), old)
 
     @unittest.skipIf(PORTABLE_EDITION, "scripts (venv launchers) is not part of the portable edition")
     def test_launchers_start_from_the_project_folder(self):

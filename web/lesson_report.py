@@ -25,7 +25,8 @@ from core.ai_coach import TIPS as COACH_TIPS
 
 TIP_TEXTS = {tip_id: text for tip_id, (_, text) in COACH_TIPS.items()}
 from core.engagement import EMOTIONS
-from web import capture_store, db
+from web import capture_store
+from database import db
 
 NEGATIVE = ("sad", "angry", "fear", "disgust")
 THIRDS = ("start", "middle", "end")

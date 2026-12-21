@@ -26,7 +26,7 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT)
 
 import config                                         # noqa: E402
-from web import instance_lock, migrations             # noqa: E402
+from database import instance_lock, migrations             # noqa: E402
 from web.capture_store import strip_photos            # noqa: E402
 
 BACKUPS = os.path.join(os.path.dirname(PROJECT), "SmartClassroomProject_backups")

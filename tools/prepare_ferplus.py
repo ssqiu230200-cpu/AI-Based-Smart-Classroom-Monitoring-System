@@ -29,7 +29,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.detector import FaceDetector
+from models.detector import FaceDetector
 
 TEMP = os.path.join(tempfile.gettempdir(), "sc_v4")
 DATA = os.path.join(TEMP, "ferplus_data.npz")

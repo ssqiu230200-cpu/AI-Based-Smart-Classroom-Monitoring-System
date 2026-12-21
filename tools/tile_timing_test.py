@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
 from core import engine as engine_module
-from core.detector import overlap
+from models.detector import overlap
 from core.engine import CameraEngine
 from tools.benchmark_fps import PictureCamera
 from tools.synthetic_classroom import ROW_SIZES, graded_classroom

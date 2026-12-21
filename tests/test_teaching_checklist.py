@@ -20,11 +20,11 @@ from app import app
 from core import ai_assistant
 from core.demo import DemoEngine
 from core.lesson_summary import make_summary
-from web import db
+from database import db
 from web.history import SessionSaver
 from web.reports import weekly_report
 
-STATIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "static")
+STATIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
 FETCH = {"X-Requested-With": "fetch"}
 
 
@@ -38,20 +38,20 @@ class TestPresenting(unittest.TestCase):
     (and it was checked by eye in Edge - screenshots in Step 7)."""
 
     def test_css_hides_camera_list_cards_charts_and_assistant(self):
-        css = read("css", "style.css")
+        css = read("css", "common.css")
         rule = re.search(r"((?:body\.presenting [.\w-]+,?\s*)+)\{\s*display:\s*none", css)
         self.assertIsNotNone(rule)
         hidden = set(re.findall(r"body\.presenting (\.[\w-]+)", rule.group(1)))
         self.assertEqual(hidden, {".kpis", ".main-row", ".charts-row", ".assistant"})
 
     def test_no_camera_stream_while_presenting(self):
-        js = read("js", "live.js")
+        js = read("js", "live_monitor.js")
         self.assertIn("!streaming && !presenting", js)            # never opens the stream
         self.assertIn("|| presenting) && streaming", js)          # closes an open stream
         self.assertIn('classList.toggle("presenting", on)', js)
 
     def test_panel_shows_monitoring_and_the_tip(self):
-        js = read("js", "live.js")
+        js = read("js", "live_monitor.js")
         self.assertIn('T("live.monitoring_is_running")', js)           # "Monitoring is running" (translated)
         self.assertIn('$("presenting-tip").textContent', js)
 
@@ -63,7 +63,7 @@ class TestDiscreet(unittest.TestCase):
         self.assertTrue(DemoEngine(seed=0).snapshot()["settings"]["discreet"])
 
     def test_banner_shows_only_the_tip(self):
-        js = read("js", "live.js")
+        js = read("js", "live_monitor.js")
         self.assertIn("const discreet = data.settings.discreet || presenting;", js)
         self.assertIn('$("alert-message").textContent = discreet ? "" : message.headline;', js)   # no %
         self.assertIn('$("coach-why").hidden = discreet', js)                                     # no why with %

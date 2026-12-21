@@ -9,7 +9,7 @@ from unittest import mock
 from werkzeug.security import generate_password_hash
 
 import config
-from web import db
+from database import db
 
 
 class TestDefaultPasswordCheck(unittest.TestCase):
@@ -39,7 +39,7 @@ class TestDefaultPasswordCheck(unittest.TestCase):
         self.assertTrue(db.uses_default_password(old))
 
     def test_no_slow_password_check(self):
-        with mock.patch("web.db.passwords.verify") as check:
+        with mock.patch("database.db.passwords.verify") as check:
             db.uses_default_password(self.account(0))
             db.uses_default_password(self.account(0))
         check.assert_not_called()
@@ -121,11 +121,11 @@ class TestLivePageLeaves(unittest.TestCase):
     """Change 2 (page): Live Monitor closes the stream and stops its timers when it is left or hidden."""
 
     def read(self, name):
-        with open(os.path.join(config.BASE_DIR, "web", "static", "js", name), encoding="utf-8") as f:
+        with open(os.path.join(config.BASE_DIR, "static", "js", name), encoding="utf-8") as f:
             return f.read()
 
     def test_live_js(self):
-        js = self.read("live.js")
+        js = self.read("live_monitor.js")
         self.assertIn('addEventListener("pagehide"', js)
         self.assertIn("clearInterval(refreshTimer)", js)
         self.assertIn('addEventListener("visibilitychange"', js)
@@ -193,8 +193,8 @@ class TestStaticCache(unittest.TestCase):
         import app as dashboard
         with dashboard.app.test_request_context():
             from flask import url_for
-            address = url_for("static", filename="css/style.css")
-        stamp = int(os.stat(os.path.join(dashboard.app.static_folder, "css", "style.css")).st_mtime)
+            address = url_for("static", filename="css/common.css")
+        stamp = int(os.stat(os.path.join(dashboard.app.static_folder, "css", "common.css")).st_mtime)
         self.assertIn(f"v={stamp}", address)
         self.assertGreater(dashboard.app.config["SEND_FILE_MAX_AGE_DEFAULT"], 0)
 

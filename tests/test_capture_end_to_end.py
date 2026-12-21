@@ -17,7 +17,8 @@ import numpy as np
 import config
 from core import capture_rules
 from tests.test_capture_database import DatabaseTestCase
-from web import capture_service, capture_store, db
+from web import capture_service, capture_store
+from database import db
 from web.history import SessionSaver
 
 HAS_DATA = bool(glob.glob(os.path.join(config.BASE_DIR, "dataset", "FER2013", "test", "sad", "*.jpg")))

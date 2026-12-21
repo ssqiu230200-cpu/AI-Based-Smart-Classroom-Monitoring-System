@@ -9,9 +9,9 @@ import unittest
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db
+from database import db
 
-FETCH = {"X-Requested-With": "fetch"}       # header that live.js sends with every POST
+FETCH = {"X-Requested-With": "fetch"}       # header that live_monitor.js sends with every POST
 
 
 class TestLiveMonitor(unittest.TestCase):
@@ -45,7 +45,7 @@ class TestLiveMonitor(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"LIVE MONITOR", page.data)
         self.assertIn(b"Participating students", page.data)
-        self.assertIn(b"live.js", page.data)
+        self.assertIn(b"live_monitor.js", page.data)
 
     def test_start_and_stop_session(self):
         self.login()

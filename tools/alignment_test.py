@@ -23,8 +23,8 @@ from sklearn.metrics import f1_score
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import EmotionClassifier
-from core.detector import FaceDetector
+from models.classifier import EmotionClassifier
+from models.detector import FaceDetector
 
 TILTS = [0, 10, 20, 30]
 PER_EMOTION = 200                   # 200 test faces per emotion (disgust has only 111)

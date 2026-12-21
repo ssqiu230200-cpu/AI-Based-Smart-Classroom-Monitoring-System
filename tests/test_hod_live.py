@@ -18,7 +18,8 @@ import config
 import app as app_module
 from app import app
 from core.demo import DemoEngine
-from web import db, hod_live
+from web import hod_live
+from database import db
 from web.history import SessionSaver
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -56,7 +57,8 @@ class TwoDevices(unittest.TestCase):
         config.DATABASE_PATH = self.saved
         self.folder.cleanup()
 
-    def start_lesson(self):
+    def start_lesson(self, share=True):
+        """Start the teacher's lesson. v1.4.0: it is available to the HoD by itself; share=False presses "Stop sharing"."""
         teacher = db.get_user_by_email(TEACHER)
         classes = db.list_classes(teacher["id"])
         response = self.teacher.post("/api/session/start", json={"class_id": classes[0]["id"]},
@@ -66,6 +68,9 @@ class TwoDevices(unittest.TestCase):
             if self.engine.snapshot()["stats"].get("total"):
                 break
             time.sleep(0.2)
+        if not share:
+            self.assertEqual(self.teacher.post("/api/share", json={"on": False},
+                                               headers={"X-Requested-With": "fetch"}).status_code, 200)
         return self.teacher.get("/api/live").get_json()["lesson"]["id"]
 
 
@@ -78,15 +83,17 @@ class TestHodLivePage(TwoDevices):
     def test_view_only_no_camera_no_controls(self):
         page = self.hod.get("/hod/live?session=1").data.decode()
         page = re.sub(r"<script.*?</script>", "", page, flags=re.S)    # all texts are also sent as window.I18N
-        self.assertIn("hod_live.js", self.hod.get("/hod/live").data.decode())
-        for forbidden in ("/video_feed", "getUserMedia", "/api/session/", 'id="start-session"', 'id="stop-session"',
-                          "capture"):
+        self.assertIn("live_class.js", self.hod.get("/hod/live").data.decode())
+        # v1.3.1 Live class: the teacher's camera picture is shown (the same /video_feed), but never this device's
+        # camera, no Start / Stop and no capture controls
+        for forbidden in ("getUserMedia", "/api/session/", 'id="start-session"', 'id="stop-session"', "capture"):
             self.assertNotIn(forbidden, page, forbidden)
-        with open(os.path.join(ROOT, "web", "static", "js", "hod_live.js"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "static", "js", "live_class.js"), encoding="utf-8") as f:
             script = f.read()
         code = "\n".join(line for line in script.splitlines() if not line.strip().startswith("//"))
-        for forbidden in ("getUserMedia", "mediaDevices", "/video_feed", "/api/session/", "/api/capture"):
+        for forbidden in ("getUserMedia", "mediaDevices", "/api/session/", "/api/capture"):
             self.assertNotIn(forbidden, code, forbidden)
+        self.assertIn("/video_feed", code)
 
     def test_button_on_the_department_dashboard(self):
         page = self.hod.get("/records/department-week").data.decode()
@@ -106,7 +113,7 @@ class TestTwoDevicesLive(TwoDevices):
         for key in ("stats", "history", "alerts", "active_alert", "elapsed_s", "class_name", "started"):
             self.assertIn(key, view)
         self.assertNotIn("students", view)                    # no student list, no IDs
-        self.assertNotIn("camera", view)
+        self.assertEqual(set(view["camera"]), {"connected", "fps", "resolution"})   # v1.3.1: camera state only
         self.assertEqual(view["stats"]["total"], self.engine.snapshot()["stats"]["total"])
 
     def test_viewing_notice_appears_and_disappears(self):

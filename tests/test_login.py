@@ -1,4 +1,4 @@
-# Tests for login / logout (app.py + web/db.py), using a temporary database
+# Tests for login / logout (app.py + database/db.py), using a temporary database
 # Run from the project folder:  python -m unittest discover tests -v
 
 import os
@@ -8,7 +8,7 @@ import unittest
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db
+from database import db
 
 
 class TestLogin(unittest.TestCase):

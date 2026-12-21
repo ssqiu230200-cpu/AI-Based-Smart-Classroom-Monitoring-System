@@ -28,7 +28,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import compiled, EmotionClassifier
+from models.classifier import compiled, EmotionClassifier
 from tools.pose_warp import yaw_warp
 from tools.prepare_ferplus import DATA
 

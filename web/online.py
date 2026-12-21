@@ -16,7 +16,7 @@ import os
 import re
 
 import config
-from web import db
+from database import db
 
 # The current online link: written by start_online.bat, deleted when it stops (a dead link is never shown)
 LINK_FILE = os.path.join(config.BASE_DIR, "online_link.txt")

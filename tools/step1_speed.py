@@ -17,7 +17,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import EmotionClassifier
+from models.classifier import EmotionClassifier
 from tools.prepare_kdef import OUT
 
 FACES, ROUNDS, CALLS = 25, 5, 20

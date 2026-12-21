@@ -1,29 +1,94 @@
-# Folder map (v1.3.0)
+# Folder map (v1.4.0)
 
-In v1.3.0 the project folder was tidied into a few clear top-level folders. **No file was deleted, renamed or
-changed in content** (except path lines and a header comment, see the end). The old layout can always be restored
-with the Git tag `fyp-submitted-structure`.
+The project is in one clear top-level folder per kind of file. **No file was deleted** and no file changed its
+content in the moves (only path lines, imports and header comments). The v1.3.0 layout is the Git tag `v1.3.0`;
+the original layout is the tag `fyp-submitted-structure`.
 
-## The new layout
+## The layout
 
 | Folder | What is inside |
 |---|---|
 | `app.py`, `config.py` | Start the dashboard (`python app.py`) · all settings in one place |
-| `core/` | The AI part: camera loop, YuNet face detection, emotion CNN, tracking, engagement, Coach |
-| `web/` | The Flask dashboard: Python modules, `templates/` (HTML), `static/` (CSS, JS, fonts, icons) |
+| `core/` | Python back end, AI part: camera loop (`engine.py`), tracking, engagement, Coach, AI assistant |
+| `web/` | Python back end, dashboard part: page helpers, reports, captures, LAN / phone, translations (`i18n.py`) |
+| `templates/` | HTML of every page (Jinja). Partial pieces start with `_` (`_icons.html`, `_setup_camera.html`) |
+| `static/css/` | CSS: `common.css` (shared), `theme.css` + `gold.css` (theme), `rtl.css` (Kurdish), `phone.css` (phones), one file per page that needs its own |
+| `static/js/` | JavaScript: `common.js` (shared) + one file per page |
+| `static/fonts/`, `static/icons/`, `static/img/` | Offline fonts, app icons, decoration pictures |
+| `models/` | The 14 trained model files + face detectors + `labels.json` **and the code that loads them** (`classifier.py`, `detector.py`) |
+| `database/` | SQLite code: schema and queries (`db.py`), schema updates (`migrations.py`), background writer, write safety queue, one-dashboard lock. The `.db` files stay in `data/` |
+| `data/` | The SQLite databases (local only, git-ignored) |
+| `dataset/` | The training datasets (local only, never uploaded - not moved: the project rules say it is never touched) |
+| `training/` | Training scripts (the training history) |
+| `evaluation/` | Evaluation scripts and the first evaluation reports / confusion matrices |
+| `results/` | All measured results (training logs, evaluations, speed, Chapter 4 evidence). Stays here: the AI Model page shows these file names as sources |
 | `translations/` | Texts in English, Kurdish (Sorani) and Malay |
-| `models/` | The 14 trained model files, the Haar face detector, `labels.json` |
-| `training/` | Training and evaluation scripts + the first evaluation reports (training history) |
-| `data/` | The SQLite databases (git-ignored, only `README.md` is shared) |
-| `results/` | Measured results and evidence for Chapter 4 (unchanged) |
-| `docs/` | Design documents and README screenshots |
 | `tests/` | Automated tests |
-| `tools/` | Measurement, report and helper scripts |
+| `tools/` | Measurement, report, backup (`backup_database.py`) and helper scripts |
+| `docs/` | Design documents and README screenshots |
 | `scripts/` | Double-click launchers (`.bat`) |
 | `archive/` | Files no longer used by the dashboard (kept, not deleted) |
-| `test_videos/` | Optional video files used instead of a camera (stays here: saved camera choices point to it) |
+| `test_videos/` | Optional video files used instead of a camera |
 | `instance/` | Flask's private folder (login cookie key) - never shared |
-| `dataset/`, `venv/`, `fer2013.zip` | Not moved (dataset and virtual environment are never touched) |
+
+Why the Python back end is `core/` + `web/` and not one `app/` folder: a folder named `app` next to `app.py` would
+make Python import the folder instead of the file, and every launcher starts `app.py`.
+
+## v1.4.0: no folder was moved
+
+The layout was checked again for the presentation. It already follows the requested groups, so nothing working was
+moved. Four names differ on purpose:
+
+| Asked for | Where it is | Why it keeps its name |
+|---|---|---|
+| `app/` | `app.py` (routes) + `web/` (back-end helpers) | A folder `app` next to `app.py` would be imported instead of the file, and every launcher starts `app.py` |
+| `datasets/` | `dataset/` | Never touched (project rule); 25 training, evaluation and tool scripts read this path |
+| `evaluation/` results | `evaluation/` (scripts, first reports) + `results/` (all later measurements) | The AI Model page reads and shows the `results/...` file names as sources |
+| `training/` logs and curves | `training/` (scripts) + `results/model_v3` ... `model_v6b` (logs, curves) | same reason |
+
+New files: `models/yunet_fast.py` (faster YuNet), `tools/make_code_index.py`, `tools/capture_classes_test.py`,
+`tools/two_devices_test.py`, `tools/add_v140_texts.py`, `tests/test_yunet_fast.py`, `tests/test_code_index.py`.
+**To find a button, formula or table quickly: `CODE_TOUR.md`, chapter 10.**
+
+## Page files: one name per page (v1.3.1)
+
+| Page | HTML | CSS | JavaScript |
+|---|---|---|---|
+| Live Monitor | `templates/live_monitor.html` | (`common.css`, `report.css`) | `static/js/live_monitor.js` |
+| Live class (Head of Department) | `templates/live_class.html` | `static/css/live_class.css` | `static/js/live_class.js` |
+| System health | `templates/system_health.html` | `static/css/system_health.css` | `static/js/system_health.js`, `system_health_demo_data.js` |
+| AI Model | `templates/ai_model.html` | (`common.css`) | `static/js/ai_model.js`, `ai_model_tabs.js`, `ai_model_playground.js` |
+| Manage teachers | `templates/manage_teachers.html` | (`common.css`) | `static/js/manage_teachers.js` |
+| Setup | `templates/setup.html` + `_setup_camera.html` | (`system_health.css`) | `static/js/setup.js`, `setup_camera.js` |
+| Settings & Help | `templates/settings.html` | (`common.css`) | `static/js/settings.js`, `settings_reports.js` |
+| Alerts, Records, Review, Evaluation, Observer, Lesson report | `templates/<page>.html` | (`common.css`, `report.css`) | `static/js/<page>.js` |
+
+## v1.3.1 moves (old path → new path)
+
+| Old path | New path |
+|---|---|
+| `web/templates/*.html` | `templates/*.html` |
+| `web/static/*` | `static/*` |
+| `web/templates/live.html`, `web/static/js/live.js` | `templates/live_monitor.html`, `static/js/live_monitor.js` |
+| `web/templates/hod_live.html`, `web/static/css/hod_live.css`, `web/static/js/hod_live.js` | `templates/live_class.html`, `static/css/live_class.css`, `static/js/live_class.js` |
+| `web/templates/health.html`, `web/static/css/health.css`, `web/static/js/health.js`, `web/static/js/presentation_clear.js` | `templates/system_health.html`, `static/css/system_health.css`, `static/js/system_health.js`, `static/js/system_health_demo_data.js` |
+| `web/templates/model.html`, `web/static/js/model.js`, `model_tabs.js`, `playground.js` | `templates/ai_model.html`, `static/js/ai_model.js`, `ai_model_tabs.js`, `ai_model_playground.js` |
+| `web/templates/manage.html`, `web/static/js/manage.js` | `templates/manage_teachers.html`, `static/js/manage_teachers.js` |
+| `web/templates/_camera_setup_body.html`, `web/static/js/camera_setup.js` | `templates/_setup_camera.html`, `static/js/setup_camera.js` |
+| `web/static/js/reports.js` | `static/js/settings_reports.js` |
+| `web/static/css/style.css` | `static/css/common.css` |
+| `web/templates/camera_setup.html` (page removed in v1.3.1, `/camera-setup` opens Setup) | `archive/unused_pages/camera_setup.html` |
+| `core/classifier.py`, `core/detector.py` | `models/classifier.py`, `models/detector.py` |
+| `web/db.py`, `web/db_writer.py`, `web/migrations.py`, `web/pending_writes.py`, `web/instance_lock.py` | `database/` (same names) |
+| `training/evaluate_model.py`, `evaluate_v3.py`, `check_v3.py`, `evaluation_report*.txt`, `confusion_matrix*.png` | `evaluation/` (same names) |
+
+Lines changed because of these moves: `import` lines (`from database import db`, `from models.classifier import ...`),
+the Flask folders in `app.py`, file names in `render_template(...)` and `<script>` / `<link>` tags, test and tool
+paths, the output paths of `evaluation/evaluate_model.py`, the portable launcher's dashboard check (`common.css`),
+`.gitignore` and `maintenance/sync_all.py`. The 14 model files were not moved again and their SHA-256 checksums are
+unchanged.
+
+# v1.3.0 moves (for reference)
 
 ## Every moved file (old path → new path)
 
@@ -95,7 +160,7 @@ The real database is **not copied** by hand. It is moved the next time `app.py` 
 running (`move_old_databases` in `app.py`). All its waiting changes are first written into the main file, then the
 file is moved unchanged. Until then the old file is used where it is.
 
-## Inline CSS / JavaScript moved into `web/static/`
+## Inline CSS / JavaScript moved into `web/static/` (v1.3.0; now `static/`)
 
 | Template | Moved to |
 |---|---|

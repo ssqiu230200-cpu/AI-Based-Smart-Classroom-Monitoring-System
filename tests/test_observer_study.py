@@ -21,7 +21,7 @@ from core.demo import DemoEngine
 from core.engagement import EMOTIONS, student_state, update_student
 from core.tracker import Track
 from tests.test_multi_cue import project
-from web import db
+from database import db
 from web.history import SessionSaver
 from web.observer_eval import cohen_kappa, evaluate, macro_f1, two_class
 from web.security import login_limiter

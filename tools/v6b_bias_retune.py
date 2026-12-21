@@ -20,7 +20,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import temper
+from models.classifier import temper
 from tools.final_candidates import candidate, fer_val_accuracy, mix
 from tools.prepare_ferplus import DATA
 from tools.prepare_kdef import KDEF_DATA

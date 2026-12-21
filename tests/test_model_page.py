@@ -16,7 +16,8 @@ import config
 from app import app
 from core.demo import DemoEngine
 from core.engagement import EMOTIONS
-from web import db, model_page
+from web import model_page
+from database import db
 
 FETCH = {"X-Requested-With": "fetch"}
 

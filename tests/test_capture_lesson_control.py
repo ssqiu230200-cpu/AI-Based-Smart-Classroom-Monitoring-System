@@ -15,7 +15,8 @@ import config
 from app import app
 from tests.test_capture_database import FETCH, HEAD, TEACHER, DatabaseTestCase
 from tests.test_capture_flow import FakeCameraEngine
-from web import capture_store, db
+from web import capture_store
+from database import db
 from web.history import SessionSaver
 from web.security import login_limiter
 

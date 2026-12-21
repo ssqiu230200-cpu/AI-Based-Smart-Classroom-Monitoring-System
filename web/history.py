@@ -14,14 +14,15 @@ from core import capture_rules, learning_states
 from core.advisor import advice_for
 from core.engagement import EMOTIONS
 from core.lesson_summary import summarise_after_stop
-from web import capture_reports, capture_service, capture_store, db
+from web import capture_reports, capture_service, capture_store
+from database import db
 
 
 class SessionSaver:
     """Connected to the engine as engine.listener. Saves the session start/end, one record
     per second, one row per minute, a summary at the end, every alert and every advice."""
 
-    # Event -> web/db.py function that saves it (one call with the lesson id + the event's numbers)
+    # Event -> database/db.py function that saves it (one call with the lesson id + the event's numbers)
     SAVE_CALLS = {"gap": "add_gap", "alert_resolved": "save_alert", "insight": "save_insight",
                   "suggestions": "save_suggestions", "tip_feedback": "add_tip_feedback", "tip_result": "add_tip_result",
                   "coach": "save_coach_message", "coach_check": "save_coach_check", "instant": "save_instant_alert",
@@ -29,7 +30,7 @@ class SessionSaver:
 
     def __init__(self, writer=None):
         self.session_id = None          # database id of the running session
-        # Phase 1: the background writer (web/db_writer.py). None = write at once (as before; tests and tools)
+        # Phase 1: the background writer (database/db_writer.py). None = write at once (as before; tests and tools)
         self.writer = writer
 
     def _save(self, call, *args):

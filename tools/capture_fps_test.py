@@ -105,9 +105,10 @@ def main():
     os.environ["CAPTURE_KEY"] = Fernet.generate_key().decode()
     config.CAPTURE_CRITICAL = True
     from core import capture_rules
-    from core.classifier import EmotionClassifier
-    from core.detector import FaceDetector
-    from web import capture_service, capture_store, db
+    from models.classifier import EmotionClassifier
+    from models.detector import FaceDetector
+    from web import capture_service, capture_store
+    from database import db
     try:
         db.init_db()
         lesson = db.start_session(time.time(), "FPS test", False)

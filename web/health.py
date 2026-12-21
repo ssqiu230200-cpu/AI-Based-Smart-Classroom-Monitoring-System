@@ -11,7 +11,8 @@ import time
 import psutil
 
 import config
-from web import capture_store, db, diagnostics
+from web import capture_store, diagnostics
+from database import db
 
 PROCESS = psutil.Process()
 PROCESS.cpu_percent(None)                    # the first call only starts the measurement

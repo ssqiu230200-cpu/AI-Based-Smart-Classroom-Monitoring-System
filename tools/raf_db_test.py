@@ -5,7 +5,7 @@
 # DIFFERENT data set of real-world faces, so it shows how well the models work on faces they have never seen.
 # Official split: only the 3,068 "test_" pictures are used here.
 #
-# Each face is prepared exactly like in the live system (core/detector.py + core/classifier.py):
+# Each face is prepared exactly like in the live system (models/detector.py + models/classifier.py):
 #   aligned RAF-DB picture -> border added (YuNet needs some room around the face) -> YuNet box + 5 face points
 #   -> eyes turned level (align_face) -> grayscale 48 x 48 -> 0-1
 #   (if YuNet finds no face, the whole aligned picture is used - counted in the report)
@@ -32,7 +32,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import EmotionClassifier, align_face, compiled, temper, v3_weight
+from models.classifier import EmotionClassifier, align_face, compiled, temper, v3_weight
 from core.head_pose import head_angles
 
 RAF_DIR = os.path.join(config.BASE_DIR, "dataset", "RAF-DB")
@@ -92,7 +92,7 @@ def probabilities(run, faces):
 
 
 def all_models(runs, faces, yaws):
-    """Each model's 7 probabilities per face; v3 + v4b mixed like core/classifier.py (temperatures + head turn)."""
+    """Each model's 7 probabilities per face; v3 + v4b mixed like models/classifier.py (temperatures + head turn)."""
     p = {name: probabilities(run, faces) for name, run in runs.items()}
     weights = np.array([v3_weight(yaw) for yaw in yaws])[:, None]
     p3 = temper(p["v3"], config.TEMPERATURES["v3"] if config.TEMPERATURE_SCALING else 1.0)

@@ -28,7 +28,7 @@ from sklearn.metrics import f1_score
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import EmotionClassifier
+from models.classifier import EmotionClassifier
 
 SIZES = [48, 36, 28, 20, 14]            # 14 px is extra: to see where it breaks
 LIGHTS = [0.4, 0.7, 1.0, 1.3, 1.6]

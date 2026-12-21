@@ -14,7 +14,7 @@ import config
 from core import ai_assistant
 from core.lesson_summary import (WeeklySentences, build_summary_numbers, build_week_numbers, check_summary_numbers,
                                  check_week_numbers, code_summary, make_summary, parse_summary)
-from web import db
+from database import db
 from web.history import SessionSaver, alerts_report
 from web.reports import weekly_report
 

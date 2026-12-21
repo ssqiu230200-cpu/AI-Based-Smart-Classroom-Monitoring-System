@@ -13,7 +13,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from core.classifier import temper                        # noqa: E402
+from models.classifier import temper                        # noqa: E402
 from tools.final_candidates import mix                    # noqa: E402
 from tools.prepare_ferplus import DATA                    # noqa: E402
 from tools.raf_db_test import LABELS, probabilities       # noqa: E402

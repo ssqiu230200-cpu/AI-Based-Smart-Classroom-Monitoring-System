@@ -26,7 +26,8 @@ from flask import Response, abort, g, jsonify, redirect, render_template, reques
 
 import config
 from core import capture_rules
-from web import capture_store, db, online
+from web import capture_store, online
+from database import db
 from web.security import login_limiter
 
 STATUS_PILLS = {"pending": "medium", "accepted": "high", "rejected": "", "expired": "", "deleted_on_request": ""}

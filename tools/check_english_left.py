@@ -121,7 +121,7 @@ def start_server():
     import app as dashboard
     from flask import redirect, session
     from core.demo import DemoEngine
-    from web import db
+    from database import db
     from web.history import SessionSaver
     from werkzeug.serving import make_server
 

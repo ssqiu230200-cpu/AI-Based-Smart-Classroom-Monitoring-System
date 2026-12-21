@@ -23,7 +23,7 @@ from tensorflow.keras.models import load_model
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from core.classifier import EmotionClassifier, compiled, temper
+from models.classifier import EmotionClassifier, compiled, temper
 from tools.final_candidates import candidate, fer_val_accuracy, goal, mix, tune
 from tools.prepare_ferplus import DATA
 from tools.prepare_kdef import KDEF_DATA
@@ -230,7 +230,7 @@ def fps_part():
         for i in order:
             c, k = pick[i], classifiers[i]
             bias = dict(zip(LABELS, c["bias"])) if c["bias"] else config.CLASS_BIAS
-            with mock.patch("core.classifier.EmotionClassifier", lambda k=k: k), \
+            with mock.patch("models.classifier.EmotionClassifier", lambda k=k: k), \
                     mock.patch.object(config, "MODEL_FILES", files), \
                     mock.patch.object(config, "TUNED_FRONTAL_WEIGHT_V3", c["weights"][0]), \
                     mock.patch.object(config, "TUNED_SIDE_WEIGHT_V3", c["weights"][1]), \

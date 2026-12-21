@@ -1,4 +1,4 @@
-# Phase 1 (Dec 2026): database safety and migration (web/migrations.py, tools/migrate_database.py).
+# Phase 1 (Dec 2026): database safety and migration (database/migrations.py, tools/migrate_database.py).
 #  - every connection: foreign keys ON, busy timeout; the database uses WAL and schema version 1
 #  - unique key: one minute row per lesson and minute (records: later, with the per-second interval number)
 #  - migration: repeatable, all-or-nothing, stops (and changes nothing) when old rows have duplicates
@@ -20,7 +20,8 @@ import config
 from app import app
 from tests.test_capture_database import DatabaseTestCase
 from tools import migrate_database
-from web import capture_store, db, migrations
+from web import capture_store
+from database import db, migrations
 
 RECORD = {"total": 3, "high": 1, "medium": 1, "low": 1, "engagement_pct": 50.0, "low_share_pct": 33.3,
           "emotion_counts": {"happy": 1, "neutral": 1, "sad": 1}}

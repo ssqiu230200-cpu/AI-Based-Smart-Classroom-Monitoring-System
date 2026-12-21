@@ -17,7 +17,8 @@ import app as dashboard
 from core.capture import CaptureWatcher
 from tests.test_capture_moment import plan
 from tests.test_teaching_assistant import NOW, ReportDatabase
-from web import capture_service, db, lesson_report, weekly
+from web import capture_service, lesson_report, weekly
+from database import db
 
 
 def fake_engine(watcher, alive=True):

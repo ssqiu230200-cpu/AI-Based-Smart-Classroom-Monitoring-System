@@ -10,6 +10,7 @@
 import argparse
 import json
 import os
+import socket
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -22,7 +23,8 @@ from flask.sessions import SecureCookieSessionInterface
 import config
 from core import capture_rules
 from core.engagement import EMOTIONS, ENGAGEMENT_MAP
-from web import capture_pages, capture_service, capture_store, db, hod_live, i18n, instance_lock, lesson_report, online, phone
+from web import capture_pages, capture_service, capture_store, hod_live, i18n, lesson_report, online, phone
+from database import db, instance_lock
 from web.feedback import PROBLEM_TEXT, PROBLEMS, SEVERITIES, check_feedback, tips_for
 from web.evaluation import (SUS_QUESTIONS, alert_periods_in_minutes, compare, parse_minutes, real_checks_csv,
                             sus_csv, sus_grade, sus_score, to_csv)
@@ -44,7 +46,7 @@ class TunnelAwareSessions(SecureCookieSessionInterface):
         return super().get_cookie_secure(app) or bool(g.get("remote"))
 
 
-app = Flask(__name__, template_folder="web/templates", static_folder="web/static")
+app = Flask(__name__, template_folder="templates", static_folder="static")
 app.session_interface = TunnelAwareSessions()
 app.secret_key = secret_key()                             # random, kept in instance/ (not in the code)
 app.permanent_session_lifetime = timedelta(hours=config.REMEMBER_ME_HOURS)  # how long "Remember me" lasts
@@ -65,7 +67,7 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = config.STATIC_CACHE_SECONDS
 
 @app.url_defaults
 def static_file_version(endpoint, values):
-    """url_for('static', filename='css/style.css') -> /static/css/style.css?v=<file date>."""
+    """url_for('static', filename='css/common.css') -> /static/css/common.css?v=<file date>."""
     if endpoint == "static" and "filename" in values and "v" not in values and config.STATIC_CACHE_SECONDS:
         try:
             values["v"] = int(os.stat(os.path.join(app.static_folder, values["filename"])).st_mtime)
@@ -125,6 +127,19 @@ def local_network_only():
     # (no address at all = a request made inside Python, e.g. in a test - not from any network)
     if request.remote_addr is not None and not phone.is_local(request.remote_addr):
         abort(403)
+    # v1.3.1: LAN mode switched OFF while the server still listens on the network -> other devices are refused at
+    # once (their next request; open video streams stop within a second), not only after the next start
+    if not g.remote and not from_this_laptop() and app.config.get("LAN_ALLOWED") is False:
+        abort(403)
+
+
+def from_this_laptop():
+    """v1.3.1: True when the request comes from the laptop that runs the dashboard (127.x / ::1 and not through the
+    internet tunnel). A phone or another computer on the Wi-Fi is "another device"."""
+    address = request.remote_addr
+    if g.get("remote"):
+        return False
+    return address is None or address.startswith("127.") or address == "::1"
 
 
 @app.before_request
@@ -181,6 +196,38 @@ def secure_cookies_online(response):
                 response.headers.add("Set-Cookie", cookie if "; Secure" in cookie else cookie + "; Secure")
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
+
+
+# v1.3.1: the head of department may teach on the laptop that runs the dashboard (its camera, Start / Stop), but from a
+# phone or another computer only WATCHES. Refused here on the server (not only hidden buttons) and logged.
+LAPTOP_ONLY_FOR_ADMIN = ("/api/capture/pause", "/api/session/start", "/api/session/stop", "/api/camera/source", "/api/camera/test",
+                         "/api/camera/setup-check")
+ADMIN_OTHER_DEVICE_TEXT = ("On another device the Head of Department can only watch. Start, stop and the camera work "
+                           "only on the laptop that runs the dashboard.")
+CAMERA_OTHER_DEVICE_TEXT = "The camera can be changed only on the laptop that runs the dashboard."
+REFUSED_LOG_NAME = "refused_remote_control.log"
+
+
+def log_refused_control():
+    """One line per refused request (time, account number, address, request) next to the database - no names, no
+    pictures. Kept on the laptop (git-ignored data folder)."""
+    line = (f"{time.strftime('%Y-%m-%d %H:%M:%S')}  user {g.user['id']}  from {request.remote_addr}  "
+            f"{request.method} {request.path}\n")
+    print("Refused (another device):", line.strip())
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(config.DATABASE_PATH)), REFUSED_LOG_NAME), "a",
+                  encoding="utf-8") as log:
+            log.write(line)
+    except OSError:
+        pass
+
+
+@app.before_request
+def admin_controls_only_on_laptop():
+    if (request.method == "POST" and request.path in LAPTOP_ONLY_FOR_ADMIN and db.is_admin(g.get("user"))
+            and not from_this_laptop()):
+        log_refused_control()
+        return jsonify({"ok": False, "message": ADMIN_OTHER_DEVICE_TEXT}), 403
 
 
 LANG_COOKIE_DAYS = 365          # the "lang" cookie (essential: it only remembers the language) lasts one year
@@ -297,6 +344,8 @@ def sidebar_values():
             "is_admin": db.is_admin(user),
             # head of department: feedback reports still marked "New" (orange badge on Settings & Help)
             "new_feedback": db.count_feedback()["New"] if db.is_admin(user) else 0,
+            # v1.4.0: a head of department on a phone / other computer only watches (no "Open My Camera" there)
+            "admin_on_laptop": db.is_admin(user) and from_this_laptop(),
             "is_viewer": db.is_viewer(user),         # read-only account: buttons that change things are hidden
             "remote_viewer": bool(g.get("remote")),  # opened through the tunnel (internet)
             "model_labels": {"labels": EMOTIONS, "levels": ENGAGEMENT_MAP},
@@ -449,8 +498,14 @@ def logout():
 @app.route("/live")
 @login_required
 def live():
+    # v1.4.0: the Live Monitor (camera, Start / Stop) is for the laptop. A head of department on a phone or another
+    # computer only watches: the same address opens "Watch Live Class" there.
+    if db.is_admin(g.user) and not from_this_laptop():
+        return redirect(url_for("hod_live_page"))
     engine = get_engine()
-    return render_template("live.html", page="live", class_name=engine.class_name,
+    return render_template("live_monitor.html", page="live", class_name=engine.class_name,
+                           # "Share class with admin" button: only a teacher shares (not the admin, not the viewer)
+                           share=not (db.is_viewer(g.user) or db.is_admin(g.user)),
                            activities=config.ACTIVITIES, activity=engine.activity,
                            presenting_switch=config.PRESENTING_SWITCH,
                            capture_on=capture_rules.is_enabled() and not engine.is_demo,
@@ -528,7 +583,7 @@ def health_page():
     (2026-11-25: restored exactly as before Fix 7; also linked from the Setup tab.)"""
     from web import health
     demo_lessons = len(db.list_sessions(limit=100000)) if config.PRESENTATION_DATABASE else None
-    return render_template("health.html", page="health", lan=health.lan_info(),
+    return render_template("system_health.html", page="health", lan=health.lan_info(),
                            refresh_seconds=config.HEALTH_REFRESH_SECONDS, demo_lessons=demo_lessons)
 
 
@@ -536,8 +591,12 @@ def health_page():
 @app.route("/hod/live")
 @admin_required
 def hod_live_page():
-    """Head of Department: the running classes, and one class VIEW ONLY (web/hod_live.py). No camera picture."""
-    return render_template("hod_live.html", page="records", session_id=request.args.get("session", type=int))
+    """Head of Department "Watch Live Class": without ?session the running classes to choose from ("No live class
+    right now" when there is none); with ?session=ID that lesson VIEW ONLY, as the teacher sees it on the Live
+    Monitor - the same camera picture (/video_feed, made once by the laptop) and the same numbers (web/hod_live.py)."""
+    session_id = request.args.get("session", type=int)
+    return render_template("live_class.html", page="hod_live", session_id=session_id,
+                           levels=ENGAGEMENT_MAP, emotions=EMOTIONS)
 
 
 @app.route("/api/hod/live")
@@ -596,7 +655,11 @@ def api_lan():
     """LAN mode switch (head of department). Saved now, used at the NEXT start of the dashboard."""
     on = bool((request.get_json(silent=True) or {}).get("on"))
     db.save_lan_mode(on)
-    return jsonify({"ok": True, "on": on, "restart_needed": on != bool(app.config.get("LAN_LISTENING"))})
+    # v1.3.1: OFF takes effect at once (other devices are refused from their next request); ON needs a restart
+    # when the server does not listen on the network yet
+    if app.config.get("LAN_LISTENING"):           # only when the server listens on the network at all
+        app.config["LAN_ALLOWED"] = on
+    return jsonify({"ok": True, "on": on, "restart_needed": on and not app.config.get("LAN_LISTENING")})
 
 
 @app.route("/records.csv")
@@ -649,12 +712,14 @@ def camera_choices():
 @login_required
 def settings():
     # "Open on your phone": the laptop address + a QR code (only when ALLOW_PHONE_ACCESS is on)
-    phone_url = phone.dashboard_url() if config.ALLOW_PHONE_ACCESS else None
+    # v1.4.0: also while LAN mode is really running, so the teacher can show the QR code from their own account
+    phone_access = config.ALLOW_PHONE_ACCESS or bool(app.config.get("LAN_LISTENING") and app.config.get("LAN_ALLOWED"))
+    phone_url = phone.dashboard_url() if phone_access else None
     # "Online link": only while start_online.bat runs (link + Copy button + QR code)
     online_link = online.current_link()
     return render_template("settings.html", page="settings", settings=db.get_settings(),
                            defaults=db.DEFAULT_SETTINGS, cameras=camera_choices(), trigger_times=TRIGGER_TIMES,
-                           problems=PROBLEMS, severities=SEVERITIES, phone_access=config.ALLOW_PHONE_ACCESS,
+                           problems=PROBLEMS, severities=SEVERITIES, phone_access=phone_access,
                            phone_url=phone_url, phone_qr=phone.qr_svg(phone_url) if phone_url else None,
                            started_online=online.started_online(), online_link=online_link,
                            online_qr=phone.qr_svg(online_link) if online_link else None,
@@ -789,7 +854,7 @@ def manage():
     """Administrator: add teachers and classes."""
     logins = [{"time": datetime.fromtimestamp(e["time"]).strftime("%d %b %H:%M"), "email": e["email"],
                "success": bool(e["success"]), "address": e["address"]} for e in db.recent_login_events()]
-    return render_template("manage.html", page="manage", users=db.list_users(), classes=db.list_classes(),
+    return render_template("manage_teachers.html", page="manage", users=db.list_users(), classes=db.list_classes(),
                            roles=db.ROLES, logins=logins,
                            capture_on=capture_rules.is_enabled())   # per-class "Capture allowed" switches
 
@@ -888,6 +953,10 @@ def api_settings():
     """Save changes: alert + camera settings, and the teacher's name/email."""
     data = request.get_json(silent=True) or {}
     settings, error = check_settings(data)
+    if error is None and db.is_admin(g.user) and not from_this_laptop() \
+            and settings["camera_source"] != db.get_settings()["camera_source"]:
+        log_refused_control()             # v1.4.0: a phone never switches the laptop's camera (also not in Settings)
+        return jsonify({"ok": False, "message": CAMERA_OTHER_DEVICE_TEXT}), 403
     name = str(data.get("name", "")).strip()
     email = str(data.get("email", "")).strip()
     if error is None and not (1 <= len(name) <= 60):
@@ -1005,10 +1074,11 @@ def setup_page():
 @app.route("/camera-setup")
 @login_required
 def camera_setup():
-    """Camera Setup Assistant (camera upgrade 2): before a lesson, how well the camera sees the class.
-    (2026-11-25: restored exactly as before Fix 7; also linked from the Setup tab.)"""
-    engine = get_engine()
-    return render_template("camera_setup.html", page="camera_setup", camera_name=engine.camera_name)
+    """v1.3.1: the separate "Camera setup" page was removed - the SAME Camera Setup Assistant is the Camera tab of
+    Setup. Old links and bookmarks open that tab (a Viewer has no Setup page: the Live Monitor)."""
+    if db.is_viewer(g.user):
+        return redirect(url_for("live"))
+    return redirect(url_for("setup_page") + "#camera")
 
 
 @app.route("/api/camera/setup-check", methods=["POST"])
@@ -1023,7 +1093,7 @@ def api_camera_setup_check():
     if engine.running:
         return jsonify({"ok": False, "reason": "lesson_running"})
     from core.camera_check import run_check
-    from core.detector import FaceDetector
+    from models.detector import FaceDetector
     from core.engine import camera_free, open_camera
     with camera_free() as free:          # speed plan Step 2: a lesson / Test camera / 2nd tab is using it right now
         if not free:
@@ -1127,6 +1197,7 @@ def api_live():
     data["lesson"] = {"id": running_lesson_id(engine), "may_control": controls_running_lesson(engine)}
     # v1.3.0: "Head of Department is viewing" while a HoD has this lesson open (/hod/live)
     data["hod_viewing"] = hod_live.viewing(running_lesson_id(engine))
+    data["shared"] = hod_live.is_shared(engine)       # "Share class with admin" is on
     response = jsonify(data)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -1160,25 +1231,47 @@ def api_alerts():
 # independent of config.ONE_CAMERA_LOCK (the camera part of the paused speed plan).
 SESSION_CONTROL = threading.Lock()
 LESSON_RUNNING_TEXT = "A lesson is already running ({name}). Refresh this page to see it - nothing was changed."
-OTHER_LESSON_TEXT = "Only the teacher of the running lesson or the head of department can change it."
+OTHER_LESSON_TEXT = "Only the teacher of the running lesson can change it."
 LESSON_NOT_SAVED_TEXT = ("The lesson could not be saved in the database, so it was not started. "
                          "Please try again in a moment.")
 SETTINGS_LATER_TEXT = ("Settings saved. Another teacher's lesson is running now, so they are used from the next lesson.")
 
 
 def controls_running_lesson(engine):
-    """True if this user may change the running lesson: its own teacher or the head of department.
+    """True if this user may change the running lesson: its own teacher, or the account that started it.
+    v1.3.1: the head of department WATCHES a teacher's lesson (Live class) and can no longer change or stop it;
+    a lesson the head of department started on the laptop is theirs to stop.
     When no lesson runs, everybody who may use the page may change the (next lesson's) choices."""
     if not engine.running:
         return True
-    owner = (engine.session_meta or {}).get("teacher_id")
-    if owner is None:                    # a lesson without an owner (started by the program itself): as before
+    meta = engine.session_meta or {}
+    owner, starter = meta.get("teacher_id"), meta.get("started_by")
+    if owner is None and starter is None:   # a lesson without an owner (started by the program itself): as before
         return True
-    return db.is_admin(g.user) or owner == g.user["id"]
+    return g.user["id"] in (owner, starter)
 
 
 def refuse_other_lesson():
     return jsonify({"ok": False, "message": OTHER_LESSON_TEXT}), 403
+
+
+@app.route("/api/share", methods=["POST"])
+@login_required
+def api_share():
+    """"Share class with admin" (teacher's Live Monitor): {"on": true/false}. Only while it is on can the head of
+    department see this lesson in Live class (numbers + camera picture, view only). Kept in memory with the
+    running lesson. v1.4.0: an eligible lesson starts shared (hod_live.may_share_by_itself); this button stops or
+    starts it again for this lesson. Nothing is saved or sent anywhere."""
+    engine = get_engine()
+    if not engine.running:
+        return jsonify({"ok": False, "message": "No lesson is running."}), 409
+    if not controls_running_lesson(engine):
+        return refuse_other_lesson()
+    on = bool((request.get_json(silent=True) or {}).get("on"))
+    engine.session_meta["shared"] = on
+    if not on:
+        hod_live.reset()           # the head of department's view closes at once
+    return jsonify({"ok": True, "shared": on})
 
 
 def running_lesson_id(engine):
@@ -1198,7 +1291,7 @@ def teacher_language(teacher_id):
 def api_session(action):
     """Start (for one of the teacher's classes) or stop a lesson.
     Phase 1: one Start / Stop at a time; a Start while a lesson runs changes NOTHING of that lesson (class,
-    capture, activity, language) and is refused; only the lesson's teacher or the head of department can stop it."""
+    capture, activity, language) and is refused; only the lesson's teacher (v1.3.1: or who started it) can stop it."""
     if action not in ("start", "stop"):
         abort(404)
     with SESSION_CONTROL:
@@ -1239,7 +1332,9 @@ def _session_action(action):
                           and class_allowed)
         engine.session_meta = {"teacher_id": chosen["teacher_id"], "class_id": chosen["id"],
                                "students_informed": informed, "capture_chosen": lecturer_chose,
-                               "class_allowed": class_allowed}
+                               "class_allowed": class_allowed, "started_by": g.user["id"]}
+        # v1.4.0: eligible lessons are available in the head of department's "Watch Live Class" by themselves
+        engine.session_meta["shared"] = hod_live.may_share_by_itself(engine.session_meta, engine.is_demo)
         engine.capture_plan = capture_service.plan_for_lesson(class_allowed, engine.is_demo, lecturer_chose)
         engine.class_name = db.class_label(chosen)
         engine.set_activity(activity)
@@ -1364,6 +1459,10 @@ def video_feed():
     laptop - people who open the dashboard through the tunnel (internet) are refused."""
     if g.get("remote"):
         abort(403)
+    # an admin who is not teaching this lesson sees the picture only while the teacher shares it
+    if db.is_admin(g.user) and get_engine().running and not controls_running_lesson(get_engine()) \
+            and not hod_live.is_shared(get_engine()):
+        abort(403)
     # another device on the Wi-Fi (opened by IP) gets the smaller stream; this laptop gets the full picture
     small = request.remote_addr is not None and not request.remote_addr.startswith(("127.", "::1"))
     return Response(mjpeg_stream(get_engine(), small), mimetype="multipart/x-mixed-replace; boundary=frame",
@@ -1392,18 +1491,28 @@ def small_jpeg(jpeg):
         return _small_jpeg["small"]
 
 
+STREAM_WAIT_SECONDS = 0.25        # longest wait for a new picture before the loop checks again (Stop, keep-alive)
+
+
 def mjpeg_stream(engine, small=False):
     last_sent, sent_at = None, time.monotonic()
     gap = 1 / config.LAN_STREAM_MAX_FPS if small else 0
-    while engine.running and engine is get_engine():
-        jpeg = engine.latest_jpeg()
+    # v1.3.1 speed: wake up as soon as the camera loop has a new picture (before: checked every 30 ms, so each
+    # picture waited ~15-30 ms more). Viewers only get pictures the loop already made - never extra AI work.
+    wait = getattr(engine, "wait_for_jpeg", None)
+    while engine.running and engine is get_engine() and (not small or app.config.get("LAN_ALLOWED") is not False):
+        rest = gap - (time.monotonic() - sent_at)
+        if rest > 0:
+            time.sleep(rest)              # devices on the Wi-Fi: at most LAN_STREAM_MAX_FPS pictures per second
+        jpeg = wait(last_sent, STREAM_WAIT_SECONDS) if wait else engine.latest_jpeg()
         # only send new pictures - and the last one again after 1 s without a new one: a closed page is only
         # noticed when something is sent, so this frees the server thread within 1 s even if the camera stalls
         waited = time.monotonic() - sent_at
-        if jpeg is not None and ((jpeg is not last_sent and waited >= gap) or waited > STREAM_KEEPALIVE_SECONDS):
+        if jpeg is not None and (jpeg is not last_sent or waited > STREAM_KEEPALIVE_SECONDS):
             last_sent, sent_at = jpeg, time.monotonic()
             yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + (small_jpeg(jpeg) if small else jpeg) + b"\r\n"
-        time.sleep(0.03)
+        elif wait is None:
+            time.sleep(0.03)              # an engine without the new-picture signal: check again as before
     # Session stopped (or camera switched): the stream ends, the page opens a new one
 
 
@@ -1501,7 +1610,7 @@ def model_page():
     data = model_page_data()
     data["playground"] = playground_page_info()
     # Emotion priority (critical / normal) is shown only when the capture feature is switched on
-    return render_template("model.html", page="model", data=data, try_faces=config.MODEL_TRY_FACES,
+    return render_template("ai_model.html", page="model", data=data, try_faces=config.MODEL_TRY_FACES,
                            capture_priority=capture_store.get_priority() if config.CAPTURE_CRITICAL else None)
 
 
@@ -1991,7 +2100,7 @@ def run_dashboard(args):
     writer = None
     if config.DB_BACKGROUND_WRITER:
         import atexit
-        from web.db_writer import DatabaseWriter
+        from database.db_writer import DatabaseWriter
         writer = app.config["DB_WRITER"] = DatabaseWriter()
         atexit.register(writer.flush)
     engine.listener = app.config["SAVER"] = SessionSaver(writer=writer)
@@ -2012,7 +2121,7 @@ def run_dashboard(args):
     shown_host = config.BROWSER_HOST if config.HOST == "127.0.0.1" else config.HOST
     print(f"Smart Classroom dashboard ({engine.camera_name}): http://{shown_host}:{args.port}")
     host = config.HOST
-    app.config["LAN_LISTENING"] = lan_mode_on()
+    app.config["LAN_LISTENING"] = app.config["LAN_ALLOWED"] = lan_mode_on()
     if app.config["LAN_LISTENING"]:
         host = "0.0.0.0"                    # the local network too (internet addresses are still refused)
         print(f"LAN mode is ON: open {phone.dashboard_url() or '(no local network found)'} on another device "
@@ -2030,6 +2139,22 @@ def lan_mode_on():
     return bool(config.ALLOW_PHONE_ACCESS or db.get_lan_mode())
 
 
+def listen_addresses(host, port):
+    """Where Waitress listens. v1.3.0 speed fix: the browser opens http://localhost:5000, and Windows answers
+    "localhost" with ::1 (IPv6) FIRST - with nobody listening there, every new connection waited about 2 seconds
+    before falling back to 127.0.0.1. So this computer's own IPv6 address ::1 is added (still this computer only;
+    LAN mode keeps 0.0.0.0 for the local network). Skipped when the laptop has no IPv6 or ::1 is busy."""
+    addresses = f"{host}:{port}"
+    if host in ("127.0.0.1", "0.0.0.0") and socket.has_ipv6:
+        try:
+            with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
+                probe.bind(("::1", port))
+            addresses += f" [::1]:{port}"
+        except OSError:
+            pass
+    return addresses
+
+
 def serve(flask_app, host, port, background=False):
     """Starts the web server. Waitress (many threads, made for real use) when it is installed, else the
     Flask server with threads (as before). Returns the server's name. background=True: in a thread (tests/tools)."""
@@ -2041,8 +2166,10 @@ def serve(flask_app, host, port, background=False):
         name = f"Waitress ({config.WEB_THREADS} threads)"
         # every open Live Monitor keeps 1 thread for the camera stream, so there are enough threads for
         # several devices; channel_timeout closes connections of devices that left
-        run = lambda: waitress.serve(flask_app, host=host, port=port, threads=config.WEB_THREADS,  # noqa: E731
-                                     channel_timeout=60, ident="SmartClassroom", _quiet=True)
+        listen = listen_addresses(host, port)
+        run = lambda: waitress.serve(flask_app, listen=listen, threads=config.WEB_THREADS,  # noqa: E731
+                                     channel_timeout=60, ident="SmartClassroom", _quiet=True,
+                                     outbuf_high_watermark=config.WEB_BUFFER_BYTES)     # a slow phone never falls far behind
     else:
         name = "Flask server with threads (Waitress is not installed: pip install waitress)"
         run = lambda: flask_app.run(host=host, port=port, debug=False, threaded=True,  # noqa: E731

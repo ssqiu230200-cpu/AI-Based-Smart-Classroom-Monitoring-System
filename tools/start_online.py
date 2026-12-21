@@ -23,7 +23,8 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT)
 
 import config                                                           # noqa: E402
-from web import db, online                                             # noqa: E402
+from web import online                                             # noqa: E402
+from database import db
 
 LINK = online.LINK                      # https://xxxx.trycloudflare.com
 LINK_FILE = online.LINK_FILE            # online_link.txt in the project folder (deleted at the end)

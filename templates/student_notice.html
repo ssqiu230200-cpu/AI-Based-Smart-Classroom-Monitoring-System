@@ -1,0 +1,33 @@
+{# Printable student notice (ethics): show on the projector or hand out before the first monitored lesson. #}
+{% import "_privacy_modes.html" as privacy_texts with context %}
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ text_dir }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ t("notice.notice_emotion_monitoring_in_this_class") }} · {{ t("common.smart_classroom_monitor") }}</title>
+  {% include "_lang_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/student_notice.css') }}">
+</head>
+<body>
+  <h1>{{ t("notice.notice_emotion_monitoring_in_this_class") }}</h1>
+  <p class="sub">{{ t("login.ai_based_smart_classroom_monitoring_system") }}</p>
+  <div class="box">
+    <b>{{ t("capture.notice_heading_on") if capture_privacy else t("notice.this_class_uses_a_camera_with") }}</b>
+  </div>
+  <ul>
+    <li>{{ t("capture.privacy_on") if capture_privacy else t("notice.the_camera_picture_is_processed_in") }}</li>
+    <li>{{ t("notice.there_is_no_face_recognition_the") }}</li>
+    <li>{{ t("capture.notice_numbers_on") if capture_privacy else t("notice.only_numbers_about_the_whole_class") }}</li>
+    {# Only when the critical emotion capture is switched on (config.CAPTURE_CRITICAL) #}
+    {% if capture_on %}<li><b>{{ t("notice.photos_of_critical_moments_kept") }}</b></li>{% endif %}
+    <li>{{ t("notice.online_numbers_only") }}</li>
+    <li>{{ t("notice.it_is_not_used_for_marks") }}</li>
+    <li>{{ t("notice.if_you_have_a_question_or") }}</li>
+  </ul>
+  {# Privacy: both modes, always, + the current mode (templates/_privacy_modes.html) #}
+  <div class="box">{{ privacy_texts.privacy_modes(privacy_mode) }}</div>
+  <p class="note">{{ t("notice.lecturer_after_informing_the_class_tick") }}</p>
+  <button type="button" id="print">{{ t("common.print") }}</button>
+  <script src="{{ url_for('static', filename='js/print_button.js') }}"></script>
+</body>
+</html>

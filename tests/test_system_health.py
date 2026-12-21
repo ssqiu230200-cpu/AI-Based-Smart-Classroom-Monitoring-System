@@ -19,7 +19,8 @@ from unittest import mock
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db, diagnostics, health, i18n
+from web import diagnostics, health, i18n
+from database import db
 from web.history import SessionSaver
 
 FETCH = {"X-Requested-With": "fetch"}

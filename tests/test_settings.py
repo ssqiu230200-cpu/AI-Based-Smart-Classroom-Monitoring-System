@@ -8,7 +8,7 @@ import unittest
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db
+from database import db
 
 FETCH = {"X-Requested-With": "fetch"}
 # "demo" as source: the tests run without a camera and without TensorFlow

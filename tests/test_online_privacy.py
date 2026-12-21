@@ -11,7 +11,7 @@ import unittest
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db
+from database import db
 from web.security import login_limiter
 
 TEACHER = {"email": "teacher@smartclassroom.local", "password": "tpass4821", "role": "Teacher"}
@@ -19,7 +19,7 @@ TUNNEL = {"Cf-Connecting-Ip": "62.201.244.63", "Cf-Ray": "abc-ISU", "X-Forwarded
 
 
 def read_js(name):
-    with open(os.path.join(config.BASE_DIR, "web", "static", "js", name), encoding="utf-8") as f:
+    with open(os.path.join(config.BASE_DIR, "static", "js", name), encoding="utf-8") as f:
         return f.read()
 
 
@@ -55,7 +55,7 @@ class TestCameraStaysOnTheLaptop(PrivacyTestCase):
         self.assertIn("const REMOTE_VIEWER = true;", online_page)
         self.assertIn('id="labels-btn" data-edit type="button" hidden', online_page)   # no camera buttons
         self.assertIn("const REMOTE_VIEWER = false;", self.laptop.get("/live").data.decode())
-        js = read_js("live.js")
+        js = read_js("live_monitor.js")
         guard = js.index("if (REMOTE_VIEWER)")
         self.assertLess(guard, js.index("image.src = `/video_feed"))           # checked before the stream starts
 

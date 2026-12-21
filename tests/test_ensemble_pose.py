@@ -11,7 +11,7 @@ from unittest import mock
 import numpy as np
 
 import config
-from core import classifier as classifier_module
+from models import classifier as classifier_module
 from core import head_pose
 from core.engagement import EMOTIONS, student_state, update_student
 from core.tracker import Track

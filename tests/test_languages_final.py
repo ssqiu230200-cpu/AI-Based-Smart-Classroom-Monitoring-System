@@ -20,7 +20,8 @@ import config
 from app import app
 from core.demo import DemoEngine
 from core.engagement import EMOTIONS, ENGAGEMENT_MAP
-from web import db, i18n
+from web import i18n
+from database import db
 
 ADMIN = {"email": "admin@smartclassroom.local", "role": "Administrator"}
 PAGES = ["/live", "/alerts", "/model", "/settings", "/evaluation", "/manage", "/evaluation/notice",
@@ -46,10 +47,10 @@ def values_in(text):
 def used_keys():
     """Every t("...") key in the templates and every T("...") / THtml("...") key in the JavaScript."""
     keys = set()
-    for path in glob.glob(os.path.join(config.BASE_DIR, "web", "templates", "*.html")):
+    for path in glob.glob(os.path.join(config.BASE_DIR, "templates", "*.html")):
         with open(path, encoding="utf-8") as f:
             keys |= set(re.findall(r"""\bt\(\s*["']([a-z_]+\.[a-z0-9_]+)["']""", f.read()))
-    for path in glob.glob(os.path.join(config.BASE_DIR, "web", "static", "js", "*.js")):
+    for path in glob.glob(os.path.join(config.BASE_DIR, "static", "js", "*.js")):
         with open(path, encoding="utf-8") as f:
             keys |= set(re.findall(r"""\bT(?:Html)?\(\s*["'`]([a-z_]+\.[a-z0-9_]+)["'`]""", f.read()))
     # keys made from data in the JavaScript: T(`common.${emotion}`), T(`common.${level}`)

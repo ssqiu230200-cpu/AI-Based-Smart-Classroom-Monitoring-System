@@ -16,7 +16,7 @@ import config
 from core import explain
 from core.coach import Coach
 from core.engine import BaseEngine
-from web import db
+from database import db
 from web.history import SessionSaver, alerts_report
 
 SAVED_SWITCHES = ("EXPLAIN_ALERTS", "AI_PROVIDER", "COACH")
@@ -185,7 +185,7 @@ class TestDashboard(unittest.TestCase):
 
     def test_same_rules_in_the_browser(self):
         # common.js writes the sentence from the numbers with the same 20% rule as core/explain.py
-        with open(os.path.join(config.BASE_DIR, "web", "static", "js", "common.js"), encoding="utf-8") as f:
+        with open(os.path.join(config.BASE_DIR, "static", "js", "common.js"), encoding="utf-8") as f:
             script = f.read()
         self.assertIn(f"const EXPLAIN_MIN_PCT = {config.EXPLAIN_MIN_PCT};", script)
         for key in ("explain.looking_away", "explain.emotion_pct", "explain.rising", "explain.not_readable",
@@ -193,10 +193,10 @@ class TestDashboard(unittest.TestCase):
             self.assertIn(key, script)
 
     def test_reason_hidden_in_discreet_mode(self):
-        with open(os.path.join(config.BASE_DIR, "web", "static", "js", "live.js"), encoding="utf-8") as f:
+        with open(os.path.join(config.BASE_DIR, "static", "js", "live_monitor.js"), encoding="utf-8") as f:
             script = f.read()
         self.assertIn('const reason = discreet || !show ? ""', script)
-        with open(os.path.join(config.BASE_DIR, "web", "templates", "live.html"), encoding="utf-8") as f:
+        with open(os.path.join(config.BASE_DIR, "templates", "live_monitor.html"), encoding="utf-8") as f:
             self.assertIn('id="alert-reason" hidden', f.read())
 
 

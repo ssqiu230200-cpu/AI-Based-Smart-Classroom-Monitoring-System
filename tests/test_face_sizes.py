@@ -15,7 +15,7 @@ import numpy as np
 
 import config
 from core import explain, head_pose
-from core.detector import FaceDetector
+from models.detector import FaceDetector
 from core.engagement import EMOTIONS, class_stats, student_state, update_student
 from core.engine import timeline_record
 from core.tracker import Track

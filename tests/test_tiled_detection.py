@@ -9,8 +9,8 @@ from unittest import mock
 import numpy as np
 
 import config
-from core import detector as detector_module
-from core.classifier import EmotionClassifier
+from models import detector as detector_module
+from models.classifier import EmotionClassifier
 
 
 class TestSettings(unittest.TestCase):

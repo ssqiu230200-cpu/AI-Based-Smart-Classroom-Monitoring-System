@@ -10,7 +10,8 @@ import unittest
 import config
 from app import app
 from core.demo import DemoEngine
-from web import db, i18n
+from web import i18n
+from database import db
 
 TEACHER = {"email": "teacher@smartclassroom.local", "password": "tpass4821", "role": "Teacher"}
 

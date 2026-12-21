@@ -1,0 +1,88 @@
+/* ============================================================
+   SMART CLASSROOM - phone screens (v1.3.1, A6). Loaded LAST on every page (base.html, login.html).
+   Everything that changes the look is inside @media (max-width: 860px): on a laptop or desktop screen this file
+   changes nothing (the only rule outside hides the new phone "Menu" button there).
+   Made for the Head of Department on an iPhone in Safari (375 / 390 / 430 px wide), after scanning the QR code:
+     - the sidebar folds into a "Menu" button (js: common.js)
+     - cards stack in one column; tables scroll sideways inside their card
+     - text readable without zooming (form fields 16 px, so Safari does not zoom in), buttons big enough to tap (44 px)
+     - nothing needs a mouse; content stays clear of the notch and the home bar (viewport-fit=cover + safe areas)
+   Page-specific style sheets load after this file, so a few selectors start with ".app" to be strong enough.
+   ============================================================ */
+
+.menu-btn { display: none; }
+
+@media (max-width: 860px) {
+  /* ---------- sidebar -> top bar with a Menu button ---------- */
+  .app .sidebar {
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .menu-btn {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px;
+    border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06);
+    color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .menu-btn svg { width: 20px; height: 20px; }
+  .app .sidebar .nav, .app .sidebar .user { display: none; }
+  .app .sidebar.menu-open .nav {
+    display: flex; flex-direction: column; width: 100%; order: 3; overflow: visible; gap: 4px; padding-top: 6px;
+  }
+  .app .sidebar.menu-open .nav a { min-height: 44px; padding: 11px 14px; font-size: 15px; white-space: normal; }
+  .app .sidebar.menu-open .user {
+    display: flex; order: 4; width: 100%; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+  }
+  .app .sidebar.menu-open .user-text { display: inline-flex; flex-direction: column; }
+  .app .sidebar.menu-open .logout-btn { min-height: 44px; padding: 8px 14px; }
+
+  /* ---------- page: safe areas (iPhone notch / home bar) ---------- */
+  .app .page {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- readable without zooming, easy to tap ---------- */
+  input, select, textarea, .input, .input-small { font-size: 16px; }          /* Safari zooms in below 16 px */
+  .btn, .btn-small, .filter, .settings-tab, .pipe-step, .chip button { min-height: 44px; }
+  .btn-small { padding: 9px 14px; font-size: 14px; }
+  .kpi-foot, .legend, .card-note, .hint, .muted.small, .small { font-size: 13px; }
+  .toggle { min-width: 44px; min-height: 26px; }
+  select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }          /* v1.4.0: long lesson names (Alerts) */
+  .page-header select { max-width: min(100%, calc(100vw - 110px)); }
+  summary { min-height: 44px; }
+
+  /* ---------- tables scroll sideways inside their card ---------- */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .card { min-width: 0; }
+
+  /* ---------- page headers wrap instead of squeezing ---------- */
+  .page-header { flex-wrap: wrap; gap: 12px; }
+  .header-actions, .header-buttons { flex-wrap: wrap; }
+
+  /* ---------- login page ---------- */
+  .login .login-pitch .login-facts { width: 100%; }
+  .demo-banner-fixed { position: relative; z-index: 2; top: auto; left: auto; transform: none; width: auto; max-width: none;
+                       margin: max(10px, env(safe-area-inset-top)) 16px 0; }
+  .login-intro { padding-left: max(22px, env(safe-area-inset-left)); padding-right: max(22px, env(safe-area-inset-right)); }
+  .login-form-side { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+
+  /* ---------- "Share with Head of Department" panel fits the phone ---------- */
+  .share-panel .lan-link { flex-direction: column; align-items: flex-start; }
+}
+
+/* ---------- phones: every card in one column ---------- */
+@media (max-width: 560px) {
+  .app .kpis, .app .kpis-3, .app .kpis-4, .app .hod-kpis, .app .settings-grid, .app .manage-grid,
+  .app .details-grid, .app .tab-grid, .app .charts-row, .app .cls-cols, .app .imp-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hod-class-head { gap: 16px; }
+  .bar-list li, .app .hod-mix li { grid-template-columns: 84px 1fr 70px; }
+  .login .login-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

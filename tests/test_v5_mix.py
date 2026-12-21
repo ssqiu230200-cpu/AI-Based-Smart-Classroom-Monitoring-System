@@ -9,7 +9,7 @@ from unittest import mock
 import numpy as np
 
 import config
-from core import classifier as classifier_module
+from models import classifier as classifier_module
 from core.engagement import EMOTIONS
 from tests.test_ensemble_pose import FakeModel
 

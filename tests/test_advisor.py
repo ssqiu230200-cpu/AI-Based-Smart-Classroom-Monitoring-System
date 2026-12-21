@@ -9,7 +9,7 @@ import unittest
 import config
 from core.advisor import ADVICE, STEADY_ACTIONS, Advisor, summarize
 from core.engagement import ENGAGEMENT_MAP
-from web import db
+from database import db
 from web.history import SessionSaver, alerts_report
 
 

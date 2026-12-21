@@ -18,7 +18,8 @@ from app import app
 from core.capture import crop_face, seat_position
 from core.demo import DemoEngine
 from tests.test_capture_database import FETCH, HEAD, TEACHER, DatabaseTestCase
-from web import capture_service, capture_store, db
+from web import capture_service, capture_store
+from database import db
 from web.security import login_limiter
 
 OTHER = {"email": "other.lecturer@uni.edu", "password": "other-pass-1", "role": "Teacher"}

@@ -8,7 +8,7 @@ the function name. The folder layout itself is described in `FOLDER_MAP.md`.
 
 1. **`app.py` → `main()`** (near the end). It reads the command line (`--demo`, `--port`), moves an old database
    into `data/` if needed (`move_old_databases`), takes the one-dashboard-per-database lock
-   (`web/instance_lock.py`) and calls `run_dashboard()`.
+   (`database/instance_lock.py`) and calls `run_dashboard()`.
 2. **`run_dashboard()`** creates the database tables (`db.init_db()`), loads the teacher's saved settings, builds
    the engine (`make_engine()`: the real camera engine or the simulated classroom), connects the
    `SessionSaver` that writes the numbers to the database, and starts the web server (`serve()`, Waitress).
@@ -20,22 +20,22 @@ the function name. The folder layout itself is described in `FOLDER_MAP.md`.
 4. **`app.py` → `login()`** (route `/login`): checks the email and password against the hashed password in the
    database, limits wrong attempts (`web/security.py`, `login_limiter`) and remembers the user in a signed cookie.
 5. **`web/passwords.py`** - password hashing and rules. **`web/security.py`** - CSRF protection, security headers.
-6. **`web/templates/login.html`** + **`web/static/css/style.css`** - the login page.
+6. **`templates/login.html`** + **`static/css/common.css`** - the login page.
    After login a Teacher goes to the Live Monitor; the Head of Department (role "Administrator") goes to the
    department weekly report.
 
 ## 3. Teacher dashboard (page frame)
 
-7. **`web/templates/base.html`** - the frame of every page after login: sidebar, language switch, user box.
+7. **`templates/base.html`** - the frame of every page after login: sidebar, language switch, user box.
    A short script at the bottom gives the page scripts the values from the server (emotion labels, role,
-   texts in the chosen language). **`web/static/js/common.js`** has the helpers used on every page
+   texts in the chosen language). **`static/js/common.js`** has the helpers used on every page
    (translations `T()`, small fetch helpers).
 8. **`web/i18n.py`** + **`translations/`** - every visible text in English, Kurdish (right to left) and Malay.
 
 ## 4. Live Monitor
 
-9. **`app.py` → `live()`** (route `/live`) renders **`web/templates/live.html`**.
-10. **`web/static/js/live.js`** asks the server every second for the class numbers (`/api/live`) and draws the KPI
+9. **`app.py` → `live()`** (route `/live`) renders **`templates/live_monitor.html`**.
+10. **`static/js/live_monitor.js`** asks the server every second for the class numbers (`/api/live`) and draws the KPI
     cards, the students list and the charts. The camera picture comes from `/video_feed` (MJPEG from memory).
 11. **`app.py` → `api_live()`** returns the latest numbers kept by the engine; **`api_session()`** starts / stops
     a lesson; **`video_feed()`** streams the latest annotated picture. Nothing is written to disk.
@@ -44,9 +44,9 @@ the function name. The folder layout itself is described in `FOLDER_MAP.md`.
 
 12. **`core/engine.py` → `CameraEngine`**: a background thread reads the camera, finds the faces, gives each face an
     anonymous ID, reads the emotion and works out the class numbers. Each picture is dropped after use.
-13. **`core/detector.py` → `FaceDetector.detect()`**: YuNet (`models/face_detection_yunet.onnx`) finds the faces
+13. **`models/detector.py` → `FaceDetector.detect()`**: YuNet (`models/face_detection_yunet.onnx`) finds the faces
     and 5 face points (Haar is still selectable in `config.py`).
-14. **`core/classifier.py` → `EmotionClassifier.predict()`**: cuts each face to 48 x 48 grey, runs my CNNs
+14. **`models/classifier.py` → `EmotionClassifier.predict()`**: cuts each face to 48 x 48 grey, runs my CNNs
     (live set: v3 + v6b, from `models/`) and returns the 7 emotion probabilities in the order of `models/labels.json`.
 15. **`core/tracker.py` → `CentroidTracker.update()`**: anonymous IDs (S01, S02 …) from position only, reset every
     lesson. No face recognition.
@@ -57,10 +57,10 @@ the function name. The folder layout itself is described in `FOLDER_MAP.md`.
 
 ## 6. Database
 
-18. **`web/db.py`**: one SQLite file (`data/smart_classroom.db`). The `CREATE TABLE` lines near the top show
+18. **`database/db.py`**: one SQLite file (`data/smart_classroom.db`). The `CREATE TABLE` lines near the top show
     everything that is stored: accounts (hashed passwords), classes, lessons (`sessions`), per-second numbers
     (`records`), minutes, alerts, settings, Coach messages. **Numbers only - no images, video or names of students.**
-19. **`web/migrations.py`** - safe upgrades of the database layout; **`web/db_writer.py`** - one background thread
+19. **`database/migrations.py`** - safe upgrades of the database layout; **`database/db_writer.py`** - one background thread
     writes the numbers, so the camera loop never waits.
 20. **`web/history.py` → `SessionSaver`** - receives each second's numbers from the engine and saves them.
 
@@ -68,13 +68,13 @@ the function name. The folder layout itself is described in `FOLDER_MAP.md`.
 
 21. **`app.py` → `lesson_report_page()`** (route `/report/<id>`) + **`web/lesson_report.py`** - the report after
     a lesson: engagement over time, alerts, marked moments, the lesson summary.
-22. **`web/reports.py`**, **`web/weekly.py`** - weekly summaries and CSV export; **`web/templates/records.html`** -
+22. **`web/reports.py`**, **`web/weekly.py`** - weekly summaries and CSV export; **`templates/records.html`** -
     the list of past lessons.
 
 ## 8. Head of Department
 
 23. **`app.py` → `department_weekly_page()`** (route `/records/department-week`) - all teachers' weekly numbers.
-24. **`app.py` → `manage()`** + **`web/templates/manage.html`** + **`web/static/js/manage.js`** - add teachers and
+24. **`app.py` → `manage()`** + **`templates/manage_teachers.html`** + **`static/js/manage_teachers.js`** - add teachers and
     classes.
 25. **`app.py` → `health_page()`** + **`web/health.py`** - System health (database, model, camera, disk).
 26. The **live class view for the Head of Department** (view only, no camera on the HoD laptop) is described in
@@ -85,3 +85,158 @@ the function name. The folder layout itself is described in `FOLDER_MAP.md`.
 27. **`tests/`** - run all with `venv\Scripts\python.exe -m unittest discover -s tests`. The tests always use
     temporary databases (`config.py`, "Test isolation"); `tests/test_model_intelligence.py` checks that the
     14 model files are unchanged (SHA-256).
+
+<!-- INDEX START (made by tools/make_code_index.py - do not edit by hand) -->
+
+## 10. Where is it? (exact file and line)
+
+In VS Code press **Ctrl+P**, type for example `app.py:120` and Enter. Ctrl+click on a name goes to its
+definition. The lines below are looked up in the code by `tools/make_code_index.py`; run it again after a change.
+
+### Dashboard buttons (button in the page → what it does in the browser → what the server does)
+
+| They point at | Open |
+|---|---|
+| Sign in | [`templates/login.html:110`](templates/login.html#L110) → [`app.py:435`](app.py#L435) |
+| Log out | [`templates/base.html:106`](templates/base.html#L106) → [`app.py:492`](app.py#L492) |
+| Start session / Stop session | [`templates/live_monitor.html:49`](templates/live_monitor.html#L49) → [`static/js/live_monitor.js:596`](static/js/live_monitor.js#L596) → [`app.py:1301`](app.py#L1301) |
+| Start a lesson (window) | [`templates/live_monitor.html:151`](templates/live_monitor.html#L151) → [`static/js/live_monitor.js:647`](static/js/live_monitor.js#L647) → [`app.py:1301`](app.py#L1301) |
+| Activity (Lecture / Group / Quiz / Video) | [`templates/live_monitor.html:33`](templates/live_monitor.html#L33) → [`static/js/live_monitor.js:675`](static/js/live_monitor.js#L675) → [`app.py:1378`](app.py#L1378) |
+| Share class with admin / Stop sharing | [`templates/live_monitor.html:44`](templates/live_monitor.html#L44) → [`static/js/live_monitor.js:980`](static/js/live_monitor.js#L980) → [`app.py:1260`](app.py#L1260) |
+| Presenting | [`templates/live_monitor.html:39`](templates/live_monitor.html#L39) → [`static/js/live_monitor.js:680`](static/js/live_monitor.js#L680) |
+| Hide labels | [`templates/live_monitor.html:186`](templates/live_monitor.html#L186) → [`static/js/live_monitor.js:720`](static/js/live_monitor.js#L720) → [`app.py:1445`](app.py#L1445) |
+| Full screen | [`templates/live_monitor.html:187`](templates/live_monitor.html#L187) → [`static/js/live_monitor.js:727`](static/js/live_monitor.js#L727) |
+| Pause capture | [`templates/live_monitor.html:23`](templates/live_monitor.html#L23) → [`static/js/live_monitor.js:125`](static/js/live_monitor.js#L125) → [`app.py:818`](app.py#L818) |
+| Ask now · F9 | [`templates/live_monitor.html:277`](templates/live_monitor.html#L277) → [`static/js/common.js:276`](static/js/common.js#L276) → [`app.py:1404`](app.py#L1404) |
+| Useful / Not useful (AI Coach tip) | [`static/js/live_monitor.js:312`](static/js/live_monitor.js#L312) → [`core/ai_coach.py:144`](core/ai_coach.py#L144) |
+| Export CSV (Records) | [`templates/records.html:44`](templates/records.html#L44) → [`app.py:667`](app.py#L667) → [`web/lesson_report.py:188`](web/lesson_report.py#L188) |
+| Export as PDF | [`templates/lesson_report.html:18`](templates/lesson_report.html#L18) → [`static/js/lesson_report.js:19`](static/js/lesson_report.js#L19) |
+| Yes, correct / No, wrong (Review) | [`templates/review.html:137`](templates/review.html#L137) → [`web/capture_pages.py:283`](web/capture_pages.py#L283) |
+| Save changes (Settings) | [`templates/settings.html:426`](templates/settings.html#L426) → [`static/js/settings.js:105`](static/js/settings.js#L105) → [`app.py:952`](app.py#L952) |
+| Change password | [`templates/settings.html:54`](templates/settings.html#L54) → [`app.py:1026`](app.py#L1026) |
+| Check camera | [`templates/_setup_camera.html:8`](templates/_setup_camera.html#L8) → [`app.py:1086`](app.py#L1086) |
+| LAN mode switch + QR code | [`templates/system_health.html:145`](templates/system_health.html#L145) → [`app.py:654`](app.py#L654) → [`web/phone.py:43`](web/phone.py#L43) |
+
+### Head of Department (role “Administrator”)
+
+| They point at | Open |
+|---|---|
+| Watch Live Class (button) | [`templates/department_weekly.html:20`](templates/department_weekly.html#L20) → [`app.py:593`](app.py#L593) |
+| Choose a class to watch | [`templates/live_class.html:38`](templates/live_class.html#L38) → [`static/js/live_class.js:35`](static/js/live_class.js#L35) → [`web/hod_live.py:86`](web/hod_live.py#L86) |
+| The numbers of the watched lesson | [`static/js/live_class.js:151`](static/js/live_class.js#L151) → [`app.py:604`](app.py#L604) → [`web/hod_live.py:99`](web/hod_live.py#L99) |
+| The same camera picture for everybody | [`app.py:1456`](app.py#L1456) → [`app.py:1497`](app.py#L1497) → [`core/engine.py:383`](core/engine.py#L383) |
+| Which lessons are available by themselves | [`web/hod_live.py:66`](web/hod_live.py#L66) → [`config.py:581`](config.py#L581) |
+| “Head of Department is viewing” (teacher) | [`templates/live_monitor.html:19`](templates/live_monitor.html#L19) → [`web/hod_live.py:42`](web/hod_live.py#L42) |
+| Open My Camera (laptop only) | [`templates/department_weekly.html:21`](templates/department_weekly.html#L21) → [`app.py:500`](app.py#L500) |
+| On a phone: no camera, no Start / Stop | [`app.py:203`](app.py#L203) → [`app.py:226`](app.py#L226) |
+| Add teacher / Add class | [`templates/manage_teachers.html:17`](templates/manage_teachers.html#L17) → [`app.py:1928`](app.py#L1928) → [`app.py:1946`](app.py#L1946) |
+| Capture allowed (per class) | [`templates/manage_teachers.html:67`](templates/manage_teachers.html#L67) → [`app.py:802`](app.py#L802) |
+| Department weekly report | [`templates/department_weekly.html:26`](templates/department_weekly.html#L26) → [`web/weekly.py:156`](web/weekly.py#L156) |
+
+### Who may do what (roles)
+
+| They point at | Open |
+|---|---|
+| The three roles | [`database/db.py:62`](database/db.py#L62) |
+| First page after login, per role | [`app.py:480`](app.py#L480) |
+| Must be signed in / must be admin | [`app.py:85`](app.py#L85) → [`app.py:98`](app.py#L98) |
+| A teacher sees only their own data | [`app.py:109`](app.py#L109) |
+| A Viewer cannot change anything | [`app.py:176`](app.py#L176) |
+| Only the lesson's teacher controls it | [`app.py:1240`](app.py#L1240) |
+| Menu items per role | [`templates/base.html:49`](templates/base.html#L49) |
+
+### AI and algorithms
+
+| They point at | Open |
+|---|---|
+| Camera loop (the main AI loop) | [`core/engine.py:526`](core/engine.py#L526) |
+| Face detection (YuNet) | [`models/detector.py:70`](models/detector.py#L70) → [`models/yunet_fast.py:39`](models/yunet_fast.py#L39) |
+| Small faces at the back (tiles) | [`models/detector.py:132`](models/detector.py#L132) |
+| Emotion model (my CNNs) | [`models/classifier.py:139`](models/classifier.py#L139) → [`config.py:75`](config.py#L75) |
+| CNN layers | [`training/train_model_v2.py:127`](training/train_model_v2.py#L127) → [`training/train_model_v6arch.py:29`](training/train_model_v6arch.py#L29) |
+| Mixing the two models by head turn | [`models/classifier.py:79`](models/classifier.py#L79) |
+| Anonymous IDs (tracking) | [`core/tracker.py:117`](core/tracker.py#L117) |
+| Head direction | [`core/head_pose.py:32`](core/head_pose.py#L32) |
+| Dark / blurred faces are skipped | [`core/quality.py:13`](core/quality.py#L13) |
+| Alert rule | [`core/engagement.py:299`](core/engagement.py#L299) → [`config.py:443`](config.py#L443) |
+| Instant banner rule | [`core/instant_feedback.py:60`](core/instant_feedback.py#L60) |
+| Learning states | [`core/learning_states.py:24`](core/learning_states.py#L24) |
+| AI Coach (every 30 s) | [`core/ai_coach.py:88`](core/ai_coach.py#L88) → [`core/ai_coach.py:123`](core/ai_coach.py#L123) |
+| F9 answer | [`core/f9_answer.py:140`](core/f9_answer.py#L140) |
+| Capture rule (2 of 3 reads) | [`core/capture.py:149`](core/capture.py#L149) |
+| Capture gates (consent) | [`web/capture_service.py:31`](web/capture_service.py#L31) → [`web/capture_store.py:262`](web/capture_store.py#L262) |
+
+### Formulas
+
+| They point at | Open |
+|---|---|
+| Class engagement % = (High × 1 + Medium × 0.5) / total × 100 | [`core/engagement.py:216`](core/engagement.py#L216) |
+| Low-engagement share % = Low / total × 100 | [`core/engagement.py:219`](core/engagement.py#L219) |
+| Emotion → High / Medium / Low | [`models/labels.json:7`](models/labels.json#L7) → [`core/engagement.py:20`](core/engagement.py#L20) |
+| Smoothing (EMA) | [`core/engagement.py:57`](core/engagement.py#L57) |
+| Temperature scaling | [`models/classifier.py:62`](models/classifier.py#L62) |
+| Emotion bias | [`models/classifier.py:88`](models/classifier.py#L88) |
+| Good / Watch / Act | [`core/coach.py:53`](core/coach.py#L53) |
+| SUS score | [`web/evaluation.py:32`](web/evaluation.py#L32) |
+
+### Models, datasets and training
+
+| They point at | Open |
+|---|---|
+| The 14 model files | [`models/README.md:3`](models/README.md#L3) |
+| Emotion order and levels | [`models/labels.json:6`](models/labels.json#L6) |
+| Datasets (counts, sources, licences) | [`dataset/README.md:1`](dataset/README.md#L1) → [`results/datasets.json:2`](results/datasets.json#L2) |
+| Training of v3 / v6b (live models) | [`training/train_model_v3.py:2`](training/train_model_v3.py#L2) → [`training/train_model_v6b.py:31`](training/train_model_v6b.py#L31) |
+| Training logs, curves, comparisons | [`results/model_v6b/comparison.md:13`](results/model_v6b/comparison.md#L13) |
+| First evaluation (accuracy, F1) | [`evaluation/evaluate_model.py:41`](evaluation/evaluate_model.py#L41) |
+
+### Saving and security
+
+| They point at | Open |
+|---|---|
+| Each second is saved | [`web/history.py:21`](web/history.py#L21) → [`database/db.py:675`](database/db.py#L675) |
+| What happens at Stop | [`web/history.py:79`](web/history.py#L79) |
+| Password hashing (bcrypt) | [`web/passwords.py:41`](web/passwords.py#L41) |
+| Lock after wrong passwords | [`web/security.py:70`](web/security.py#L70) |
+| Photo encryption | [`web/capture_crypto.py:44`](web/capture_crypto.py#L44) |
+| Deletion after 7 days | [`web/capture_store.py:577`](web/capture_store.py#L577) |
+| Audit log (hash chain) | [`web/capture_store.py:664`](web/capture_store.py#L664) |
+| Languages, right to left | [`web/i18n.py:83`](web/i18n.py#L83) → [`static/css/rtl.css:1`](static/css/rtl.css#L1) |
+
+### Database tables (31)
+
+| Table | Made in |
+|---|---|
+| `alert_suggestions` | [`database/db.py:212`](database/db.py#L212) |
+| `alerts` | [`database/db.py:198`](database/db.py#L198) |
+| `capture_audit_log` | [`web/capture_store.py:79`](web/capture_store.py#L79) |
+| `capture_calibration` | [`web/capture_store.py:98`](web/capture_store.py#L98) |
+| `capture_cleanup_log` | [`web/capture_store.py:90`](web/capture_store.py#L90) |
+| `capture_review_numbers` | [`web/capture_store.py:111`](web/capture_store.py#L111) |
+| `classes` | [`database/db.py:178`](database/db.py#L178) |
+| `coach_checks` | [`database/db.py:232`](database/db.py#L232) |
+| `coach_messages` | [`database/db.py:228`](database/db.py#L228) |
+| `coach_tip_feedback` | [`database/db.py:265`](database/db.py#L265) |
+| `critical_captures` | [`web/capture_store.py:62`](web/capture_store.py#L62) |
+| `emotion_priority` | [`web/capture_store.py:51`](web/capture_store.py#L51) |
+| `feedback` | [`database/db.py:206`](database/db.py#L206) |
+| `insights` | [`database/db.py:203`](database/db.py#L203) |
+| `instant_alerts` | [`database/db.py:260`](database/db.py#L260) |
+| `lesson_consent` | [`web/capture_store.py:56`](web/capture_store.py#L56) |
+| `lesson_summaries` | [`database/db.py:221`](database/db.py#L221) |
+| `login_events` | [`database/db.py:245`](database/db.py#L245) |
+| `observation_gaps` | [`database/migrations.py:77`](database/migrations.py#L77) |
+| `observer_ratings` | [`database/db.py:249`](database/db.py#L249) |
+| `real_class_checks` | [`database/db.py:237`](database/db.py#L237) |
+| `records` | [`database/db.py:184`](database/db.py#L184) |
+| `schema_migrations` | [`database/migrations.py:47`](database/migrations.py#L47) |
+| `session_minutes` | [`database/db.py:188`](database/db.py#L188) |
+| `session_summary` | [`database/db.py:193`](database/db.py#L193) |
+| `sessions` | [`database/db.py:181`](database/db.py#L181) |
+| `settings` | [`database/db.py:211`](database/db.py#L211) |
+| `sus_answers` | [`database/db.py:242`](database/db.py#L242) |
+| `tip_feedback` | [`database/db.py:215`](database/db.py#L215) |
+| `users` | [`database/db.py:175`](database/db.py#L175) |
+| `weekly_sentences` | [`database/db.py:224`](database/db.py#L224) |
+
+<!-- INDEX END -->

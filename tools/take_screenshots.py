@@ -61,7 +61,7 @@ def start_server(capture_on, informed=None, classes_off=False, running=False, as
     import app as dashboard
     from flask import redirect, session
     from core.demo import DemoEngine
-    from web import db
+    from database import db
     from werkzeug.serving import make_server
 
     db.init_db()

@@ -140,6 +140,9 @@ MIRROR_AVERAGING = True
 FACE_DETECTOR = "yunet"
 YUNET_PATH = os.path.join(MODELS_DIR, "face_detection_yunet.onnx")
 YUNET_SCORE_THRESHOLD = 0.6          # minimum confidence to accept a face
+# v1.4.0 speed: which program runs the YuNet file. "onnxruntime" = same file, same faces / boxes / points, 2-3 x faster
+# (models/yunet_fast.py, results/speed/v140_camera_speed.md); "opencv" = as before (also used when it is missing).
+YUNET_BACKEND = "onnxruntime"
 HAAR_PATH = os.path.join(MODELS_DIR, "haarcascade_frontalface_default.xml")
 # Two face sizes (Step F result: my CNN keeps its quality down to about 36 px, results/robustness.md):
 MIN_FACE_SIZE_COUNT = 20             # faces from 20 px: the student is counted (head direction only)
@@ -475,11 +478,11 @@ REAL_DATABASE_PATH = DATABASE_PATH
 # Phase 1 database safety: how long a write waits when another connection holds the database for a moment
 # (e.g. a capture save or the daily clean-up) before it gives up with "database is locked". Was 5 s (Python default).
 DATABASE_BUSY_TIMEOUT_SECONDS = 10
-# Phase 1 session reliability (3 Dec 2026): the dashboard holds a lock on "<database>.lock" (web/instance_lock.py).
+# Phase 1 session reliability (3 Dec 2026): the dashboard holds a lock on "<database>.lock" (database/instance_lock.py).
 # A tool started while no dashboard holds it closes an unfinished lesson of the REAL database only when that lesson
 # saved nothing for this many seconds (protects a lesson of a dashboard started before this version, which has no lock).
 RECOVERY_QUIET_SECONDS = 120
-# Phase 1 background database writer (web/db_writer.py): the camera loop puts each second's numbers in a queue,
+# Phase 1 background database writer (database/db_writer.py): the camera loop puts each second's numbers in a queue,
 # one thread writes them (several per transaction). Off (False) = the camera loop writes itself, as before.
 DB_BACKGROUND_WRITER = True
 DB_WRITE_QUEUE_MAX = 3000            # items waiting at most (~25 min of a lesson); more = overflow, kept in a file
@@ -491,7 +494,7 @@ DB_WRITE_FLUSH_SECONDS = 15          # Stop / closing the program waits at most 
 # Test isolation (Phase 1, 1 Dec 2026)
 # While the automated tests run, every database path points to a temporary folder, so a test can
 # never change the real lessons, summaries, settings or captures. As a second, hard guard,
-# web/db.py refuses to open the two files below while tests run (it stops with an error).
+# database/db.py refuses to open the two files below while tests run (it stops with an error).
 # ------------------------------------------------------------
 PROTECTED_DATABASE_PATHS = (DATABASE_PATH, DEMO_DATABASE_PATH, LEGACY_DATABASE_PATH, LEGACY_DEMO_DATABASE_PATH,
                             os.path.join(DATA_DIR, "smart_classroom.db"), os.path.join(DATA_DIR, "demo_classroom.db"))
@@ -569,11 +572,18 @@ SHOW_DEFAULT_PASSWORD_BANNER = not PORTABLE_EDITION
 # LAN mode (2026-11-22): the administrator can also switch it on in the Health page (saved in the database,
 # used at the next start). Waitress threads: each open Live Monitor keeps 1 for its camera stream.
 WEB_THREADS = 16
+# v1.4.0: how much of the camera stream may wait inside the web server for ONE slow device (Waitress default: 16 MB =
+# a phone on weak Wi-Fi could fall far behind the lesson). ~300 KB = a few pictures: it then skips pictures instead.
+WEB_BUFFER_BYTES = 300_000
+# v1.4.0: a running lesson is available to the Head of Department by itself ("Watch Live Class", view only) when the
+# lesson belongs to a class and its teacher confirmed "Students were informed". The teacher sees "Head of Department
+# is viewing" and can stop sharing a lesson. False = as before: only after the teacher presses "Share class with admin".
+AUTO_SHARE_WITH_HEAD = True
 # The camera stream for OTHER devices (by IP) is made smaller: Wi-Fi (often through a repeater) is much
 # slower than the laptop itself. The laptop's own browser still gets the full picture. Only made when asked.
 LAN_STREAM_WIDTH = 640
 LAN_STREAM_QUALITY = 60
-LAN_STREAM_MAX_FPS = 5
+LAN_STREAM_MAX_FPS = 8               # v1.4.0: 5 -> 8 (smoother on the supervisor's phone; never more than the camera loop makes)
 # Health page + AI model supervisor (admin only). It only shows and warns, nothing changes by itself.
 HEALTH_REFRESH_SECONDS = 5
 SUPERVISOR_LOW_CONFIDENCE = 0.50      # a face read whose top emotion is below 50% counts as "low confidence"
