@@ -66,7 +66,8 @@ class PagesTestCase(unittest.TestCase):
         """v1.3.1: pages that are not in the sidebar but opened from other pages (also checked)."""
         pages = {"Teacher": ["/setup#camera", f"/report/{cls.lesson}"],
                  "Head of Department": ["/setup#camera", f"/report/{cls.lesson}", "/records/department-week",
-                                        "/hod/live", f"/hod/live?session={cls.lesson}"],
+                                        "/hod/live", f"/hod/live?session={cls.lesson}",
+                                        "/live?mode=watch", "/live?mode=camera"],
                  "Viewer": [f"/report/{cls.lesson}"]}
         return pages[role]
 

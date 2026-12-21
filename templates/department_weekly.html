@@ -17,8 +17,8 @@
     <a class="btn btn-light btn-small" href="?week={{ report.next }}">{{ t("records.next_week") }}</a>
     <a class="btn btn-light btn-small" href="{{ url_for('records') }}">{{ t("report.back_to_records") }}</a>
     {# v1.4.0: the head of department's two live functions: teach with this laptop's camera, or watch a teacher #}
-    <a class="btn btn-small btn-gold" id="watch-live" href="/hod/live">{{ icons.camera() }} {{ t("hodlive.watch_button") }}</a>
-    {% if admin_on_laptop %}<a class="btn btn-small" id="my-camera" href="{{ url_for('live') }}">{{ icons.monitor_cam() }} {{ t("hodlive.my_camera") }}</a>{% endif %}
+    <a class="btn btn-small btn-gold" id="watch-live" href="{{ url_for('live', mode='watch') }}">{{ icons.camera() }} {{ t("hodlive.watch_button") }}</a>
+    {% if admin_on_laptop %}<a class="btn btn-small" id="my-camera" href="{{ url_for('live', mode='camera') }}">{{ icons.monitor_cam() }} {{ t("hodlive.my_camera") }}</a>{% endif %}
     <button class="btn btn-small" type="button" id="export-pdf">{{ t("report.export_pdf") }}</button>
   </div>
 </header>

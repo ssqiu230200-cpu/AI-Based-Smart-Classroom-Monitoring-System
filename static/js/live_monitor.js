@@ -16,6 +16,7 @@ let dismissedAlert = null;      // number of the alert the teacher dismissed
 let streaming = false;          // is the <img> showing the video stream?
 let latest = null;              // last data from the server
 let hodWasViewing = false;      // was a head of department watching at the last refresh?
+let toastedLesson = null;       // the lesson the "Head of Department is viewing" pop-up was already shown for
 
 const $ = (id) => document.getElementById(id);
 const percent = (value) => `${Math.round(value)}%`;
@@ -57,10 +58,13 @@ function render(data) {
   const viewing = document.getElementById("hod-viewing");
   if (viewing) viewing.hidden = !data.hod_viewing;
   // v1.4.0: tells the teacher ONCE when the head of department starts watching (the small notice above stays)
-  if (data.hod_viewing && !hodWasViewing && data.lesson && data.lesson.may_control && !IS_ADMIN) {
+  if (data.hod_viewing && !hodWasViewing && data.lesson && data.lesson.may_control && !IS_ADMIN
+      && toastedLesson !== data.lesson.id) {                 // once per lesson, however many viewers come and go
+    toastedLesson = data.lesson.id;
     SmartClassroom.showToast({ severity: "info", title: T("hodlive.viewing_title"), text: T("hodlive.viewing_text") });
   }
   hodWasViewing = Boolean(data.hod_viewing);
+  renderWatch(data);
   renderShare(data);
   renderHeader(data);
   renderCamera(data);
@@ -80,6 +84,35 @@ function render(data) {
   renderDonut(data.stats);
   renderEmotions(data.stats.emotion_counts);
 }
+
+// ---------------- v1.4.0: the head of department's two modes on this page ----------------
+// "Watch Live Class": a teacher's running lesson, view only (the same picture and numbers), or "No live class right
+// now". "Open My Camera" (laptop only): Start / Stop of an own lesson. Switching only changes the view.
+const HEAD_MODE = document.getElementById("head-modes") ? document.getElementById("head-modes").dataset.mode : null;
+let watchedLesson = null;
+function renderWatch(data) {
+  if (!HEAD_MODE) return;
+  const w = data.watch || {};
+  const teachersLesson = data.running && !w.own_lesson;
+  // a phone / other computer only watches - also the head of department's own lesson (the server refuses it too)
+  const watchOnly = teachersLesson || data.not_shared || !w.on_laptop || (HEAD_MODE === "watch" && !w.own_lesson);
+  document.body.classList.toggle("watch-only", watchOnly);
+  $("watch-chip").hidden = !teachersLesson;
+  const busy = HEAD_MODE === "camera" && teachersLesson ? ` — ${T("hodlive.teacher_lesson_running")}` : "";
+  $("watch-teacher").textContent = (w.teacher ? `· ${w.teacher}` : "") + busy;
+  watchedLesson = teachersLesson ? data.lesson.id : null;
+}
+function noLessonText(data) {
+  // the camera box when nothing can be shown: "No live class right now" (watch mode or a lesson that is not shared)
+  if (data.not_shared || (HEAD_MODE === "watch" && !data.running)) return T("hodlive.no_live_now");
+  return null;
+}
+window.addEventListener("pagehide", () => {               // the teacher's "viewing" notice ends at once
+  if (!watchedLesson) return;
+  fetch("/api/hod/leave", { method: "POST", keepalive: true,
+    headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+    body: JSON.stringify({ session: watchedLesson }) }).catch(() => {});
+});
 
 function setPill(kind, text) {
   // Small status text with a coloured dot: high = green, low = orange, neutral = grey
@@ -160,6 +193,8 @@ function renderCamera(data) {
   const empty = $("camera-empty");
   empty.hidden = data.running && data.camera.connected;
   empty.innerHTML = data.running ? T("live.waiting_for_the_camera") : THtml("live.session_stopped_press_start_session_to");
+  const headText = noLessonText(data);
+  if (headText) { empty.textContent = headText; empty.hidden = data.running && data.camera.connected && !data.not_shared; }
 
   const camera = data.camera;
   $("camera-info").textContent = data.running

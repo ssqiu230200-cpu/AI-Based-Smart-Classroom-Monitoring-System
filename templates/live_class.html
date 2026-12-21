@@ -20,7 +20,7 @@
   </div>
   <div class="header-buttons">
     <a class="btn btn-light btn-small" href="{{ url_for('department_weekly_page') }}">{{ t("hodlive.back") }}</a>
-    {% if admin_on_laptop %}<a class="btn btn-small" id="my-camera" href="{{ url_for('live') }}">{{ icons.monitor_cam() }} {{ t("hodlive.my_camera") }}</a>{% endif %}
+    {% if admin_on_laptop %}<a class="btn btn-small" id="my-camera" href="{{ url_for('live', mode='camera') }}">{{ icons.monitor_cam() }} {{ t("hodlive.my_camera") }}</a>{% endif %}
     <span class="pill high">{{ icons.lock() }} {{ t("hodlive.no_camera_here") }}</span>
   </div>
 </header>

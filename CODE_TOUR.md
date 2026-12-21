@@ -98,39 +98,39 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 | They point at | Open |
 |---|---|
 | Sign in | [`templates/login.html:110`](templates/login.html#L110) → [`app.py:435`](app.py#L435) |
-| Log out | [`templates/base.html:106`](templates/base.html#L106) → [`app.py:492`](app.py#L492) |
-| Start session / Stop session | [`templates/live_monitor.html:49`](templates/live_monitor.html#L49) → [`static/js/live_monitor.js:596`](static/js/live_monitor.js#L596) → [`app.py:1301`](app.py#L1301) |
-| Start a lesson (window) | [`templates/live_monitor.html:151`](templates/live_monitor.html#L151) → [`static/js/live_monitor.js:647`](static/js/live_monitor.js#L647) → [`app.py:1301`](app.py#L1301) |
-| Activity (Lecture / Group / Quiz / Video) | [`templates/live_monitor.html:33`](templates/live_monitor.html#L33) → [`static/js/live_monitor.js:675`](static/js/live_monitor.js#L675) → [`app.py:1378`](app.py#L1378) |
-| Share class with admin / Stop sharing | [`templates/live_monitor.html:44`](templates/live_monitor.html#L44) → [`static/js/live_monitor.js:980`](static/js/live_monitor.js#L980) → [`app.py:1260`](app.py#L1260) |
-| Presenting | [`templates/live_monitor.html:39`](templates/live_monitor.html#L39) → [`static/js/live_monitor.js:680`](static/js/live_monitor.js#L680) |
-| Hide labels | [`templates/live_monitor.html:186`](templates/live_monitor.html#L186) → [`static/js/live_monitor.js:720`](static/js/live_monitor.js#L720) → [`app.py:1445`](app.py#L1445) |
-| Full screen | [`templates/live_monitor.html:187`](templates/live_monitor.html#L187) → [`static/js/live_monitor.js:727`](static/js/live_monitor.js#L727) |
-| Pause capture | [`templates/live_monitor.html:23`](templates/live_monitor.html#L23) → [`static/js/live_monitor.js:125`](static/js/live_monitor.js#L125) → [`app.py:818`](app.py#L818) |
-| Ask now · F9 | [`templates/live_monitor.html:277`](templates/live_monitor.html#L277) → [`static/js/common.js:276`](static/js/common.js#L276) → [`app.py:1404`](app.py#L1404) |
-| Useful / Not useful (AI Coach tip) | [`static/js/live_monitor.js:312`](static/js/live_monitor.js#L312) → [`core/ai_coach.py:144`](core/ai_coach.py#L144) |
-| Export CSV (Records) | [`templates/records.html:44`](templates/records.html#L44) → [`app.py:667`](app.py#L667) → [`web/lesson_report.py:188`](web/lesson_report.py#L188) |
+| Log out | [`templates/base.html:99`](templates/base.html#L99) → [`app.py:492`](app.py#L492) |
+| Start session / Stop session | [`templates/live_monitor.html:56`](templates/live_monitor.html#L56) → [`static/js/live_monitor.js:631`](static/js/live_monitor.js#L631) → [`app.py:1324`](app.py#L1324) |
+| Start a lesson (window) | [`templates/live_monitor.html:158`](templates/live_monitor.html#L158) → [`static/js/live_monitor.js:682`](static/js/live_monitor.js#L682) → [`app.py:1324`](app.py#L1324) |
+| Activity (Lecture / Group / Quiz / Video) | [`templates/live_monitor.html:40`](templates/live_monitor.html#L40) → [`static/js/live_monitor.js:710`](static/js/live_monitor.js#L710) → [`app.py:1401`](app.py#L1401) |
+| Share class with admin / Stop sharing | [`templates/live_monitor.html:51`](templates/live_monitor.html#L51) → [`static/js/live_monitor.js:1015`](static/js/live_monitor.js#L1015) → [`app.py:1283`](app.py#L1283) |
+| Presenting | [`templates/live_monitor.html:46`](templates/live_monitor.html#L46) → [`static/js/live_monitor.js:715`](static/js/live_monitor.js#L715) |
+| Hide labels | [`templates/live_monitor.html:193`](templates/live_monitor.html#L193) → [`static/js/live_monitor.js:755`](static/js/live_monitor.js#L755) → [`app.py:1468`](app.py#L1468) |
+| Full screen | [`templates/live_monitor.html:194`](templates/live_monitor.html#L194) → [`static/js/live_monitor.js:762`](static/js/live_monitor.js#L762) |
+| Pause capture | [`templates/live_monitor.html:32`](templates/live_monitor.html#L32) → [`static/js/live_monitor.js:158`](static/js/live_monitor.js#L158) → [`app.py:824`](app.py#L824) |
+| Ask now · F9 | [`templates/live_monitor.html:284`](templates/live_monitor.html#L284) → [`static/js/common.js:276`](static/js/common.js#L276) → [`app.py:1427`](app.py#L1427) |
+| Useful / Not useful (AI Coach tip) | [`static/js/live_monitor.js:347`](static/js/live_monitor.js#L347) → [`core/ai_coach.py:144`](core/ai_coach.py#L144) |
+| Export CSV (Records) | [`templates/records.html:44`](templates/records.html#L44) → [`app.py:673`](app.py#L673) → [`web/lesson_report.py:188`](web/lesson_report.py#L188) |
 | Export as PDF | [`templates/lesson_report.html:18`](templates/lesson_report.html#L18) → [`static/js/lesson_report.js:19`](static/js/lesson_report.js#L19) |
 | Yes, correct / No, wrong (Review) | [`templates/review.html:137`](templates/review.html#L137) → [`web/capture_pages.py:283`](web/capture_pages.py#L283) |
-| Save changes (Settings) | [`templates/settings.html:426`](templates/settings.html#L426) → [`static/js/settings.js:105`](static/js/settings.js#L105) → [`app.py:952`](app.py#L952) |
-| Change password | [`templates/settings.html:54`](templates/settings.html#L54) → [`app.py:1026`](app.py#L1026) |
-| Check camera | [`templates/_setup_camera.html:8`](templates/_setup_camera.html#L8) → [`app.py:1086`](app.py#L1086) |
-| LAN mode switch + QR code | [`templates/system_health.html:145`](templates/system_health.html#L145) → [`app.py:654`](app.py#L654) → [`web/phone.py:43`](web/phone.py#L43) |
+| Save changes (Settings) | [`templates/settings.html:426`](templates/settings.html#L426) → [`static/js/settings.js:105`](static/js/settings.js#L105) → [`app.py:958`](app.py#L958) |
+| Change password | [`templates/settings.html:54`](templates/settings.html#L54) → [`app.py:1032`](app.py#L1032) |
+| Check camera | [`templates/_setup_camera.html:8`](templates/_setup_camera.html#L8) → [`app.py:1092`](app.py#L1092) |
+| LAN mode switch + QR code | [`templates/system_health.html:145`](templates/system_health.html#L145) → [`app.py:660`](app.py#L660) → [`web/phone.py:43`](web/phone.py#L43) |
 
 ### Head of Department (role “Administrator”)
 
 | They point at | Open |
 |---|---|
-| Watch Live Class (button) | [`templates/department_weekly.html:20`](templates/department_weekly.html#L20) → [`app.py:593`](app.py#L593) |
-| Choose a class to watch | [`templates/live_class.html:38`](templates/live_class.html#L38) → [`static/js/live_class.js:35`](static/js/live_class.js#L35) → [`web/hod_live.py:86`](web/hod_live.py#L86) |
-| The numbers of the watched lesson | [`static/js/live_class.js:151`](static/js/live_class.js#L151) → [`app.py:604`](app.py#L604) → [`web/hod_live.py:99`](web/hod_live.py#L99) |
-| The same camera picture for everybody | [`app.py:1456`](app.py#L1456) → [`app.py:1497`](app.py#L1497) → [`core/engine.py:383`](core/engine.py#L383) |
+| Watch Live Class (mode of the Live Monitor) | [`templates/department_weekly.html:20`](templates/department_weekly.html#L20) → [`templates/live_monitor.html:16`](templates/live_monitor.html#L16) → [`static/js/live_monitor.js:93`](static/js/live_monitor.js#L93) → [`app.py:500`](app.py#L500) |
+| Watching: the same numbers, view only | [`app.py:1186`](app.py#L1186) → [`static/css/common.css:1260`](static/css/common.css#L1260) |
+| Stop sharing hides the lesson | [`app.py:1221`](app.py#L1221) → [`core/engine.py:451`](core/engine.py#L451) |
+| The same camera picture for everybody | [`app.py:1479`](app.py#L1479) → [`app.py:1520`](app.py#L1520) → [`core/engine.py:383`](core/engine.py#L383) |
 | Which lessons are available by themselves | [`web/hod_live.py:66`](web/hod_live.py#L66) → [`config.py:581`](config.py#L581) |
-| “Head of Department is viewing” (teacher) | [`templates/live_monitor.html:19`](templates/live_monitor.html#L19) → [`web/hod_live.py:42`](web/hod_live.py#L42) |
-| Open My Camera (laptop only) | [`templates/department_weekly.html:21`](templates/department_weekly.html#L21) → [`app.py:500`](app.py#L500) |
+| “Head of Department is viewing” (teacher) | [`templates/live_monitor.html:26`](templates/live_monitor.html#L26) → [`web/hod_live.py:42`](web/hod_live.py#L42) |
+| Open My Camera (laptop only) | [`templates/department_weekly.html:21`](templates/department_weekly.html#L21) → [`templates/live_monitor.html:18`](templates/live_monitor.html#L18) → [`app.py:500`](app.py#L500) |
 | On a phone: no camera, no Start / Stop | [`app.py:203`](app.py#L203) → [`app.py:226`](app.py#L226) |
-| Add teacher / Add class | [`templates/manage_teachers.html:17`](templates/manage_teachers.html#L17) → [`app.py:1928`](app.py#L1928) → [`app.py:1946`](app.py#L1946) |
-| Capture allowed (per class) | [`templates/manage_teachers.html:67`](templates/manage_teachers.html#L67) → [`app.py:802`](app.py#L802) |
+| Add teacher / Add class | [`templates/manage_teachers.html:17`](templates/manage_teachers.html#L17) → [`app.py:1951`](app.py#L1951) → [`app.py:1969`](app.py#L1969) |
+| Capture allowed (per class) | [`templates/manage_teachers.html:67`](templates/manage_teachers.html#L67) → [`app.py:808`](app.py#L808) |
 | Department weekly report | [`templates/department_weekly.html:26`](templates/department_weekly.html#L26) → [`web/weekly.py:156`](web/weekly.py#L156) |
 
 ### Who may do what (roles)
@@ -142,14 +142,14 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 | Must be signed in / must be admin | [`app.py:85`](app.py#L85) → [`app.py:98`](app.py#L98) |
 | A teacher sees only their own data | [`app.py:109`](app.py#L109) |
 | A Viewer cannot change anything | [`app.py:176`](app.py#L176) |
-| Only the lesson's teacher controls it | [`app.py:1240`](app.py#L1240) |
+| Only the lesson's teacher controls it | [`app.py:1263`](app.py#L1263) |
 | Menu items per role | [`templates/base.html:49`](templates/base.html#L49) |
 
 ### AI and algorithms
 
 | They point at | Open |
 |---|---|
-| Camera loop (the main AI loop) | [`core/engine.py:526`](core/engine.py#L526) |
+| Camera loop (the main AI loop) | [`core/engine.py:539`](core/engine.py#L539) |
 | Face detection (YuNet) | [`models/detector.py:70`](models/detector.py#L70) → [`models/yunet_fast.py:39`](models/yunet_fast.py#L39) |
 | Small faces at the back (tiles) | [`models/detector.py:132`](models/detector.py#L132) |
 | Emotion model (my CNNs) | [`models/classifier.py:139`](models/classifier.py#L139) → [`config.py:75`](config.py#L75) |

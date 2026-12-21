@@ -47,14 +47,7 @@
     <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="sidebar-nav">{{ icons.menu() }} {{ t("common.menu") }}</button>
 
     <nav class="nav" id="sidebar-nav">
-      {# v1.4.0: a head of department on another device only watches - no Live Monitor (camera, Start / Stop) there #}
-      {% if not is_admin or admin_on_laptop or admin_on_laptop is not defined %}
-      <a href="{{ url_for('live') }}" class="{{ 'active' if page == 'live' }}">{{ icons.pulse() }} {{ t("common.live_monitor") }}</a>
-      {% endif %}
-      {# v1.3.1: the head of department watches the teacher's running lesson here (view only, also on a phone) #}
-      {% if is_admin %}
-        <a href="{{ url_for('hod_live_page') }}" class="{{ 'active' if page == 'hod_live' }}">{{ icons.camera() }} {{ t("hodlive.watch_button") }}</a>
-      {% endif %}
+      <a href="{{ url_for('live') }}" class="{{ 'active' if page in ('live', 'hod_live') }}">{{ icons.pulse() }} {{ t("common.live_monitor") }}</a>
       <a href="{{ url_for('alerts') }}" class="{{ 'active' if page == 'alerts' }}">
         {{ icons.bell() }} {{ t("common.alerts") }}
         <span class="badge" id="alert-badge" {% if not active_alerts %}hidden{% endif %}>{{ active_alerts }}</span>

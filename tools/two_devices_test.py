@@ -51,10 +51,15 @@ NO_CAMERA = """window.__cameraAsked = 0; if (navigator.mediaDevices) { const f =
 class TimedCamera:
     """1280 x 720 pictures at 10 per second (what the W6 webcam gives), with the time code at the top."""
 
+    unplugged = False                     # True = like pulling the USB cable (read fails until it is plugged in again)
+
     def __init__(self, picture):
         self.picture, self.next = picture, time.perf_counter()
 
     def read(self):
+        if TimedCamera.unplugged:
+            time.sleep(0.1)
+            return False, None
         time.sleep(max(0, self.next - time.perf_counter()))
         self.next = max(self.next + 0.1, time.perf_counter() - 0.05)
         frame, code = self.picture.copy(), int(time.time() * 1000) % WRAP
@@ -181,6 +186,8 @@ def delay_test():
 
     def measure(pages, seconds):
         before, t0 = dict(count), time.time()
+        if not pages:
+            time.sleep(seconds)
         seen = {name: [] for name, _, _ in pages}
         while time.time() - t0 < seconds:
             for name, page, image in pages:
@@ -190,10 +197,23 @@ def delay_test():
             time.sleep(0.05)
         span = time.time() - t0
         n = {k: count[k] - before[k] for k in count}
-        return {"fps": round(n["pictures"] / span, 1), "detections_per_picture": round(n["detect"] / n["pictures"], 2),
-                "cnn_runs_per_picture": round(n["cnn"] / n["pictures"], 2),
+        pictures = max(n["pictures"], 1)
+        return {"fps": round(n["pictures"] / span, 1), "detections_per_picture": round(n["detect"] / pictures, 2),
+                "cnn_runs_per_picture": round(n["cnn"] / pictures, 2),
                 "delay_camera_to_screen": {k: summary(v) for k, v in seen.items() if v}}
 
+    try:
+        run_scenarios(result, engine, measure)
+    finally:
+        engine.stop_session()
+        print(json.dumps(result, indent=1, ensure_ascii=False))
+        os.makedirs("results/lan", exist_ok=True)
+        with open("results/lan/two_devices_v140.json", "w", encoding="utf-8") as f:
+            json.dump(result, f, indent=1, ensure_ascii=False)
+
+
+def run_scenarios(result, engine, measure):
+    from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser, laptop, _, teacher, iphone = devices(p)
         start_lesson(teacher, laptop)
@@ -202,18 +222,39 @@ def delay_test():
         result["teacher_alone"] = measure([("laptop", teacher, "camera-img")], 10)
         phone = iphone()
         phone.goto(phone.url.split("/_test")[0] + "/records/department-week")
-        phone.click("#watch-live")
-        phone.click(".hod-choice")
-        wait_until(phone, "document.getElementById('hod-video').naturalWidth > 0", 30)
+        phone.click("#watch-live")                                   # = the Live Monitor in "Watch Live Class" mode
+        wait_until(phone, "document.getElementById('camera-img').naturalWidth > 0", 30)
         time.sleep(3)
-        result["teacher_and_phone"] = measure([("laptop", teacher, "camera-img"), ("phone", phone, "hod-video")], 12)
+        result["phone_page"] = phone.url.split(":" + str(PORT))[-1]
+        result["teacher_and_phone"] = measure([("laptop", teacher, "camera-img"), ("phone", phone, "camera-img")], 12)
         result["teacher_sees_viewing_notice"] = teacher.is_visible("#hod-viewing")
-        same = teacher.inner_text("#kpi-students"), phone.inner_text("#hod-faces")
-        result["face_count_laptop_phone"] = same
+        result["phone_has_no_controls"] = not any(phone.is_visible(s) for s in ("#session-btn", "#activity", "#labels-btn"))
+        # a second Head of Department browser on the laptop (scenario 3), watching the same lesson
+        head_view = browser.new_context(viewport={"width": 1440, "height": 900}).new_page()
+        head_view.goto(laptop + "/_test_login?as=head")
+        head_view.goto(laptop + "/live?mode=watch")
+        wait_until(head_view, "document.getElementById('camera-img').naturalWidth > 0", 30)
+        result["laptop_head_has_no_controls"] = not head_view.is_visible("#session-btn")
+        same = []
+        for _ in range(10):                                         # the three pages read the same second
+            numbers = [page.evaluate("fetch('/api/live').then(r => r.json()).then(d => [d.stats.total, d.stats.engagement_pct, JSON.stringify(d.stats.emotion_counts)])")
+                       for page in (teacher, head_view, phone)]
+            if numbers[0] == numbers[1] == numbers[2]:
+                same = numbers[0]
+                break
+            time.sleep(0.3)
+        result["same_numbers_teacher_head_phone"] = {"faces": same[0], "engagement_pct": round(same[1], 1),
+                                                     "emotion_counts": json.loads(same[2])} if same else "differed"
         result["phone_camera_requests"] = phone.evaluate("window.__cameraAsked")
         post = "([u, b]) => fetch(u, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Requested-With': 'fetch'}, body: JSON.stringify(b)}).then(r => r.status)"
         result["phone_refused"] = {u: phone.evaluate(post, [u, {}]) for u in
                                    ("/api/session/start", "/api/session/stop", "/api/camera/source", "/api/camera/test")}
+        # closing the viewers never stops the teacher's camera (scenario 7)
+        phone.context.close()
+        head_view.context.close()
+        time.sleep(10)
+        result["teacher_lesson_after_viewers_closed"] = {"running": engine.running,
+                                                         "pictures_still_coming": measure([], 3)["fps"] > 0}
         # the head of department on the LAPTOP: may not interrupt the teacher ...
         head = browser.new_context(viewport={"width": 1440, "height": 900}).new_page()
         head.goto(laptop + "/_test_login?as=head")
@@ -223,24 +264,40 @@ def delay_test():
         teacher.wait_for_url("**/report/*", timeout=20000)
         # ... and teaches with the laptop's camera when it is free
         head.goto(laptop + "/records/department-week")
-        head.click("#my-camera")
-        start_lesson(head, laptop, class_id=2)
+        head.click("#my-camera")                                       # = the Live Monitor in "Open My Camera" mode
+        head.click("#session-btn")
+        wait_until(head, "document.getElementById('class-dialog').open", 10)
+        head.select_option("#class-select", "2")
+        head.click("#class-start")
         wait_until(head, "Number(document.getElementById('kpi-students').textContent) > 0", 30)
         own = {"class": head.inner_text("#class-name"), "faces": head.inner_text("#kpi-students"),
                "engagement": head.inner_text("#kpi-engagement")}
         head.click("#session-btn")
         head.wait_for_url("**/report/*", timeout=20000)
         result["head_own_camera"] = {**own, "report_opened": True}
+        # scenario 10: the camera is lost (cable) and comes back; then a new lesson after Stop - the picture returns
+        start_lesson(teacher, laptop)
+        wait_until(teacher, "document.getElementById('camera-img').naturalWidth > 0", 30)
+        TimedCamera.unplugged = True
+        time.sleep(4)
+        lost = teacher.is_visible("#camera-problem")
+        TimedCamera.unplugged = False
+        time.sleep(5)
+        back = measure([("laptop", teacher, "camera-img")], 4)
+        result["camera_unplugged_and_back"] = {"problem_shown": lost, "fps_after": back["fps"],
+                                               "picture_after": bool(back["delay_camera_to_screen"])}
+        teacher.click("#session-btn")
+        teacher.wait_for_url("**/report/*", timeout=20000)
+        start_lesson(teacher, laptop)
+        wait_until(teacher, "document.getElementById('camera-img').naturalWidth > 0", 30)
+        result["picture_after_stop_and_new_start"] = True
+        teacher.click("#session-btn")
+        teacher.wait_for_url("**/report/*", timeout=20000)       # the lesson is saved before the test ends
         browser.close()
-    engine.stop_session()
-    print(json.dumps(result, indent=1, ensure_ascii=False))
-    os.makedirs("results/lan", exist_ok=True)
-    with open("results/lan/two_devices_v140.json", "w", encoding="utf-8") as f:
-        json.dump(result, f, indent=1, ensure_ascii=False)
 
 
 PHONE_PAGES = [("home", "/records/department-week"), ("watch_live_class", "/hod/live"), ("live_class", None),
-               ("records", "/records"), ("alerts", "/alerts"), ("system_health", "/health"), ("settings", "/settings"),
+               ("records", "/records"), ("live_monitor_watch", "/live?mode=watch"), ("alerts", "/alerts"), ("system_health", "/health"), ("settings", "/settings"),
                ("ai_model", "/model"), ("manage", "/manage"), ("setup", "/setup")]
 
 
@@ -254,7 +311,7 @@ def screens(out):
     with sync_playwright() as p:
         browser, laptop, mobile, teacher, iphone = devices(p)
         first = iphone()
-        first.goto(mobile + "/hod/live")
+        first.goto(mobile + "/live?mode=watch")
         time.sleep(1)
         first.screenshot(path=os.path.join(out, "phone_390_no_live_class.png"))
         start_lesson(teacher, laptop)
@@ -265,9 +322,11 @@ def screens(out):
                 if path:
                     page.goto(mobile + path)
                     time.sleep(1.5)
-                else:                                                # from the list, as the supervisor does it
+                else:                                                # the old view page of one lesson (still there)
                     page.goto(mobile + "/hod/live")
-                    page.click(".hod-choice")
+                    page.goto(mobile + "/api/hod/live")
+                    lesson = json.loads(page.inner_text("body"))["classes"][0]["session_id"]
+                    page.goto(mobile + f"/hod/live?session={lesson}")
                     wait_until(page, "document.getElementById('hod-video').naturalWidth > 0", 20)
                     time.sleep(2.5)
                 extra = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
@@ -280,19 +339,18 @@ def screens(out):
                 page.click("#menu-btn")
                 page.screenshot(path=os.path.join(out, "phone_390_menu.png"))
                 # both devices in the same second
-                page.goto(mobile + "/hod/live")
-                page.click(".hod-choice")
-                wait_until(page, "document.getElementById('hod-video').naturalWidth > 0", 20)
+                page.goto(mobile + "/live?mode=watch")
+                wait_until(page, "document.getElementById('camera-img').naturalWidth > 0", 20)
                 time.sleep(3)
                 page.screenshot(path=os.path.join(out, "same_lesson_phone.png"), full_page=True)
                 teacher.screenshot(path=os.path.join(out, "same_lesson_teacher.png"), full_page=True)
         head = browser.new_context(viewport={"width": 1440, "height": 900}).new_page()
         head.goto(laptop + "/_test_login?as=head")
-        for name, path in (("home", "/records/department-week"), ("watch_live_class", "/hod/live")):
+        for name, path in (("home", "/records/department-week"), ("open_my_camera_mode", "/live?mode=camera")):
             head.goto(laptop + path)
             time.sleep(2)
             head.screenshot(path=os.path.join(out, f"laptop_head_{name}.png"))
-        head.click(".hod-choice")
+        head.goto(laptop + "/live?mode=watch")
         time.sleep(4)
         head.screenshot(path=os.path.join(out, "same_lesson_head_laptop.png"), full_page=True)
         browser.close()

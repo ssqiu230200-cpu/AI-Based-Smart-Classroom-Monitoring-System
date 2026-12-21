@@ -49,9 +49,9 @@ Internet addresses are always refused.
 
 1. Scan the QR code in your black window with the phone or laptop camera, or type the address into the browser.
 2. Sign in as **Administrator / Head of Department** (existing account).
-3. The Department weekly report opens. Press the gold button **Watch Live Class**.
-4. Your class appears by itself as soon as you start a lesson (you do not need to press Share). Press **Watch Live Class**
-   on the class.
+3. The Department weekly report opens. Press the gold button **Watch Live Class**. The Live Monitor opens in
+   "Watch Live Class" mode: "No live class right now" until you start a lesson.
+4. Your lesson appears by itself as soon as you start it (you do not need to press Share).
 5. The supervisor sees the **same camera picture** as your screen, with boxes and emotion labels, and the face count,
    engagement, seven-emotion mix, alerts, timeline and lesson details, refreshed every second. It works the same on an
    iPhone in Safari.

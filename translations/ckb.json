@@ -756,6 +756,7 @@
  "hodlive.started": "دەستی پێکرد",
  "hodlive.status": "دۆخ",
  "hodlive.teacher": "مامۆستا",
+ "hodlive.teacher_lesson_running": "وانەی مامۆستایەک لەسەر ئەم لاپتۆپە بەڕێوە دەچێت. کامێراکەت دەتوانێت دوای کۆتایی هاتنی دەست پێبکات.",
  "hodlive.threshold": "سنووری ئاگاداری {pct}%",
  "hodlive.time": "کات",
  "hodlive.timeline": "هێڵی کاتی بەشداری",

@@ -48,14 +48,18 @@ class Devices(TwoDevices):
 
 
 class TestMenuAndPage(Devices):
-    def test_live_class_in_the_admin_menu_only(self):
-        self.assertIn('href="/hod/live"', self.hod.get("/records").data.decode())
-        self.assertNotIn('href="/hod/live"', self.teacher.get("/records").data.decode())
+    def test_watch_live_class_is_a_mode_of_the_live_monitor(self):
+        """v1.4.0: fewer pages - the head of department's Live Monitor has the two modes; a teacher's has none."""
+        self.assertEqual(self.hod.get("/hod/live").headers["Location"], "/live?mode=watch")
+        page = self.hod.get("/live?mode=watch").data.decode()
+        self.assertIn('id="head-modes" data-mode="watch"', page)
+        self.assertIn('id="my-camera"', page)
+        self.assertNotIn('id="head-modes"', self.teacher.get("/live").data.decode())
 
     def test_no_live_class_right_now(self):
-        page = self.hod.get("/hod/live").data.decode()
-        self.assertIn('id="hod-none"', page)
-        self.assertIn('data-session=""', page)
+        data = self.hod.get("/api/live").get_json()
+        self.assertFalse(data["running"])
+        self.assertTrue(data["watch"]["head"])
 
     def test_running_lesson_is_listed_and_opens_with_the_camera_picture(self):
         lesson = self.start_lesson()
@@ -73,14 +77,26 @@ class TestMenuAndPage(Devices):
 
 
     def test_two_functions_for_the_admin_on_the_laptop_only_watching_on_a_phone(self):
-        for path in ("/records/department-week", "/hod/live"):
+        for path in ("/records/department-week", "/live?mode=camera"):
             self.assertIn('id="my-camera"', self.hod.get(path).data.decode(), path)
             self.assertNotIn('id="my-camera"', self.phone.get(path).data.decode(), path)
-        self.assertIn('id="watch-live"', self.hod.get("/live").data.decode())
         self.assertIn('id="watch-live"', self.phone.get("/records/department-week").data.decode())
-        answer = self.phone.get("/live")                          # no Start / Stop page on a phone
-        self.assertEqual((answer.status_code, answer.headers["Location"]), (302, "/hod/live"))
-        self.assertEqual(self.teacher.get("/live").status_code, 200)
+        self.assertIn('data-mode="watch"', self.phone.get("/live?mode=camera").data.decode())   # a phone only watches
+        self.assertFalse(self.phone.get("/api/live").get_json()["watch"]["on_laptop"])
+        self.assertTrue(self.hod.get("/api/live").get_json()["watch"]["on_laptop"])
+
+    def test_watching_in_the_live_monitor(self):
+        lesson = self.start_lesson()
+        data = self.phone.get("/api/live").get_json()
+        self.assertTrue(data["running"])
+        self.assertFalse(data["watch"]["own_lesson"])
+        self.assertEqual(data["stats"]["total"], self.teacher.get("/api/live").get_json()["stats"]["total"])
+        self.assertTrue(self.teacher.get("/api/live").get_json()["hod_viewing"])         # the teacher is told
+        self.assertEqual(self.phone.get("/video_feed").status_code, 200)
+        # closing the viewer never stops the teacher's lesson
+        self.phone.post("/api/hod/leave", json={"session": lesson}, headers=FETCH)
+        self.assertFalse(self.teacher.get("/api/live").get_json()["hod_viewing"])
+        self.assertTrue(self.engine.running)
 
 
 class TestOtherDevicesOnlyWatch(Devices):
@@ -194,7 +210,12 @@ class TestShareClassWithAdmin(Devices):
         self.assertFalse(view["running"])
         self.assertFalse(view["ended"])                                          # not "ended": just not shared
         self.assertNotIn("stats", view)
-        self.assertIn('data-session=""', self.hod.get("/hod/live").data.decode())
+        live = self.hod.get("/api/live").get_json()                             # v1.4.0: the Live Monitor too
+        self.assertTrue(live["not_shared"])
+        self.assertFalse(live["running"])
+        self.assertEqual((live["students"], live["stats"]["total"], live["history"], live["alerts"]), ([], 0, [], []))
+        self.assertIsNone(live["coach"]["latest"])
+        self.assertFalse(self.teacher.get("/api/live").get_json()["hod_viewing"])  # not watching what is not shared
         self.assertEqual(self.hod.get("/video_feed").status_code, 403)           # no camera picture either
 
     def test_share_on_then_stop_sharing(self):

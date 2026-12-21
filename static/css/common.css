@@ -1256,6 +1256,11 @@ body.presenting .assistant { display: none; }
 /* Viewer account (read-only): buttons that change something are hidden; forms are disabled (fieldset).
    The server refuses the changes anyway (app.py viewers_only_look). */
 body.viewer [data-edit] { display: none !important; }
+/* v1.4.0: the head of department watching a teacher's lesson (or "Watch Live Class" with no lesson): nothing that changes it */
+body.watch-only [data-edit], body.watch-only #share-btn, body.watch-only #reset-filters { display: none !important; }
+.head-modes { margin: 10px 0 4px; }
+.head-modes .filter { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.head-modes .filter svg { width: 15px; height: 15px; }
 .read-only { border: 0; padding: 0; margin: 0; min-width: 0; }
 .read-only[disabled] input, .read-only[disabled] select, .read-only[disabled] textarea,
 .read-only[disabled] button { cursor: not-allowed; opacity: 0.6; }

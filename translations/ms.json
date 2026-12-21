@@ -756,6 +756,7 @@
  "hodlive.started": "Bermula",
  "hodlive.status": "Status",
  "hodlive.teacher": "Guru",
+ "hodlive.teacher_lesson_running": "Pelajaran seorang guru sedang berjalan pada komputer riba ini. Kamera anda boleh bermula selepas ia tamat.",
  "hodlive.threshold": "Had amaran {pct}%",
  "hodlive.time": "Masa",
  "hodlive.timeline": "Garis masa penglibatan",

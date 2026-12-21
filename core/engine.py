@@ -448,6 +448,19 @@ class BaseEngine:
                 },
             }
 
+    def snapshot_template(self):
+        """v1.4.0: the snapshot of a page with NO lesson (same keys, empty values) - what a head of department gets
+        while a teacher's lesson is not shared. Nothing of the running lesson is in it."""
+        empty = {**self.snapshot(), "running": False, "session_start": None, "session_end": None,
+                 "stats": {k: v for k, v in class_stats([]).items() if k != "low_emotion_counts"},
+                 "students": [], "active_alert": None, "alerts": [], "history": [], "suggestions": None,
+                 "ai_coach": None, "insights": {"current": [], "recent": []}, "class_name": "",
+                 "latency_ms": 0}
+        empty["camera"] = {**empty["camera"], "connected": False, "fps": 0, "delay_ms": 0, "resolution": None}
+        empty["coach"] = {**empty["coach"], "latest": None, "recent": []}
+        empty["instant"] = {**empty["instant"], "latest": None, "count": 0}
+        return empty
+
     def student_now(self, anon_id):
         """Observer study: the system's current answer for one anonymous student (or None if not in view)."""
         with self.lock:

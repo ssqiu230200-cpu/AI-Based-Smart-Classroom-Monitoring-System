@@ -76,14 +76,15 @@ class TwoDevices(unittest.TestCase):
 
 class TestHodLivePage(TwoDevices):
     def test_page_is_for_the_head_of_department_only(self):
-        self.assertEqual(self.hod.get("/hod/live").status_code, 200)
+        self.assertEqual(self.hod.get("/hod/live").status_code, 302)            # v1.4.0: a mode of the Live Monitor
+        self.assertEqual(self.hod.get("/hod/live?session=1").status_code, 200)
         self.assertIn(self.teacher.get("/hod/live").status_code, (302, 403))
         self.assertIn(self.teacher.get("/api/hod/live").status_code, (302, 401, 403))
 
     def test_view_only_no_camera_no_controls(self):
         page = self.hod.get("/hod/live?session=1").data.decode()
         page = re.sub(r"<script.*?</script>", "", page, flags=re.S)    # all texts are also sent as window.I18N
-        self.assertIn("live_class.js", self.hod.get("/hod/live").data.decode())
+        self.assertIn("live_class.js", self.hod.get("/hod/live?session=1").data.decode())
         # v1.3.1 Live class: the teacher's camera picture is shown (the same /video_feed), but never this device's
         # camera, no Start / Stop and no capture controls
         for forbidden in ("getUserMedia", "/api/session/", 'id="start-session"', 'id="stop-session"', "capture"):
@@ -97,7 +98,7 @@ class TestHodLivePage(TwoDevices):
 
     def test_button_on_the_department_dashboard(self):
         page = self.hod.get("/records/department-week").data.decode()
-        self.assertIn('href="/hod/live"', page)
+        self.assertIn('href="/live?mode=watch"', page)
 
     def test_no_class_running(self):
         self.assertEqual(self.hod.get("/api/hod/live").get_json()["classes"], [])

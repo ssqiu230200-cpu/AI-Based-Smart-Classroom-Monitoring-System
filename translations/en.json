@@ -756,6 +756,7 @@
  "hodlive.started": "Started",
  "hodlive.status": "Status",
  "hodlive.teacher": "Teacher",
+ "hodlive.teacher_lesson_running": "A teacher's lesson is running on this laptop. Your camera can start when it has ended.",
  "hodlive.threshold": "Alert threshold {pct}%",
  "hodlive.time": "Time",
  "hodlive.timeline": "Engagement timeline",

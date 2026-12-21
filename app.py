@@ -498,11 +498,15 @@ def logout():
 @app.route("/live")
 @login_required
 def live():
-    # v1.4.0: the Live Monitor (camera, Start / Stop) is for the laptop. A head of department on a phone or another
-    # computer only watches: the same address opens "Watch Live Class" there.
-    if db.is_admin(g.user) and not from_this_laptop():
-        return redirect(url_for("hod_live_page"))
+    # v1.4.0: the head of department has two modes on this page: ?mode=watch ("Watch Live Class", view only) and
+    # ?mode=camera ("Open My Camera", own lesson, only on the laptop that runs the dashboard). Changing the mode only
+    # changes the view - it never starts or stops a lesson. Other devices always watch.
     engine = get_engine()
+    head_mode = None
+    if db.is_admin(g.user):
+        head_mode = request.args.get("mode") if request.args.get("mode") in ("watch", "camera") else "watch"
+        if not from_this_laptop():
+            head_mode = "watch"
     return render_template("live_monitor.html", page="live", class_name=engine.class_name,
                            # "Share class with admin" button: only a teacher shares (not the admin, not the viewer)
                            share=not (db.is_viewer(g.user) or db.is_admin(g.user)),
@@ -511,7 +515,7 @@ def live():
                            capture_on=capture_rules.is_enabled() and not engine.is_demo,
                            # the lesson checkbox can be ticked only if "Students were informed" is ticked
                            # (the Start dialog asks /api/students-informed again every time it opens)
-                           students_informed=db.students_informed_for(g.user))
+                           students_informed=db.students_informed_for(g.user), head_mode=head_mode)
 
 
 @app.route("/api/students-informed", methods=["GET", "POST"])
@@ -595,6 +599,8 @@ def hod_live_page():
     right now" when there is none); with ?session=ID that lesson VIEW ONLY, as the teacher sees it on the Live
     Monitor - the same camera picture (/video_feed, made once by the laptop) and the same numbers (web/hod_live.py)."""
     session_id = request.args.get("session", type=int)
+    if session_id is None:              # v1.4.0: one page fewer - "Watch Live Class" is a mode of the Live Monitor
+        return redirect(url_for("live", mode="watch"))
     return render_template("live_class.html", page="hod_live", session_id=session_id,
                            levels=ENGAGEMENT_MAP, emotions=EMOTIONS)
 
@@ -1196,11 +1202,28 @@ def api_live():
     # may change it (its teacher or the head of department). Numbers only; the page itself is unchanged.
     data["lesson"] = {"id": running_lesson_id(engine), "may_control": controls_running_lesson(engine)}
     # v1.3.0: "Head of Department is viewing" while a HoD has this lesson open (/hod/live)
-    data["hod_viewing"] = hod_live.viewing(running_lesson_id(engine))
     data["shared"] = hod_live.is_shared(engine)       # "Share class with admin" is on
+    # v1.4.0 (one Live Monitor, two modes for the head of department): watching a teacher's lesson = view only
+    watching = db.is_admin(g.user) and engine.running and not data["lesson"]["may_control"]
+    if watching and data["shared"]:
+        hod_live.seen(data["lesson"]["id"], g.user["id"])        # the teacher sees "Head of Department is viewing"
+    elif watching:
+        data = not_shared_view(data)                             # "Stop sharing": nothing of the lesson is sent
+    data["hod_viewing"] = hod_live.viewing(running_lesson_id(engine))
+    data["watch"] = {"head": db.is_admin(g.user), "own_lesson": data["lesson"]["may_control"] and engine.running,
+                     "on_laptop": from_this_laptop(),
+                     "teacher": hod_live.teacher_name(engine) if watching and data["shared"] else None}
     response = jsonify(data)
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+def not_shared_view(data):
+    """What a head of department's Live Monitor gets while a teacher's lesson runs that is NOT shared: the empty
+    page of "no lesson" - no picture, no numbers, no students, no messages (the teacher pressed "Stop sharing")."""
+    idle = get_engine().snapshot_template()
+    return {**idle, "running": False, "not_shared": True, "lesson": {"id": None, "may_control": False},
+            "shared": False, "capture_panel": data.get("capture_panel"), "lesson_summary": None}
 
 
 @app.route("/api/alerts")

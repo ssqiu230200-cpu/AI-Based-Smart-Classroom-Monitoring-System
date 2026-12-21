@@ -3,6 +3,18 @@
 All three editions (original project, portable edition, public repository) carry the same version number
 (`VERSION`). Earlier versions are described in the git history and the tags.
 
+## 1.4.1 (2026-12-22)
+
+### One Live Monitor, fewer pages
+- The Head of Department's "Watch Live Class" and "Open My Camera" are now two MODES of the existing Live Monitor
+  (same cards, same picture). Switching the mode only changes the view: it never starts or stops a lesson.
+  Watch mode: a teacher's running lesson, view only, or "No live class right now". Open My Camera (laptop only): an
+  own lesson; while a teacher's lesson runs it says so and cannot start. `/hod/live` now opens the Live Monitor.
+- "Stop sharing" now also hides the lesson from the Head of Department's Live Monitor (no picture, no numbers).
+- The teacher's "Head of Department is viewing" pop-up appears once per lesson.
+- Checked with a simulated camera: camera lost and back, new lesson after Stop, viewers closed - the teacher's
+  camera keeps running (`tools/two_devices_test.py`).
+
 ## 1.4.0 (2026-12-21)
 
 ### Head of Department: two clear functions

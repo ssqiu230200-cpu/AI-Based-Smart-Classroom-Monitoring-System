@@ -70,6 +70,11 @@ def may_share_by_itself(meta, is_demo=False):
                 and (is_demo or meta.get("students_informed")))
 
 
+def teacher_name(engine):
+    """The name of the running lesson's teacher (for the head of department's view)."""
+    return _teacher_name((engine.session_meta or {}).get("teacher_id")) if engine is not None else None
+
+
 def is_shared(engine):
     """True while the running lesson is shared with the head of department (in memory only): by itself at the start
     (may_share_by_itself) or with the teacher's button, until the teacher presses "Stop sharing".
