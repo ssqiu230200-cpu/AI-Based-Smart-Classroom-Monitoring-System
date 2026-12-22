@@ -113,6 +113,50 @@ SECTIONS = [
 ]
 
 
+# v1.4.2: the 12 parts of the presentation -> folder + the file and line to open first.
+# A place with text None links the whole file (for data files such as .json and .md).
+AREAS = [
+    ("1. CNN models and emotion recognition", "`models/`",
+     [("models/README.md", "14 trained model files"), ("models/classifier.py", "def predict("), ("config.py", "LIVE_MODEL_SET =")]),
+    ("2. Training scripts and training results", "`training/` + `results/model_v3` … `results/model_v6b`",
+     [("training/README.md", "# training"), ("training/train_model_v6b.py", "ANGRY_WEIGHT ="),
+      ("results/how_i_trained.md", "# How I trained"), ("results/model_v6b/comparison.md", "## Accuracy")]),
+    ("3. Datasets: FER2013, FER+, RAF-DB, KDEF", "`dataset/` (local only) + `tools/prepare_*.py`",
+     [("dataset/README.md", "# My datasets"), ("tools/prepare_ferplus.py", "def read_fer2013("),
+      ("tools/prepare_raf_db.py", "def main("), ("tools/prepare_kdef.py", "def read_names("), ("results/datasets.json", '"FER2013"')]),
+    ("4. Camera, YuNet and face tracking", "`core/` (engine group) + `models/detector.py`",
+     [("core/camera_reader.py", "class LatestFrameReader"), ("core/engine.py", "def _run_camera("),
+      ("models/detector.py", "def detect("), ("models/yunet_fast.py", "class FastYuNet"), ("core/tracker.py", "def _update_strong(")]),
+    ("5. Engagement algorithm and formulas", "`core/engagement.py` (engagement group)",
+     [("core/engagement.py", "ENGAGEMENT_MAP ="), ("core/engagement.py", "# (High x 1 + Medium x 0.5) / total x 100"),
+      ("core/engagement.py", "class AlertMonitor"), ("config.py", "ALERT_THRESHOLD =")]),
+    ("6. AI Teaching Coach", "`core/ai_coach.py` (Coach group) + `core/tips.json`",
+     [("core/ai_coach.py", "def _build("), ("core/coach.py", "def level_for("), ("core/tips.json", None),
+      ("core/ai_assistant.py", "def provider_status(")]),
+    ("7. Smart Capture and lecturer feedback", "`core/capture.py` + `web/capture_pages.py` (capture groups)",
+     [("core/capture.py", "def _update_reads("), ("web/capture_service.py", "def plan_for_lesson("),
+      ("templates/review.html", "The lecturer answers"), ("web/capture_pages.py", "def api_capture_review("),
+      ("core/calibration.py", "def candidate_limits("), ("core/ai_coach.py", "def feedback(")]),
+    ("8. SQLite database, tables and privacy", "`database/` (code) + `data/` (the .db file)",
+     [("database/db.py", "never images, video or face data"), ("database/db.py", "def init_db("),
+      ("database/migrations.py", "PRAGMA user_version"), ("web/capture_crypto.py", "def encrypt("),
+      ("app.py", "def privacy_page(")]),
+    ("9. Dashboard HTML, CSS and JavaScript", "`templates/` + `static/css/` + `static/js/` (one name per page)",
+     [("templates/base.html", "Layout of every page"), ("templates/live_monitor.html", 'id="session-btn"'),
+      ("static/css/common.css", "Dashboard style"), ("static/js/common.js", "shared by all dashboard pages")]),
+    ("10. Teacher and Admin functionality", "`app.py` (routes) + `web/hod_live.py`, `web/weekly.py`",
+     [("database/db.py", "ROLES = ["), ("app.py", "def home_for("), ("app.py", "def admin_required("),
+      ("app.py", "def manage():"), ("app.py", "def department_weekly_page("), ("web/hod_live.py", "def may_share_by_itself(")]),
+    ("11. English, Kurdish and Malay translations", "`translations/` + `web/i18n.py`",
+     [("translations/en.json", None), ("translations/ckb.json", None), ("translations/ms.json", None),
+      ("web/i18n.py", "def t("), ("tools/build_translations.py", "def main("), ("static/css/rtl.css", "")]),
+    ("12. Testing and evaluation", "`tests/` + `evaluation/` + `results/` + `tools/benchmark_fps.py`",
+     [("tests/test_engagement.py", "class TestMapping"), ("evaluation/evaluate_model.py", "classification_report("),
+      ("tools/benchmark_fps.py", "def main("), ("web/evaluation.py", "def sus_score("),
+      ("results/chapter4_results.md", "# Chapter 4")]),
+]
+
+
 def line_of(path, text):
     """The first line of the file that contains the text (1 = first line)."""
     with open(os.path.join(PROJECT, path), encoding="utf-8-sig") as f:
@@ -123,6 +167,8 @@ def line_of(path, text):
 
 
 def link(path, text):
+    if text is None:                                # a whole data file (no line)
+        return f"[`{path}`]({path})"
     number = line_of(path, text)
     return f"[`{path}:{number}`]({path}#L{number})"
 
@@ -143,6 +189,9 @@ def build():
     out = [START, "", "## 10. Where is it? (exact file and line)", "",
            "In VS Code press **Ctrl+P**, type for example `app.py:120` and Enter. Ctrl+click on a name goes to its",
            "definition. The lines below are looked up in the code by `tools/make_code_index.py`; run it again after a change."]
+    out += ["", "### The 12 parts of my presentation (folder → first file and line to open)", "",
+            "| Part | Folder | Start here |", "|---|---|---|"]
+    out += [f"| {part} | {folder} | {' · '.join(link(*place) for place in places)} |" for part, folder, places in AREAS]
     for title, rows in SECTIONS:
         out += ["", f"### {title}", "", "| They point at | Open |", "|---|---|"]
         out += [f"| {what} | {' → '.join(link(*place) for place in places)} |" for what, places in rows]

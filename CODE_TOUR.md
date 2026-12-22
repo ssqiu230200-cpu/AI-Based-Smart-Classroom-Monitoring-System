@@ -4,6 +4,11 @@ A guided walk through the Smart Classroom Monitoring System, in the order a read
 step says what the file does and which function to look at first. Line numbers change over time, so search for
 the function name. The folder layout itself is described in `FOLDER_MAP.md`.
 
+**For the presentation:** chapter 10 starts with a table of the 12 parts (CNN models, training, datasets,
+camera / YuNet / tracking, engagement formulas, AI Teaching Coach, Smart Capture and lecturer feedback, database
+and privacy, dashboard HTML / CSS / JS, Teacher and Admin, translations, testing) with the exact file and line to
+open first. In VS Code, helper files are folded under their main file (v1.4.2, see `FOLDER_MAP.md`).
+
 ## 1. Starting the server
 
 1. **`app.py` → `main()`** (near the end). It reads the command line (`--demo`, `--port`), moves an old database
@@ -92,6 +97,23 @@ the function name. The folder layout itself is described in `FOLDER_MAP.md`.
 
 In VS Code press **Ctrl+P**, type for example `app.py:120` and Enter. Ctrl+click on a name goes to its
 definition. The lines below are looked up in the code by `tools/make_code_index.py`; run it again after a change.
+
+### The 12 parts of my presentation (folder → first file and line to open)
+
+| Part | Folder | Start here |
+|---|---|---|
+| 1. CNN models and emotion recognition | `models/` | [`models/README.md:3`](models/README.md#L3) · [`models/classifier.py:139`](models/classifier.py#L139) · [`config.py:75`](config.py#L75) |
+| 2. Training scripts and training results | `training/` + `results/model_v3` … `results/model_v6b` | [`training/README.md:1`](training/README.md#L1) · [`training/train_model_v6b.py:31`](training/train_model_v6b.py#L31) · [`results/how_i_trained.md:1`](results/how_i_trained.md#L1) · [`results/model_v6b/comparison.md:13`](results/model_v6b/comparison.md#L13) |
+| 3. Datasets: FER2013, FER+, RAF-DB, KDEF | `dataset/` (local only) + `tools/prepare_*.py` | [`dataset/README.md:1`](dataset/README.md#L1) · [`tools/prepare_ferplus.py:42`](tools/prepare_ferplus.py#L42) · [`tools/prepare_raf_db.py:32`](tools/prepare_raf_db.py#L32) · [`tools/prepare_kdef.py:58`](tools/prepare_kdef.py#L58) · [`results/datasets.json:2`](results/datasets.json#L2) |
+| 4. Camera, YuNet and face tracking | `core/` (engine group) + `models/detector.py` | [`core/camera_reader.py:18`](core/camera_reader.py#L18) · [`core/engine.py:539`](core/engine.py#L539) · [`models/detector.py:70`](models/detector.py#L70) · [`models/yunet_fast.py:39`](models/yunet_fast.py#L39) · [`core/tracker.py:117`](core/tracker.py#L117) |
+| 5. Engagement algorithm and formulas | `core/engagement.py` (engagement group) | [`core/engagement.py:20`](core/engagement.py#L20) · [`core/engagement.py:216`](core/engagement.py#L216) · [`core/engagement.py:299`](core/engagement.py#L299) · [`config.py:443`](config.py#L443) |
+| 6. AI Teaching Coach | `core/ai_coach.py` (Coach group) + `core/tips.json` | [`core/ai_coach.py:88`](core/ai_coach.py#L88) · [`core/coach.py:53`](core/coach.py#L53) · [`core/tips.json`](core/tips.json) · [`core/ai_assistant.py:28`](core/ai_assistant.py#L28) |
+| 7. Smart Capture and lecturer feedback | `core/capture.py` + `web/capture_pages.py` (capture groups) | [`core/capture.py:149`](core/capture.py#L149) · [`web/capture_service.py:31`](web/capture_service.py#L31) · [`templates/review.html:2`](templates/review.html#L2) · [`web/capture_pages.py:283`](web/capture_pages.py#L283) · [`core/calibration.py:25`](core/calibration.py#L25) · [`core/ai_coach.py:144`](core/ai_coach.py#L144) |
+| 8. SQLite database, tables and privacy | `database/` (code) + `data/` (the .db file) | [`database/db.py:3`](database/db.py#L3) · [`database/db.py:329`](database/db.py#L329) · [`database/migrations.py:3`](database/migrations.py#L3) · [`web/capture_crypto.py:44`](web/capture_crypto.py#L44) · [`app.py:1927`](app.py#L1927) |
+| 9. Dashboard HTML, CSS and JavaScript | `templates/` + `static/css/` + `static/js/` (one name per page) | [`templates/base.html:1`](templates/base.html#L1) · [`templates/live_monitor.html:56`](templates/live_monitor.html#L56) · [`static/css/common.css:2`](static/css/common.css#L2) · [`static/js/common.js:2`](static/js/common.js#L2) |
+| 10. Teacher and Admin functionality | `app.py` (routes) + `web/hod_live.py`, `web/weekly.py` | [`database/db.py:62`](database/db.py#L62) · [`app.py:480`](app.py#L480) · [`app.py:98`](app.py#L98) · [`app.py:859`](app.py#L859) · [`app.py:575`](app.py#L575) · [`web/hod_live.py:66`](web/hod_live.py#L66) |
+| 11. English, Kurdish and Malay translations | `translations/` + `web/i18n.py` | [`translations/en.json`](translations/en.json) · [`translations/ckb.json`](translations/ckb.json) · [`translations/ms.json`](translations/ms.json) · [`web/i18n.py:83`](web/i18n.py#L83) · [`tools/build_translations.py:58`](tools/build_translations.py#L58) · [`static/css/rtl.css:1`](static/css/rtl.css#L1) |
+| 12. Testing and evaluation | `tests/` + `evaluation/` + `results/` + `tools/benchmark_fps.py` | [`tests/test_engagement.py:31`](tests/test_engagement.py#L31) · [`evaluation/evaluate_model.py:41`](evaluation/evaluate_model.py#L41) · [`tools/benchmark_fps.py:141`](tools/benchmark_fps.py#L141) · [`web/evaluation.py:32`](web/evaluation.py#L32) · [`results/chapter4_results.md:1`](results/chapter4_results.md#L1) |
 
 ### Dashboard buttons (button in the page → what it does in the browser → what the server does)
 

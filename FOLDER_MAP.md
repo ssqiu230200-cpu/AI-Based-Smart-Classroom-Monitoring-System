@@ -1,8 +1,37 @@
-# Folder map (v1.4.0)
+# Folder map (v1.4.2)
 
 The project is in one clear top-level folder per kind of file. **No file was deleted** and no file changed its
 content in the moves (only path lines, imports and header comments). The v1.3.0 layout is the Git tag `v1.3.0`;
 the original layout is the tag `fyp-submitted-structure`.
+
+## v1.4.2: the 12 parts of my presentation
+
+**No file was moved in v1.4.2.** Every import, every launcher, the report's paths and the AI Model page's
+source names stay the same. Instead, VS Code now **groups** related files: a main file shows a small arrow and
+its helper files are folded under it (`explorer.fileNesting` in `.vscode/settings.json`; the portable edition
+has the same groups). The exact file and line for each part: `CODE_TOUR.md`, chapter 10, first table.
+
+| # | Part | Folder | Main file (helpers folded under it in VS Code) |
+|---|---|---|---|
+| 1 | CNN models and emotion recognition | `models/` | 14 model files + `labels.json` · `classifier.py` (loads and runs my CNNs) · `README.md` (what each model is) |
+| 2 | Training scripts and training results | `training/` · `results/model_v3` … `model_v6b` | `train_model.py` … `train_model_v6b.py` (live: v3 + v6b) · `results/how_i_trained.md` |
+| 3 | Datasets FER2013, FER+, RAF-DB, KDEF | `dataset/FER2013`, `FERPlus`, `RAF-DB`, `KDEF` (local only, never uploaded) | `dataset/README.md` · `tools/dataset_counts.py` ⟶ `prepare_ferplus.py`, `prepare_raf_db.py`, `prepare_kdef*.py`, `raf_db_*.py`, `kdef_*.py` |
+| 4 | Camera, YuNet and face tracking | `core/` · `models/` | `core/engine.py` ⟶ `camera_reader.py`, `camera_check.py`, `tracker.py`, `head_pose.py`, `quality.py`, `intervals.py`, `demo.py` · `models/detector.py` + `yunet_fast.py` + `face_detection_yunet.onnx` |
+| 5 | Engagement algorithm and formulas | `core/` | `core/engagement.py` ⟶ `learning_states.py`, `explain.py`, `instant_feedback.py` · settings in `config.py` (`ALERT_THRESHOLD`, …) |
+| 6 | AI Teaching Coach | `core/` | `core/ai_coach.py` ⟶ `coach.py`, `advisor.py`, `f9_answer.py`, `ai_assistant.py`, `ai_prompts.py`, `lesson_summary.py`, `tips.json` |
+| 7 | Smart Capture and lecturer feedback | `core/` · `web/` · `templates/` | `core/capture.py` ⟶ `capture_rules.py`, `calibration.py` (learns from the lecturer's Yes / No) · `web/capture_pages.py` ⟶ `capture_service.py`, `capture_store.py`, `capture_crypto.py`, `capture_reports.py` · `templates/review.html`, `accepted.html` |
+| 8 | SQLite database, tables and privacy | `database/` (code) · `data/` (the `.db` file) | `database/db.py` ⟶ `migrations.py`, `db_writer.py`, `pending_writes.py`, `instance_lock.py` · privacy: `web/capture_crypto.py`, `templates/privacy.html`, `results/database_design.md` |
+| 9 | Dashboard HTML, CSS and JavaScript | `templates/` · `static/css/` · `static/js/` | One name per page (`live_monitor.html` + `live_monitor.js`) · shared: `base.html`, `common.css`, `common.js` |
+| 10 | Teacher and Admin functionality | `app.py` · `web/` · `templates/` | `app.py` (routes, roles, `admin_required`) · `web/hod_live.py` · `web/lesson_report.py` ⟶ `reports.py`, `weekly.py`, `history.py` · `templates/manage_teachers.html`, `department_weekly.html`, `my_weekly.html` |
+| 11 | English, Kurdish and Malay translations | `translations/` | `en.json`, `ckb.json` (Kurdish Sorani), `ms.json` (Malay) · `web/i18n.py` · `static/css/rtl.css` · `tools/build_translations.py` ⟶ `add_*_texts.py` |
+| 12 | Testing and evaluation | `tests/` · `evaluation/` · `results/` · `tools/` | `tests/` (one main test per part, the others folded under it) · `evaluation/evaluate_model.py` · `results/chapter4_results.md` · `tools/benchmark_fps.py` ⟶ speed tools · `tools/alert_test.py` ⟶ alert and engagement tests · `tools/chapter4_report.py` ⟶ `chapter4_*.py` |
+
+Other groups in VS Code: `web/model_page.py` ⟶ AI Model page helpers · `web/evaluation.py` ⟶ observer study ·
+`web/security.py` ⟶ `passwords.py` · `web/phone.py` ⟶ `online.py` · `web/health.py` ⟶ `diagnostics.py` ·
+`tools/camera_test.py` ⟶ camera and tracking tests · `tools/model_report.py` ⟶ model comparisons ·
+`tools/backup_database.py` ⟶ database helpers.
+To see every file flat again: in `.vscode/settings.json` set `"explorer.fileNesting.enabled": false`.
+Ctrl+P (find a file by name) and Ctrl+Shift+F (search) still find every file, folded or not.
 
 ## The layout
 

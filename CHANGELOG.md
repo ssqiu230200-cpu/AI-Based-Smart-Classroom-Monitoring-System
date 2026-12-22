@@ -3,6 +3,18 @@
 All three editions (original project, portable edition, public repository) carry the same version number
 (`VERSION`). Earlier versions are described in the git history and the tags.
 
+## 1.4.2 (2026-12-22)
+
+### Folder organisation for the presentation (no file moved)
+- VS Code groups related files: a main file shows an arrow and its helper files are folded under it
+  (`explorer.fileNesting` in `.vscode/settings.json`, the same in the portable edition). Examples: `core/engine.py`
+  ⟶ camera reader, tracker, head pose; `core/ai_coach.py` ⟶ Coach, advisor, F9 answer, tips; `database/db.py` ⟶
+  migrations and writer; `tools/build_translations.py` ⟶ the `add_*_texts.py` scripts. No import or path changed.
+- `FOLDER_MAP.md`: new table of the 12 parts of the presentation (folder + main file of each).
+- `CODE_TOUR.md` chapter 10: the same 12 parts with the exact file and line to open first
+  (`tools/make_code_index.py`, checked by `tests/test_code_index.py`).
+- New test `tests/test_vscode_groups.py`: every group names real files and no file is in two groups.
+
 ## 1.4.1 (2026-12-22)
 
 ### One Live Monitor, fewer pages

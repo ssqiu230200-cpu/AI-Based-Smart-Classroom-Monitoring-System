@@ -1,11 +1,51 @@
 {
-  // Smart Classroom - VS Code settings for the ORIGINAL project (v1.3.0).
+  // Smart Classroom - VS Code settings for the ORIGINAL project (v1.3.0; grouping v1.4.2).
   // Uses the project's own virtual environment and keeps the Explorer clean.
   "python.defaultInterpreterPath": "${workspaceFolder}/venv/Scripts/python.exe",
   "python.analysis.extraPaths": ["${workspaceFolder}"],
   "python.testing.unittestEnabled": true,
   "python.testing.pytestEnabled": false,
   "python.testing.unittestArgs": ["-s", "tests", "-p", "test_*.py", "-t", "."],
+  // v1.4.2 - presentation grouping WITHOUT moving files (every import and path stays the same).
+  // A main file shows a small arrow; its helper files are folded under it. Turn off: "enabled": false.
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    // core\ - camera, YuNet and face tracking / engagement / AI Teaching Coach / Smart Capture
+    "engine.py": "camera_reader.py, camera_check.py, tracker.py, head_pose.py, quality.py, intervals.py, demo.py",
+    "engagement.py": "learning_states.py, explain.py, instant_feedback.py",
+    "ai_coach.py": "coach.py, advisor.py, f9_answer.py, ai_assistant.py, ai_prompts.py, lesson_summary.py, tips.json",
+    "capture.py": "capture_rules.py, calibration.py",
+    // web\ - Smart Capture pages, AI Model page, reports, evaluation, security, phone
+    "capture_pages.py": "capture_service.py, capture_store.py, capture_crypto.py, capture_reports.py",
+    "model_page.py": "model_intelligence.py, model_playground.py",
+    "lesson_report.py": "reports.py, weekly.py, history.py",
+    "evaluation.py": "observer_eval.py, observation_quality.py",
+    "security.py": "passwords.py",
+    "phone.py": "online.py",
+    "health.py": "diagnostics.py",
+    // database\ - SQLite
+    "db.py": "migrations.py, db_writer.py, pending_writes.py, instance_lock.py",
+    // tools\ - one main script per kind of tool
+    "build_translations.py": "add_*_texts.py, check_english_left.py, list_capture_texts.py",
+    "chapter4_report.py": "chapter4_*.py",
+    "benchmark_fps.py": "speed_*.py, step1_speed.py, cnn_timing.py, tile_timing_test.py, page_timing.py, live_profile.py, lan_speed_test.py, capture_fps_test.py, benchmark_multicue.py",
+    "dataset_counts.py": "prepare_*.py, raf_db_*.py, kdef_*.py",
+    "model_report.py": "v4_compare.py, v4b_compare.py, v4c_compare.py, v4c_report.py, v5_*.py, v6b_*.py, final_candidates.py, export_onnx.py, gradcam.py",
+    "camera_test.py": "check_camera.py, webcam_test.py, tracking_test.py, tiled_detection_test.py, alignment_test.py, two_devices_test.py, capture_classes_test.py, clahe_test.py, robustness_test.py, synthetic_classroom.py, engine_test.py, pose_warp.py",
+    "backup_database.py": "migrate_database.py, open_database_copy.bat, create_user.py, seed_demo.py",
+    "alert_test.py": "engagement_eval.py, acting_test.py, step_h_eval.py, calibration_experiment.py, step1_calibration.py",
+    // tests\ - one main test per part of the presentation
+    "test_engine.py": "test_tracker.py, test_camera_upgrade.py, test_face_sizes.py, test_far_faces.py, test_side_faces.py, test_tiled_detection.py, test_yunet_fast.py, test_ensemble_pose.py, test_robustness.py, test_speed_*.py",
+    "test_engagement.py": "test_alerts.py, test_classroom_rules.py, test_multi_cue.py, test_interval_schedule.py, test_explain.py",
+    "test_ai_coach.py": "test_ai_assistant.py, test_coach.py, test_advisor.py, test_teaching_*.py, test_assistant_hidden.py, test_lesson_summary.py, test_feedback_head.py",
+    "test_capture_flow.py": "test_capture_*.py, test_students_informed.py, test_calibration.py",
+    "test_model_page.py": "test_model_*.py, test_live_model_set.py, test_onnx.py, test_v5_mix.py, test_gradcam.py, test_design_model_update.py, test_dataset_layout.py",
+    "test_database_safety.py": "test_database_isolation.py, test_db_writer.py, test_session_reliability.py, test_privacy_modes.py",
+    "test_login.py": "test_security.py, test_saved_login.py, test_teacher_scope.py, test_every_page_every_role.py, test_hod_live.py, test_live_class.py, test_online*.py, test_phone_*.py",
+    "test_i18n.py": "test_language*.py, test_translat*.py, test_ai_language.py"
+  },
+
   "files.exclude": {
     "**/__pycache__": true,
     "**/*.pyc": true,
