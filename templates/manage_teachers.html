@@ -1,4 +1,6 @@
-{# Administrator (head of department) only: add teachers and their classes #}
+{# Administrator (head of department) only: add teachers and their classes.
+   v1.4.3: Edit (name, email, classes) and Delete beside each Teacher / Viewer; one class can have several teachers.
+   Works the same on the laptop and on a LAN device (iPad, phone): accounts and classes only, never the camera. #}
 {% extends "base.html" %}
 {% import "_icons.html" as icons %}
 {% block title %}{{ t("common.manage_teachers") }} · {{ t("common.smart_classroom_monitor") }}{% endblock %}
@@ -18,14 +20,17 @@
       <label class="field-label" for="u-name">{{ t("manage.full_name") }}</label>
       <input class="input" id="u-name" maxlength="60" required>
       <label class="field-label" for="u-email">{{ t("manage.email_used_to_log_in") }}</label>
-      <input class="input" id="u-email" type="email" maxlength="120" required>
+      <input class="input" id="u-email" type="email" maxlength="120" required inputmode="email" autocapitalize="none"
+             autocorrect="off" spellcheck="false" dir="ltr" data-email-field data-msg-keyboard="{{ t('login.email_other_keyboard') }}" data-msg-format="{{ t('login.email_format') }}">
       <label class="field-label" for="u-password">{{ t("manage.first_password_8_characters_letters_and") }}</label>
-      <input class="input" id="u-password" type="text" minlength="8" required autocomplete="off">
+      {# v1.4.3: no automatic capital letter / autocorrect on an iPad - the password is saved exactly as typed #}
+      <input class="input" id="u-password" type="text" minlength="8" required autocomplete="off" autocapitalize="none"
+             autocorrect="off" spellcheck="false" dir="ltr" translate="no">
       <label class="field-label" for="u-role">{{ t("common.role") }}</label>
       <select class="input" id="u-role">
         {% for r in roles %}<option value="{{ r }}">{{ t("common.head_of_department") if r == "Administrator" else tr(r) }}</option>{% endfor %}
       </select>
-      <div class="button-row"><button class="btn btn-small" type="submit">{{ t("manage.add_teacher") }}</button></div>
+      <div class="button-row"><button class="btn btn-small" type="submit" id="user-submit">{{ t("manage.add_teacher") }}</button></div>
     </form>
   </div>
 
@@ -42,16 +47,17 @@
       <input class="input" id="c-name" maxlength="80" placeholder="{{ t('manage.e_g_artificial_intelligence') }}" required>
       <label class="field-label" for="c-room">{{ t("manage.room") }}</label>
       <input class="input" id="c-room" maxlength="40" placeholder="{{ t('manage.e_g_lab_2') }}">
-      <div class="button-row"><button class="btn btn-small" type="submit">{{ t("manage.add_class") }}</button></div>
+      <p class="hint small">{{ t("manage.class_exists_hint") }}</p>
+      <div class="button-row"><button class="btn btn-small" type="submit" id="class-submit">{{ t("manage.add_class") }}</button></div>
     </form>
   </div>
 </section>
 
-<section class="card weekly-card">
+<section class="card weekly-card" id="people-card">
   <h2 class="card-title">{{ icons.users() }} {{ t("manage.teachers_and_their_classes") }}</h2>
   <div class="table-wrap">
     <table class="alerts-table">
-      <thead><tr><th>{{ t("common.name") }}</th><th>{{ t("common.email") }}</th><th>{{ t("common.role") }}</th><th>{{ t("manage.classes") }}</th></tr></thead>
+      <thead><tr><th>{{ t("common.name") }}</th><th>{{ t("common.email") }}</th><th>{{ t("common.role") }}</th><th>{{ t("manage.classes") }}</th><th>{{ t("manage.actions") }}</th></tr></thead>
       <tbody>
         {# Names, emails and course names are typed by people: shown as written (translate="no") #}
         {% for u in users %}
@@ -60,7 +66,7 @@
             <td translate="no">{{ u.email }}</td>
             <td>{{ t("common.head_of_department") if u.role == "Administrator" else t("common.viewer") if u.role == "Viewer" else t("common.teacher") }}</td>
             <td translate="no">
-              {% for c in classes if c.teacher_id == u.id %}
+              {% for c in classes_of.get(u.id, []) %}
                 <span class="chip">{{ c.course_code }} · {{ c.course_name }}{% if c.room %} · {{ c.room }}{% endif %}
                   {# critical emotion capture: the same per-class "Capture allowed" switch as on Settings & Help #}
                   {% if capture_on %}<label class="chip-switch" translate="yes"><input type="checkbox" class="toggle toggle-small"
@@ -68,8 +74,27 @@
                     aria-label="{{ t('capture.class_capture_allowed') }}"> {{ t("capture.class_capture_allowed") }}</label>{% endif %}</span>
               {% else %}<span class="muted">–</span>{% endfor %}
             </td>
+            <td class="manage-actions">
+              {% if u.role in ("Teacher", "Viewer") %}
+                <button class="btn btn-small btn-ghost" type="button" data-edit-user="{{ u.id }}">{{ t("manage.edit") }}</button>
+                <button class="btn btn-small btn-stop" type="button" data-delete-user="{{ u.id }}">{{ t("manage.delete") }}</button>
+              {% else %}<span class="muted">–</span>{% endif %}
+            </td>
           </tr>
         {% endfor %}
+        {% if unassigned %}
+          {# a class whose teachers were all removed: kept (with its lessons), shown here so it can be given again #}
+          <tr>
+            <td colspan="3"><span class="muted">{{ t("manage.classes_without_a_teacher") }}</span></td>
+            <td translate="no">
+              {% for c in unassigned %}<span class="chip">{{ c.course_code }} · {{ c.course_name }}{% if c.room %} · {{ c.room }}{% endif %}
+                {% if capture_on %}<label class="chip-switch" translate="yes"><input type="checkbox" class="toggle toggle-small"
+                  data-class-capture="{{ c.id }}" {% if c.capture_allowed %}checked{% endif %}
+                  aria-label="{{ t('capture.class_capture_allowed') }}"> {{ t("capture.class_capture_allowed") }}</label>{% endif %}</span>{% endfor %}
+            </td>
+            <td></td>
+          </tr>
+        {% endif %}
       </tbody>
     </table>
   </div>
@@ -91,8 +116,52 @@
     </table>
   </div>
 </section>
+
+{# The Edit window (one for every account; filled by manage_teachers.js from #manage-data) #}
+<dialog class="class-dialog manage-dialog" id="edit-dialog" aria-labelledby="edit-title">
+  <form id="edit-form">
+    <h2 id="edit-title">{{ t("manage.edit_account") }}</h2>
+    <div class="message" id="edit-message" role="status" hidden></div>
+    <label class="field-label" for="e-name">{{ t("manage.full_name") }}</label>
+    <input class="input" id="e-name" maxlength="60" required translate="no">
+    <label class="field-label" for="e-email">{{ t("manage.email_used_to_log_in") }}</label>
+    <input class="input" id="e-email" type="email" maxlength="120" required inputmode="email" autocapitalize="none"
+           autocorrect="off" spellcheck="false" dir="ltr" data-email-field data-msg-keyboard="{{ t('login.email_other_keyboard') }}" data-msg-format="{{ t('login.email_format') }}" translate="no">
+    <div class="button-row"><button class="btn btn-small" type="submit" id="edit-save">{{ t("manage.save_name_and_email") }}</button></div>
+  </form>
+  <div id="edit-classes">
+    <h3 class="field-label">{{ t("manage.assigned_classes") }}</h3>
+    <ul class="manage-class-list" id="e-class-list" translate="no"></ul>
+    <p class="hint small" id="e-no-class" hidden>{{ t("manage.no_class_assigned_yet") }}</p>
+    {# editing one class (code, name, room) - opened by its Edit button in the list above #}
+    <form id="class-edit-form" hidden>
+      <h3 class="field-label">{{ t("manage.edit_class") }}</h3>
+      <input class="input" id="ce-code" maxlength="20" required aria-label="{{ t('manage.course_code') }}">
+      <input class="input" id="ce-name" maxlength="80" required aria-label="{{ t('manage.course_name') }}">
+      <input class="input" id="ce-room" maxlength="40" aria-label="{{ t('manage.room') }}">
+      <div class="button-row"><button class="btn btn-small" type="submit">{{ t("manage.save_class") }}</button>
+        <button class="btn btn-small btn-ghost" type="button" id="ce-cancel">{{ t("common.cancel") }}</button></div>
+    </form>
+    <form id="assign-form">
+      <label class="field-label" for="e-assign">{{ t("manage.assign_an_existing_class") }}</label>
+      <select class="input" id="e-assign" translate="no"></select>
+      <div class="button-row"><button class="btn btn-small" type="submit" id="assign-btn">{{ t("manage.assign") }}</button></div>
+    </form>
+    <form id="new-class-form">
+      <h3 class="field-label">{{ t("manage.create_and_assign_a_new_class") }}</h3>
+      <input class="input" id="n-code" maxlength="20" required placeholder="{{ t('manage.e_g_csc584') }}" aria-label="{{ t('manage.course_code') }}">
+      <input class="input" id="n-name" maxlength="80" required placeholder="{{ t('manage.e_g_artificial_intelligence') }}" aria-label="{{ t('manage.course_name') }}">
+      <input class="input" id="n-room" maxlength="40" placeholder="{{ t('manage.e_g_lab_2') }}" aria-label="{{ t('manage.room') }}">
+      <div class="button-row"><button class="btn btn-small" type="submit">{{ t("manage.create_and_assign") }}</button></div>
+    </form>
+  </div>
+  <div class="button-row"><button class="btn btn-small btn-ghost" type="button" id="edit-close">{{ t("common.close") }}</button></div>
+</dialog>
+{# Numbers and names for the Edit window (no passwords, nothing about students) #}
+<script type="application/json" id="manage-data">{{ manage_data | tojson }}</script>
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/email_field.js') }}"></script>
 <script src="{{ url_for('static', filename='js/manage_teachers.js') }}"></script>
 {% endblock %}

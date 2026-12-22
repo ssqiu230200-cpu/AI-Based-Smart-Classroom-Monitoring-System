@@ -3,6 +3,28 @@
 All three editions (original project, portable edition, public repository) carry the same version number
 (`VERSION`). Earlier versions are described in the git history and the tags.
 
+## 1.4.3 (2026-12-22)
+
+### Manage teachers and classes (laptop, iPad, phone)
+- Edit and Delete beside every Teacher / Viewer. Edit: name, email, the teacher's classes - assign an existing class,
+  create and assign a new one, change a class's code / name / room, remove an assignment (the class, its lessons and
+  reports stay). Delete asks first; the account can no longer sign in and an open sign-in ends at once; old lessons
+  and reports are kept; administrators cannot be deleted; not while that teacher's lesson runs.
+- One class can have several teachers and one teacher several classes (database version 4: table `class_teachers`,
+  filled once from the existing classes; `users.deleted_at`). A lesson is saved under the teacher who started it.
+- A class code is never made twice (assign the existing class instead). New classes start with "Capture allowed" OFF.
+- Every answer is shown on the page: also "Your sign-in has ended" (before: an empty box after 30 minutes without
+  activity) and a lost Wi-Fi connection. A new teacher appears at once in the table and the Add class list.
+- iPad / iPhone sign-in: a Kurdish or Arabic keyboard can type look-alike characters (٧ for 7, a full-width ＠, an
+  Arabic full stop, invisible direction marks); Safari then said "Enter an email address" and nothing was sent. The
+  page and the server now clean these characters in the same way; the email check itself stays on.
+- The laptop's camera (Start / Stop / Pause / camera settings) is controlled only on the laptop for EVERY account,
+  not only the Head of Department. Teachers on a LAN device open their dashboard, classes and reports.
+- Every new account (made on the laptop or on the iPad; Teacher or Viewer) signs in on the iPad and iPhone; the first
+  password field on an iPad no longer adds a capital letter. If Safari still refuses an email, the page names the character.
+- Checked: `tests/test_manage_classes.py` and `tools/manage_teachers_e2e.py` (Chrome on the laptop + WebKit with
+  iPad / iPhone screens over the LAN address - browser simulation, not a physical iPad).
+
 ## 1.4.2 (2026-12-22)
 
 ### Folder organisation for the presentation (no file moved)

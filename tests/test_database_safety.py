@@ -177,12 +177,13 @@ class TestMigration(TempDatabase):
         db.end_session(self.lesson, at + 10)
         self.make_version_0()
         first = migrate_database.table_fingerprints(config.DATABASE_PATH)
+        old_columns = migrate_database.table_columns(config.DATABASE_PATH)   # v1.4.3: later versions ADD columns
 
         one = migrate_database.apply(config.DATABASE_PATH)
         self.assertEqual(one["result"], "OK", one)
         self.assertEqual(one["tables"]["tables_changed"], [])
         self.assertIn("schema_migrations", one["tables"]["tables_added"])        # (later versions add more tables)
-        self.assertTrue(set(one["tables"]["tables_added"]) <= {"schema_migrations", "observation_gaps"})
+        self.assertTrue(set(one["tables"]["tables_added"]) <= {"schema_migrations", "observation_gaps", "class_teachers"})   # v4: class_teachers
         self.assertEqual(one["safety_copy"]["integrity"], "ok")
 
         two = migrate_database.apply(config.DATABASE_PATH)                 # again: nothing to do
@@ -197,7 +198,7 @@ class TestMigration(TempDatabase):
 
         three = migrate_database.apply(config.DATABASE_PATH)
         self.assertEqual(three["result"], "OK", three)
-        after = migrate_database.table_fingerprints(config.DATABASE_PATH)
+        after = migrate_database.table_fingerprints(config.DATABASE_PATH, old_columns)
         for table in first:                                               # the old rows are all still there
             if table not in ("sessions", "records", "sqlite_sequence"):
                 self.assertEqual(after[table], first[table], table)

@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import socket
+import sqlite3
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -82,6 +83,9 @@ def get_engine():
 
 # ---------------- login helpers ----------------
 
+SIGNED_OUT_TEXT = "Your sign-in has ended. Please sign in again - nothing was saved."
+
+
 def login_required(view):
     """Put @login_required above a page: visitors who are not logged in go to the login page.
     For data addresses (/api/..., /video_feed, /reports/...) they get error 401 instead."""
@@ -89,7 +93,10 @@ def login_required(view):
     def wrapper(*args, **kwargs):
         if g.user is None:
             if request.path.startswith(("/api/", "/video_feed", "/reports/")):
-                return jsonify({"error": "not logged in"}), 401
+                # v1.4.3: also a sentence for the page (before, a button showed an empty message: the
+                # Manage page on an iPad after 30 minutes without activity looked as if nothing happened)
+                return jsonify({"error": "not logged in", "ok": False, "signed_out": True,
+                                "message": SIGNED_OUT_TEXT}), 401
             return redirect(url_for("login", next=request.path))
         return view(*args, **kwargs)
     return wrapper
@@ -156,6 +163,9 @@ def load_logged_in_user():
     REMEMBER_ME_HOURS from the sign-in (a fixed end, not extended by using the dashboard)."""
     user_id = session.get("user_id")
     g.user = db.get_user(user_id) if user_id else None
+    if db.is_deleted(g.user):                  # v1.4.3: account deleted -> every open sign-in ends at once
+        session.clear()
+        g.user = None
     if g.user is None:
         return
     now = time.time()
@@ -200,11 +210,15 @@ def secure_cookies_online(response):
 
 # v1.3.1: the head of department may teach on the laptop that runs the dashboard (its camera, Start / Stop), but from a
 # phone or another computer only WATCHES. Refused here on the server (not only hidden buttons) and logged.
+# v1.4.3: the same for EVERY account - a teacher on an iPad or phone opens their dashboard, classes and reports, but
+# the laptop's camera (Start / Stop / Pause / camera settings) is controlled only on the laptop itself.
 LAPTOP_ONLY_FOR_ADMIN = ("/api/capture/pause", "/api/session/start", "/api/session/stop", "/api/camera/source", "/api/camera/test",
                          "/api/camera/setup-check")
 ADMIN_OTHER_DEVICE_TEXT = ("On another device the Head of Department can only watch. Start, stop and the camera work "
                            "only on the laptop that runs the dashboard.")
 CAMERA_OTHER_DEVICE_TEXT = "The camera can be changed only on the laptop that runs the dashboard."
+TEACHER_OTHER_DEVICE_TEXT = ("On another device you can open your dashboard, classes and reports. Start, stop and the "
+                             "camera work only on the laptop that runs the dashboard.")
 REFUSED_LOG_NAME = "refused_remote_control.log"
 
 
@@ -224,10 +238,11 @@ def log_refused_control():
 
 @app.before_request
 def admin_controls_only_on_laptop():
-    if (request.method == "POST" and request.path in LAPTOP_ONLY_FOR_ADMIN and db.is_admin(g.get("user"))
-            and not from_this_laptop()):
+    user = g.get("user")
+    if request.method == "POST" and request.path in LAPTOP_ONLY_FOR_ADMIN and user is not None and not from_this_laptop():
         log_refused_control()
-        return jsonify({"ok": False, "message": ADMIN_OTHER_DEVICE_TEXT}), 403
+        text = ADMIN_OTHER_DEVICE_TEXT if db.is_admin(user) else TEACHER_OTHER_DEVICE_TEXT
+        return jsonify({"ok": False, "message": text}), 403
 
 
 LANG_COOKIE_DAYS = 365          # the "lang" cookie (essential: it only remembers the language) lasts one year
@@ -438,7 +453,8 @@ def login():
 
     error = None
     if request.method == "POST":
-        email = request.form.get("email", "")[:120]
+        # v1.4.3: the same clean-up as the page (iPad / iPhone keyboards: look-alike digits, invisible marks)
+        email = db.normal_email(request.form.get("email", ""))[:120]
         password = request.form.get("password", "")
         # 2026-11-24: no role choice any more - the role is the one stored in the account (users table,
         # the same table the "Manage teachers" page creates and edits)
@@ -448,7 +464,9 @@ def login():
         locked = login_limiter.seconds_locked(email, address)
         user = None if locked else db.check_login(email, password)
 
-        if locked:
+        if not locked and not db.valid_email(email):
+            user, error = None, BAD_EMAIL_TEXT                   # not a password guess: not counted, not logged
+        elif locked:
             error = (f"Too many wrong passwords. For your security, sign-in is paused for "
                      f"{max(1, round(locked / 60))} minute(s).")
         elif user is None:
@@ -473,8 +491,12 @@ def login():
             return redirect(next_page if next_page.startswith("/") and not next_page.startswith("//")
                             else home_for(user))
 
-    return render_template("login.html", error=error, email=request.form.get("email", ""),
+    return render_template("login.html", error=error, email=db.normal_email(request.form.get("email", ""))[:120],
                            forgot=request.args.get("forgot"), facts=login_facts())
+
+
+BAD_EMAIL_TEXT = ("This is not a valid email address. Type it with English letters and numbers "
+                  "(for example name@university.edu) and try again.")
 
 
 def home_for(user):
@@ -857,10 +879,26 @@ def api_online_link():
 @app.route("/manage")
 @admin_required
 def manage():
-    """Administrator: add teachers and classes."""
+    """Administrator: add teachers and classes; v1.4.3: edit / delete accounts, assign classes (several teachers
+    per class, several classes per teacher). Everything is read from SQLite at every visit - nothing is fixed."""
     logins = [{"time": datetime.fromtimestamp(e["time"]).strftime("%d %b %H:%M"), "email": e["email"],
                "success": bool(e["success"]), "address": e["address"]} for e in db.recent_login_events()]
-    return render_template("manage_teachers.html", page="manage", users=db.list_users(), classes=db.list_classes(),
+    classes = db.list_classes()
+    by_id = {c["id"]: c for c in classes}
+    classes_of = {}                                       # teacher id -> the classes they may teach
+    for class_id, teacher_id in db.class_teacher_links():         # (read once more below for the Edit window)
+        if class_id in by_id:
+            classes_of.setdefault(teacher_id, []).append(by_id[class_id])
+    links = db.class_teacher_links()
+    assigned = {class_id for class_id, _ in links}
+    users = db.list_users()
+    # for the Edit window (manage_teachers.js): names, emails, roles, classes, assignments - no passwords
+    manage_data = {"users": [{k: u[k] for k in ("id", "name", "email", "role")} for u in users],
+                   "classes": [{k: c[k] for k in ("id", "course_code", "course_name", "room")} for c in classes],
+                   "links": links}
+    return render_template("manage_teachers.html", page="manage", users=users, classes=classes,
+                           classes_of=classes_of, unassigned=[c for c in classes if c["id"] not in assigned],
+                           manage_data=manage_data,
                            roles=db.ROLES, logins=logins,
                            capture_on=capture_rules.is_enabled())   # per-class "Capture allowed" switches
 
@@ -959,7 +997,7 @@ def api_settings():
     """Save changes: alert + camera settings, and the teacher's name/email."""
     data = request.get_json(silent=True) or {}
     settings, error = check_settings(data)
-    if error is None and db.is_admin(g.user) and not from_this_laptop() \
+    if error is None and not from_this_laptop() \
             and settings["camera_source"] != db.get_settings()["camera_source"]:
         log_refused_control()             # v1.4.0: a phone never switches the laptop's camera (also not in Settings)
         return jsonify({"ok": False, "message": CAMERA_OTHER_DEVICE_TEXT}), 403
@@ -1950,9 +1988,9 @@ def weekly_report_print():
 @admin_required
 def api_add_user():
     data = request.get_json(silent=True) or {}
-    name, email = str(data.get("name", "")).strip(), str(data.get("email", "")).strip()
+    name, email = str(data.get("name", "")).strip(), db.normal_email(data.get("email", ""))
     password, role = str(data.get("password", "")), data.get("role", "Teacher")
-    if not (1 <= len(name) <= 60) or "@" not in email:
+    if not (1 <= len(name) <= 60) or not db.valid_email(email):
         return jsonify({"ok": False, "message": "Please enter a name and a valid email."}), 400
     if password_problem(password, email):
         return jsonify({"ok": False, "message": password_problem(password, email)}), 400
@@ -1960,20 +1998,120 @@ def api_add_user():
         return jsonify({"ok": False, "message": "Unknown role."}), 400
     if db.get_user_by_email(email):
         return jsonify({"ok": False, "message": "An account with this email already exists."}), 400
-    db.create_user(name, email, password, role)
-    return jsonify({"ok": True, "message": f"{role} {name} added."})
+    try:
+        user_id = db.create_user(name, email, password, role)
+    except sqlite3.IntegrityError:                 # the same email sent twice at the same moment (double tap)
+        return jsonify({"ok": False, "message": "An account with this email already exists."}), 400
+    return jsonify({"ok": True, "message": f"{role} {name} added.", "user_id": user_id})
+
+
+# v1.4.3: the class form and the Edit window. The administrator can do this from the laptop AND from a LAN
+# device (iPad, phone): it changes accounts and classes only, never the camera (LAPTOP_ONLY_FOR_ADMIN).
+CLASS_LIMITS = {"course_code": 20, "course_name": 80, "room": 40}
+
+
+def class_fields(data):
+    """(code, name, room) from the form, trimmed and cut to the same lengths as the page's fields."""
+    return tuple(str(data.get(k, "")).strip()[:n] for k, n in CLASS_LIMITS.items())
+
+
+def assignable_teacher(teacher_id):
+    """The account if it is a Teacher that was not deleted, else None (classes are taught by Teachers)."""
+    try:
+        teacher = db.get_user(int(teacher_id))
+    except (TypeError, ValueError):
+        return None
+    return teacher if teacher is not None and teacher["role"] == "Teacher" and not db.is_deleted(teacher) else None
 
 
 @app.route("/api/classes", methods=["POST"])
 @admin_required
 def api_add_class():
     data = request.get_json(silent=True) or {}
-    teacher = db.get_user(data.get("teacher_id"))
-    code, name, room = (str(data.get(k, "")).strip() for k in ("course_code", "course_name", "room"))
+    teacher = assignable_teacher(data.get("teacher_id"))
+    code, name, room = class_fields(data)
     if teacher is None or not code or not name:
         return jsonify({"ok": False, "message": "Choose a teacher and enter a course code and name."}), 400
-    db.create_class(teacher["id"], code, name, room)
-    return jsonify({"ok": True, "message": f"Class {code} added for {teacher['name']}."})
+    same = db.find_class(code)
+    if same is not None:                         # no second copy: give the existing class to the teacher instead
+        return jsonify({"ok": False, "class_id": same["id"],
+                        "message": f"Class {same['course_code']} already exists. Use Edit → Assign to give it "
+                                   f"to {teacher['name']}."}), 400
+    class_id = db.create_class(teacher["id"], code, name, room, capture_allowed=False)   # never on by itself
+    return jsonify({"ok": True, "class_id": class_id, "message": f"Class {code} added for {teacher['name']}."})
+
+
+@app.route("/api/classes/<int:class_id>", methods=["POST"])
+@admin_required
+def api_edit_class(class_id):
+    """Changes a class's code, name and room (the class, its lessons and reports stay the same class)."""
+    if db.get_class(class_id) is None:
+        return jsonify({"ok": False, "message": "This class does not exist any more."}), 404
+    code, name, room = class_fields(request.get_json(silent=True) or {})
+    if not code or not name:
+        return jsonify({"ok": False, "message": "Enter a course code and name."}), 400
+    if db.find_class(code, except_id=class_id) is not None:
+        return jsonify({"ok": False, "message": f"Another class already uses the code {code}."}), 400
+    db.update_class(class_id, code, name, room)
+    return jsonify({"ok": True, "message": f"Class {code} saved."})
+
+
+@app.route("/api/classes/<int:class_id>/teachers", methods=["POST"])
+@admin_required
+def api_class_teacher(class_id):
+    """{"teacher_id": 5, "assigned": true|false}: gives an EXISTING class to a teacher, or takes it away.
+    Taking it away removes only the assignment - the class, its lessons and reports stay."""
+    data = request.get_json(silent=True) or {}
+    klass, teacher = db.get_class(class_id), assignable_teacher(data.get("teacher_id"))
+    if klass is None or teacher is None:
+        return jsonify({"ok": False, "message": "Choose a teacher and one of the classes."}), 400
+    code = klass["course_code"]
+    if data.get("assigned", True):
+        db.assign_class(class_id, teacher["id"])
+        return jsonify({"ok": True, "message": f"Class {code} assigned to {teacher['name']}."})
+    engine = get_engine()
+    meta = engine.session_meta or {}
+    if engine.running and meta.get("class_id") == class_id and meta.get("teacher_id") == teacher["id"]:
+        return jsonify({"ok": False, "message": f"{teacher['name']} is teaching {code} right now. "
+                                                "Remove the class after the lesson."}), 409
+    db.unassign_class(class_id, teacher["id"])
+    return jsonify({"ok": True, "message": f"Class {code} removed from {teacher['name']}. "
+                                           "The class and its old lessons are kept."})
+
+
+@app.route("/api/users/<int:user_id>", methods=["POST"])
+@admin_required
+def api_edit_user(user_id):
+    """Edit window: changes the name and email of a Teacher or Viewer (the account and its lessons stay)."""
+    user = db.get_user(user_id)
+    if user is None or db.is_deleted(user) or user["role"] not in ("Teacher", "Viewer"):
+        return jsonify({"ok": False, "message": "Only Teacher and Viewer accounts can be edited here."}), 400
+    data = request.get_json(silent=True) or {}
+    name, email = str(data.get("name", "")).strip(), db.normal_email(data.get("email", ""))
+    if not (1 <= len(name) <= 60) or not db.valid_email(email):
+        return jsonify({"ok": False, "message": "Please enter a name and a valid email."}), 400
+    if not db.update_account(user_id, name, email):
+        return jsonify({"ok": False, "message": "An account with this email already exists."}), 400
+    return jsonify({"ok": True, "message": f"{name} saved."})
+
+
+@app.route("/api/users/<int:user_id>/delete", methods=["POST"])
+@admin_required
+def api_delete_user(user_id):
+    """Deletes a Teacher or Viewer account (after the page asked "Are you sure?"). Never an administrator, never
+    while that teacher's lesson runs. Old lessons and reports are kept (db.delete_account)."""
+    user = db.get_user(user_id)
+    if user is None or db.is_deleted(user):
+        return jsonify({"ok": False, "message": "This account does not exist any more."}), 404
+    if user["role"] not in ("Teacher", "Viewer"):
+        return jsonify({"ok": False, "message": "Administrator accounts cannot be deleted."}), 403
+    engine = get_engine()
+    meta = engine.session_meta or {}
+    if engine.running and user_id in (meta.get("teacher_id"), meta.get("started_by")):
+        return jsonify({"ok": False, "message": f"{user['name']} is teaching a lesson right now. "
+                                                "Delete the account after the lesson."}), 409
+    db.delete_account(user_id)
+    return jsonify({"ok": True, "message": f"{user['name']}'s account was deleted. Old lessons and reports are kept."})
 
 
 # ---------------- start ----------------

@@ -341,7 +341,8 @@ def yes_rates(teacher_id=None):
     sql = "SELECT n.emotion, n.answer, COUNT(*) AS n FROM capture_review_numbers n"
     params = []
     if teacher_id is not None:
-        sql += " JOIN classes c ON c.id = n.class_id WHERE c.teacher_id = ?"
+        # v1.4.3: the classes this teacher is assigned to (a class can have several teachers)
+        sql += " JOIN class_teachers ct ON ct.class_id = n.class_id WHERE ct.teacher_id = ?"
         params.append(teacher_id)
     with connect() as connection:
         for r in connection.execute(sql + " GROUP BY n.emotion, n.answer", params):

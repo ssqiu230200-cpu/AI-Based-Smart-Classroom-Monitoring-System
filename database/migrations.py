@@ -13,6 +13,10 @@
 #              keep NULL, so their rows - including two with the same time stamp - are untouched and still allowed);
 #              sessions.interval_seconds + sessions.expected_intervals; table observation_gaps (intervals without
 #              an observation and why - never filled with old values, never counted as 0 %).
+#   version 4  teachers and classes (v1.4.3): table class_teachers (which teachers may teach which class - one
+#              class can have several teachers, one teacher several classes), filled ONCE from the existing
+#              classes.teacher_id (that column stays as the teacher who first got the class); users.deleted_at
+#              (an account deleted on the Manage page: it cannot sign in, its lessons and reports are kept).
 # Every step only ADDS (indexes, columns, small tables). No row is changed or deleted, so every lesson,
 # summary and Chapter 4 number stays exactly as it was. Running it again changes nothing.
 # Each step has a rollback (tools/migrate_database.py --rollback) that removes only what the step added.
@@ -23,7 +27,7 @@ import json
 import sqlite3
 import time
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # ---- version 1 ----
 # Unique keys: added only when the existing data has no duplicates (never deletes a row to make it fit)
@@ -84,13 +88,23 @@ DESCRIPTION_V3 = ("per-second schedule + quality: records.interval_index / obser
                   "(session_id, interval_index) for new records, sessions.interval_seconds / expected_intervals, "
                   "table observation_gaps")
 
-DESCRIPTIONS = {1: DESCRIPTION_V1, 2: DESCRIPTION_V2, 3: DESCRIPTION_V3}
+# ---- version 4 ----
+V4_COLUMNS = [("users", "deleted_at", "REAL")]
+V4_TABLE = ("class_teachers", """CREATE TABLE IF NOT EXISTS class_teachers (
+        class_id INTEGER NOT NULL REFERENCES classes(id), teacher_id INTEGER NOT NULL REFERENCES users(id),
+        assigned_at REAL NOT NULL, PRIMARY KEY (class_id, teacher_id))""")
+DESCRIPTION_V4 = ("teachers and classes: table class_teachers (filled once from classes.teacher_id), "
+                  "users.deleted_at")
+
+DESCRIPTIONS = {1: DESCRIPTION_V1, 2: DESCRIPTION_V2, 3: DESCRIPTION_V3, 4: DESCRIPTION_V4}
 # What each version added (used by the rollback): columns, indexes, tables
 ADDED = {
     1: {"columns": [], "indexes": [n for n, _, _ in UNIQUE_INDEXES + INDEXES], "tables": ["schema_migrations"]},
     2: {"columns": [(t, c) for t, c, _ in V2_COLUMNS], "indexes": [], "tables": []},
     3: {"columns": [(t, c) for t, c, _ in V3_COLUMNS], "indexes": [n for n, _ in V3_INDEXES],
         "tables": [n for n, _ in V3_TABLES]},
+    4: {"columns": [(t, c) for t, c, _ in V4_COLUMNS], "indexes": ["class_teachers_by_teacher"],
+        "tables": [V4_TABLE[0]]},
 }
 
 
@@ -159,8 +173,20 @@ def _step_3(connection):
     connection.execute("CREATE INDEX IF NOT EXISTS gaps_by_session ON observation_gaps (session_id)")
 
 
+def _step_4(connection):
+    for table, column, kind in V4_COLUMNS:
+        if column not in _columns(connection, table):
+            connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+    if not _table_exists(connection, V4_TABLE[0]):
+        connection.execute(V4_TABLE[1])
+        # only when the table is new: every existing class keeps its teacher (a later removal is never undone)
+        connection.execute("INSERT OR IGNORE INTO class_teachers (class_id, teacher_id, assigned_at) "
+                           "SELECT id, teacher_id, ? FROM classes", (time.time(),))
+    connection.execute("CREATE INDEX IF NOT EXISTS class_teachers_by_teacher ON class_teachers (teacher_id)")
+
+
 ADDED[3]["indexes"].append("gaps_by_session")
-STEPS = {1: _step_1, 2: _step_2, 3: _step_3}
+STEPS = {1: _step_1, 2: _step_2, 3: _step_3, 4: _step_4}
 
 
 def apply(connection, target=SCHEMA_VERSION):

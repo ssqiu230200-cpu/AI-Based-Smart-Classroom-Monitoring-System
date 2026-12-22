@@ -95,8 +95,11 @@
         {# 2026-11-24: no role choice - the role is read from the account (email) #}
         <div class="field">
           <label for="email">{{ t("common.email") }}</label>
+          {# v1.4.3: iPad / iPhone - no capital letter, no autocorrect, typed left to right; email_field.js cleans
+             look-alike characters before Safari checks the field (the email check itself stays on) #}
           <input id="email" name="email" type="email" value="{{ email }}" placeholder="name@university.edu"
-                 autocomplete="username" required autofocus>
+                 autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"
+                 dir="ltr" data-email-field data-msg-keyboard="{{ t('login.email_other_keyboard') }}" data-msg-format="{{ t('login.email_format') }}" required autofocus>
         </div>
         <div class="field">
           <label for="password">{{ t("login.password") }}</label>
@@ -116,5 +119,6 @@
 
 </div>
 {% include "_cookie_notice.html" %}
+<script src="{{ url_for('static', filename='js/email_field.js') }}"></script>
 </body>
 </html>

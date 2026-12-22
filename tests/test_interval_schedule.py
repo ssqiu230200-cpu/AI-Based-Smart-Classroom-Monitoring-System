@@ -228,7 +228,7 @@ class TestMigrationVersion3(DatabaseCase):
     def test_apply_again_rollback_apply_keeps_old_duplicate_time_records(self):
         path = config.DATABASE_PATH
         with mock.patch.object(migrate_database, "BACKUPS", os.path.join(self.folder.name, "backups")):
-            back = migrate_database.rollback(path)                      # an "old" version-2 database
+            back = migrate_database.rollback(path, to=2)                # an "old" version-2 database (v1.4.3: 4 -> 2)
             self.assertEqual((back["result"], back["to_version"]), ("OK", 2), back)
             with db.connect() as c:                                     # an old lesson with two records at the same time
                 lesson = c.execute("INSERT INTO sessions (class_name, demo, started_at, ended_at, teacher_id) "

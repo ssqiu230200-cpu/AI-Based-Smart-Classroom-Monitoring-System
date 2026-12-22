@@ -377,8 +377,10 @@ def init_db():
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
                        (FIRST_PASSWORDS_KEY, json.dumps(first_hashes)))
     # The default teacher needs a class to start a lesson
+    # (v1.4.3: only if NO class was ever made for this teacher - removing their class on the Manage page must not
+    #  bring a new Demo Class back at the next start)
     teacher = get_user_by_email(DEFAULT_ACCOUNTS[0]["email"])
-    if teacher and not list_classes(teacher["id"]):
+    if teacher and not first_classes_of(teacher["id"]):
         create_class(teacher["id"], "DEMO101", "Demo Class", "Room 1")
     return created
 
@@ -402,10 +404,50 @@ def prepare_demo_database():
         for table in ("users", "classes", "settings"):
             columns = ", ".join(row["name"] for row in db.execute(f"PRAGMA real.table_info({table})"))
             db.execute(f"INSERT OR REPLACE INTO main.{table} ({columns}) SELECT {columns} FROM real.{table}")
+        # v1.4.3: which teacher may teach which class - the same as in the real database
+        if db.execute("SELECT 1 FROM real.sqlite_master WHERE type = 'table' AND name = 'class_teachers'").fetchone():
+            db.execute("DELETE FROM main.class_teachers")
+            db.execute("INSERT INTO main.class_teachers (class_id, teacher_id, assigned_at) "
+                       "SELECT class_id, teacher_id, assigned_at FROM real.class_teachers")
     # The real database was only read (ATTACH ends when the connection closes)
 
 
 # ---------------- users ----------------
+
+# v1.4.3: an iPad / iPhone keyboard (e.g. Kurdish or Arabic layout) can type characters that LOOK like the
+# email but are different: Arabic-Indic digits (٧ for 7), a full-width ＠, an Arabic full stop, invisible
+# direction marks or spaces. Safari then says "Enter an email address" and the sign-in never reaches the
+# server. The page (static/js/email_field.js) and the server clean the text in the SAME way; the email rule
+# itself is not weakened (VALID_EMAIL = the browser's own rule for type="email").
+import re as _re
+import unicodedata as _unicodedata
+
+LOOK_ALIKE_DOTS = {"\u06d4": ".", "\u066b": ".", "\u3002": ".", "\uff0e": ".", "\u2024": "."}
+VALID_EMAIL = _re.compile(r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+                          r"(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$")
+
+
+def normal_email(text):
+    """The email as the account stores it: look-alike characters made normal, invisible ones and spaces removed,
+    small letters. 'Arzhen٧@Uni.edu ' -> 'arzhen7@uni.edu'."""
+    text = _unicodedata.normalize("NFKC", str(text or ""))              # full-width ＠ ａ -> @ a
+    out = []
+    for ch in text:
+        if ch in LOOK_ALIKE_DOTS:
+            out.append(LOOK_ALIKE_DOTS[ch])
+        elif _unicodedata.category(ch) == "Nd":                          # any digit (٧ ۷ ७ ...) -> 7
+            out.append(str(_unicodedata.digit(ch)))
+        elif ch.isspace() or _unicodedata.category(ch) in ("Cf", "Cc", "Zs"):  # spaces, zero-width, direction marks
+            continue
+        else:
+            out.append(ch)
+    return "".join(out).lower()
+
+
+def valid_email(text):
+    """True if the (already normal) email follows the same rule as the browser's email field."""
+    return len(text) <= 120 and VALID_EMAIL.match(text) is not None
+
 
 def create_user(name, email, password, role="Teacher"):
     if role not in ROLES:
@@ -413,7 +455,7 @@ def create_user(name, email, password, role="Teacher"):
     with connect() as db:
         cursor = db.execute(
             "INSERT INTO users (name, email, role, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
-            (name.strip(), email.strip().lower(), role, passwords.hash_password(password),
+            (name.strip(), normal_email(email), role, passwords.hash_password(password),
              datetime.now().isoformat(timespec="seconds")),
         )
         return cursor.lastrowid
@@ -432,12 +474,31 @@ def get_user(user_id):
 
 def get_user_by_email(email):
     with connect() as db:
-        return db.execute("SELECT * FROM users WHERE email = ?", (email.strip().lower(),)).fetchone()
+        return db.execute("SELECT * FROM users WHERE email = ?", (normal_email(email),)).fetchone()
 
 
 def list_users():
+    """Every account that was not deleted (a deleted account is kept only for its old lessons and reports)."""
     with connect() as db:
-        return db.execute("SELECT id, name, email, role, created_at FROM users ORDER BY role DESC, name").fetchall()
+        return db.execute("SELECT id, name, email, role, created_at FROM users WHERE deleted_at IS NULL "
+                          "ORDER BY role DESC, name").fetchall()
+
+
+def is_deleted(user):
+    """v1.4.3: deleted on the Manage page - may not sign in, an open sign-in ends at the next request."""
+    return user is not None and "deleted_at" in user.keys() and user["deleted_at"] is not None
+
+
+def delete_account(user_id):
+    """v1.4.3: deletes a Teacher or Viewer account WITHOUT deleting its history: the row stays (with its name) so
+    old lessons and reports still show who taught them. The email is freed (replaced by a placeholder), the
+    password becomes a random one nobody knows, and the class assignments are removed (the classes stay)."""
+    import secrets
+    with connect() as db:
+        db.execute("UPDATE users SET deleted_at = ?, email = ?, password_hash = ? WHERE id = ?",
+                   (time.time(), f"deleted-{int(user_id)}@deleted.invalid",
+                    passwords.hash_password(secrets.token_urlsafe(32)), user_id))
+        db.execute("DELETE FROM class_teachers WHERE teacher_id = ?", (user_id,))
 
 
 def is_admin(user):
@@ -454,7 +515,7 @@ def check_login(email, password):
     (the Login page has no role choice since 2026-11-24). An older hash (scrypt) is upgraded to bcrypt after a
     correct login - the SAME password, only stored in the new way."""
     user = get_user_by_email(email)
-    if not user or not passwords.verify(user["password_hash"], password):
+    if not user or is_deleted(user) or not passwords.verify(user["password_hash"], password):
         return None
     if passwords.needs_rehash(user["password_hash"]):
         with connect() as db:
@@ -471,7 +532,7 @@ def change_password(user_id, new_password):
 
 def update_account(user_id, name, email):
     """Changes name + email. Returns False if another account already uses that email."""
-    email = email.strip().lower()
+    email = normal_email(email)
     with connect() as db:
         taken = db.execute("SELECT id FROM users WHERE email = ? AND id != ?", (email, user_id)).fetchone()
         if taken:
@@ -495,7 +556,7 @@ def uses_default_password(user):
 def add_login_event(email, success, address):
     with connect() as db:
         db.execute("INSERT INTO login_events (time, email, success, address) VALUES (?, ?, ?, ?)",
-                   (datetime.now().timestamp(), email.strip().lower()[:120], int(success), address or "?"))
+                   (datetime.now().timestamp(), normal_email(email)[:120], int(success), address or "?"))
 
 
 def recent_login_events(limit=20):
@@ -505,19 +566,85 @@ def recent_login_events(limit=20):
 
 # ---------------- classes ----------------
 
-def create_class(teacher_id, course_code, course_name, room=""):
+# v1.4.3: classes.teacher_id = the teacher who FIRST got the class (kept for history). Who may teach a class now
+# is in class_teachers: one class can have several teachers, one teacher several classes.
+
+def create_class(teacher_id, course_code, course_name, room="", capture_allowed=True):
+    """capture_allowed=False (v1.4.3, Manage page): a NEW class starts with "Capture allowed" OFF - the head of
+    department switches it on. (The first-run Demo Class keeps the old default.)"""
     with connect() as db:
-        cursor = db.execute("INSERT INTO classes (teacher_id, course_code, course_name, room) VALUES (?, ?, ?, ?)",
-                            (teacher_id, course_code.strip(), course_name.strip(), room.strip()))
+        cursor = db.execute("INSERT INTO classes (teacher_id, course_code, course_name, room, capture_allowed) "
+                            "VALUES (?, ?, ?, ?, ?)", (teacher_id, course_code.strip(), course_name.strip(),
+                                                       room.strip(), int(bool(capture_allowed))))
+        db.execute("INSERT OR IGNORE INTO class_teachers (class_id, teacher_id, assigned_at) VALUES (?, ?, ?)",
+                   (cursor.lastrowid, teacher_id, time.time()))
         return cursor.lastrowid
 
 
-def list_classes(teacher_id=None):
-    """All classes with their teacher's name (only one teacher's classes if teacher_id is given)."""
-    sql = ("SELECT c.*, u.name AS teacher_name FROM classes c JOIN users u ON u.id = c.teacher_id "
-           + ("WHERE c.teacher_id = ? " if teacher_id is not None else "") + "ORDER BY u.name, c.course_code")
+def first_classes_of(teacher_id):
+    """Classes that were first made for this teacher (classes.teacher_id), assigned now or not."""
     with connect() as db:
-        return db.execute(sql, (teacher_id,) if teacher_id is not None else ()).fetchall()
+        return db.execute("SELECT id FROM classes WHERE teacher_id = ?", (teacher_id,)).fetchall()
+
+
+CLASS_TEACHER_NAMES = ("(SELECT group_concat(name, ', ') FROM (SELECT u.name FROM class_teachers ct "
+                       "JOIN users u ON u.id = ct.teacher_id WHERE ct.class_id = c.id AND u.deleted_at IS NULL "
+                       "ORDER BY u.name))")
+
+
+def list_classes(teacher_id=None):
+    """All classes with their teachers' names (administrator), or only the classes ASSIGNED to one teacher.
+    For one teacher, teacher_id in each row is THAT teacher: a lesson they start is saved under their name."""
+    with connect() as db:
+        if teacher_id is None:
+            return db.execute(f"SELECT c.*, COALESCE({CLASS_TEACHER_NAMES}, '') AS teacher_name FROM classes c "
+                              "ORDER BY c.course_code, c.id").fetchall()
+        return db.execute("SELECT c.id, ct.teacher_id AS teacher_id, c.course_code, c.course_name, c.room, "
+                          f"c.capture_allowed, COALESCE({CLASS_TEACHER_NAMES}, '') AS teacher_name "
+                          "FROM class_teachers ct JOIN classes c ON c.id = ct.class_id "
+                          "WHERE ct.teacher_id = ? ORDER BY c.course_code, c.id", (teacher_id,)).fetchall()
+
+
+def get_class(class_id):
+    with connect() as db:
+        return db.execute("SELECT * FROM classes WHERE id = ?", (class_id,)).fetchone()
+
+
+def find_class(course_code, except_id=None):
+    """The class with this course code (capitals and spaces do not matter), to stop a second copy."""
+    with connect() as db:
+        return db.execute("SELECT * FROM classes WHERE lower(trim(course_code)) = lower(trim(?)) AND id != ?",
+                          (course_code, except_id or 0)).fetchone()
+
+
+def update_class(class_id, course_code, course_name, room=""):
+    """Changes the class's code, name and room. Old lessons keep the name they were saved with."""
+    with connect() as db:
+        db.execute("UPDATE classes SET course_code = ?, course_name = ?, room = ? WHERE id = ?",
+                   (course_code.strip(), course_name.strip(), room.strip(), class_id))
+
+
+def assign_class(class_id, teacher_id):
+    """This teacher may teach this class (nothing happens if they already may). True if newly assigned."""
+    with connect() as db:
+        cursor = db.execute("INSERT OR IGNORE INTO class_teachers (class_id, teacher_id, assigned_at) VALUES (?, ?, ?)",
+                            (class_id, teacher_id, time.time()))
+        return cursor.rowcount == 1
+
+
+def unassign_class(class_id, teacher_id):
+    """Removes only the assignment: the class, its lessons and reports stay. True if it was assigned."""
+    with connect() as db:
+        return db.execute("DELETE FROM class_teachers WHERE class_id = ? AND teacher_id = ?",
+                          (class_id, teacher_id)).rowcount == 1
+
+
+def class_teacher_links():
+    """[(class_id, teacher_id)] of every assignment of an account that was not deleted (Manage page)."""
+    with connect() as db:
+        return [(r["class_id"], r["teacher_id"]) for r in db.execute(
+            "SELECT ct.class_id, ct.teacher_id FROM class_teachers ct JOIN users u ON u.id = ct.teacher_id "
+            "WHERE u.deleted_at IS NULL ORDER BY ct.class_id")]
 
 
 def class_label(row):

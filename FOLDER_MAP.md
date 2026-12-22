@@ -26,6 +26,9 @@ has the same groups). The exact file and line for each part: `CODE_TOUR.md`, cha
 | 11 | English, Kurdish and Malay translations | `translations/` | `en.json`, `ckb.json` (Kurdish Sorani), `ms.json` (Malay) · `web/i18n.py` · `static/css/rtl.css` · `tools/build_translations.py` ⟶ `add_*_texts.py` |
 | 12 | Testing and evaluation | `tests/` · `evaluation/` · `results/` · `tools/` | `tests/` (one main test per part, the others folded under it) · `evaluation/evaluate_model.py` · `results/chapter4_results.md` · `tools/benchmark_fps.py` ⟶ speed tools · `tools/alert_test.py` ⟶ alert and engagement tests · `tools/chapter4_report.py` ⟶ `chapter4_*.py` |
 
+v1.4.3 new files: `static/js/email_field.js` (iPad / iPhone email characters), `tests/test_manage_classes.py`,
+`tools/manage_teachers_e2e.py` (browser test), `tools/add_v143_texts.py`, `results/manage_teachers_v143.json`.
+
 Other groups in VS Code: `web/model_page.py` ⟶ AI Model page helpers · `web/evaluation.py` ⟶ observer study ·
 `web/security.py` ⟶ `passwords.py` · `web/phone.py` ⟶ `online.py` · `web/health.py` ⟶ `diagnostics.py` ·
 `tools/camera_test.py` ⟶ camera and tracking tests · `tools/model_report.py` ⟶ model comparisons ·

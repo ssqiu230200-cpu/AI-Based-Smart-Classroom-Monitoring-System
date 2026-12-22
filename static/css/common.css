@@ -1614,3 +1614,20 @@ details[open] > summary .details-toggle .when-open { display: inline; }
 .share-panel .lan-url { font-size: 16px; word-break: break-all; margin: 0 0 6px; }
 .share-panel .lan-link > div:last-child { flex: 1 1 220px; }
 .share-panel.card { background: #1E1450; }      /* stronger than the glass .card of theme.css: nothing shows through */
+
+/* ---------------- v1.4.3 Manage teachers: Edit / Delete and the Edit window (same colours, only spacing) ---------------- */
+.manage-actions { white-space: nowrap; }
+.manage-actions .btn + .btn { margin-inline-start: 6px; }
+.manage-dialog { width: min(560px, calc(100vw - 32px)); max-height: 88vh; overflow-y: auto; }
+.manage-dialog form + form, .manage-dialog #edit-classes { margin-top: 14px; }
+.manage-dialog h3.field-label { margin: 14px 0 6px; font-size: 13px; }
+.manage-dialog input.input + input.input { margin-top: 6px; }
+.manage-class-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.manage-class-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px;
+  border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.manage-class-list li span { flex: 1 1 180px; }
+@media (max-width: 700px) {
+  .manage-actions { white-space: normal; }
+  .manage-actions .btn { margin: 2px 0; }
+  .manage-dialog { padding: 20px 16px; }
+}

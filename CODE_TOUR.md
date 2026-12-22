@@ -109,9 +109,9 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 | 5. Engagement algorithm and formulas | `core/engagement.py` (engagement group) | [`core/engagement.py:20`](core/engagement.py#L20) · [`core/engagement.py:216`](core/engagement.py#L216) · [`core/engagement.py:299`](core/engagement.py#L299) · [`config.py:443`](config.py#L443) |
 | 6. AI Teaching Coach | `core/ai_coach.py` (Coach group) + `core/tips.json` | [`core/ai_coach.py:88`](core/ai_coach.py#L88) · [`core/coach.py:53`](core/coach.py#L53) · [`core/tips.json`](core/tips.json) · [`core/ai_assistant.py:28`](core/ai_assistant.py#L28) |
 | 7. Smart Capture and lecturer feedback | `core/capture.py` + `web/capture_pages.py` (capture groups) | [`core/capture.py:149`](core/capture.py#L149) · [`web/capture_service.py:31`](web/capture_service.py#L31) · [`templates/review.html:2`](templates/review.html#L2) · [`web/capture_pages.py:283`](web/capture_pages.py#L283) · [`core/calibration.py:25`](core/calibration.py#L25) · [`core/ai_coach.py:144`](core/ai_coach.py#L144) |
-| 8. SQLite database, tables and privacy | `database/` (code) + `data/` (the .db file) | [`database/db.py:3`](database/db.py#L3) · [`database/db.py:329`](database/db.py#L329) · [`database/migrations.py:3`](database/migrations.py#L3) · [`web/capture_crypto.py:44`](web/capture_crypto.py#L44) · [`app.py:1927`](app.py#L1927) |
+| 8. SQLite database, tables and privacy | `database/` (code) + `data/` (the .db file) | [`database/db.py:3`](database/db.py#L3) · [`database/db.py:329`](database/db.py#L329) · [`database/migrations.py:3`](database/migrations.py#L3) · [`web/capture_crypto.py:44`](web/capture_crypto.py#L44) · [`app.py:1965`](app.py#L1965) |
 | 9. Dashboard HTML, CSS and JavaScript | `templates/` + `static/css/` + `static/js/` (one name per page) | [`templates/base.html:1`](templates/base.html#L1) · [`templates/live_monitor.html:56`](templates/live_monitor.html#L56) · [`static/css/common.css:2`](static/css/common.css#L2) · [`static/js/common.js:2`](static/js/common.js#L2) |
-| 10. Teacher and Admin functionality | `app.py` (routes) + `web/hod_live.py`, `web/weekly.py` | [`database/db.py:62`](database/db.py#L62) · [`app.py:480`](app.py#L480) · [`app.py:98`](app.py#L98) · [`app.py:859`](app.py#L859) · [`app.py:575`](app.py#L575) · [`web/hod_live.py:66`](web/hod_live.py#L66) |
+| 10. Teacher and Admin functionality | `app.py` (routes) + `web/hod_live.py`, `web/weekly.py` | [`database/db.py:62`](database/db.py#L62) · [`app.py:502`](app.py#L502) · [`app.py:105`](app.py#L105) · [`app.py:881`](app.py#L881) · [`app.py:597`](app.py#L597) · [`web/hod_live.py:66`](web/hod_live.py#L66) |
 | 11. English, Kurdish and Malay translations | `translations/` + `web/i18n.py` | [`translations/en.json`](translations/en.json) · [`translations/ckb.json`](translations/ckb.json) · [`translations/ms.json`](translations/ms.json) · [`web/i18n.py:83`](web/i18n.py#L83) · [`tools/build_translations.py:58`](tools/build_translations.py#L58) · [`static/css/rtl.css:1`](static/css/rtl.css#L1) |
 | 12. Testing and evaluation | `tests/` + `evaluation/` + `results/` + `tools/benchmark_fps.py` | [`tests/test_engagement.py:31`](tests/test_engagement.py#L31) · [`evaluation/evaluate_model.py:41`](evaluation/evaluate_model.py#L41) · [`tools/benchmark_fps.py:141`](tools/benchmark_fps.py#L141) · [`web/evaluation.py:32`](web/evaluation.py#L32) · [`results/chapter4_results.md:1`](results/chapter4_results.md#L1) |
 
@@ -119,40 +119,47 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 
 | They point at | Open |
 |---|---|
-| Sign in | [`templates/login.html:110`](templates/login.html#L110) → [`app.py:435`](app.py#L435) |
-| Log out | [`templates/base.html:99`](templates/base.html#L99) → [`app.py:492`](app.py#L492) |
-| Start session / Stop session | [`templates/live_monitor.html:56`](templates/live_monitor.html#L56) → [`static/js/live_monitor.js:631`](static/js/live_monitor.js#L631) → [`app.py:1324`](app.py#L1324) |
-| Start a lesson (window) | [`templates/live_monitor.html:158`](templates/live_monitor.html#L158) → [`static/js/live_monitor.js:682`](static/js/live_monitor.js#L682) → [`app.py:1324`](app.py#L1324) |
-| Activity (Lecture / Group / Quiz / Video) | [`templates/live_monitor.html:40`](templates/live_monitor.html#L40) → [`static/js/live_monitor.js:710`](static/js/live_monitor.js#L710) → [`app.py:1401`](app.py#L1401) |
-| Share class with admin / Stop sharing | [`templates/live_monitor.html:51`](templates/live_monitor.html#L51) → [`static/js/live_monitor.js:1015`](static/js/live_monitor.js#L1015) → [`app.py:1283`](app.py#L1283) |
+| Sign in | [`templates/login.html:113`](templates/login.html#L113) → [`app.py:450`](app.py#L450) |
+| Log out | [`templates/base.html:99`](templates/base.html#L99) → [`app.py:514`](app.py#L514) |
+| Start session / Stop session | [`templates/live_monitor.html:56`](templates/live_monitor.html#L56) → [`static/js/live_monitor.js:631`](static/js/live_monitor.js#L631) → [`app.py:1362`](app.py#L1362) |
+| Start a lesson (window) | [`templates/live_monitor.html:158`](templates/live_monitor.html#L158) → [`static/js/live_monitor.js:682`](static/js/live_monitor.js#L682) → [`app.py:1362`](app.py#L1362) |
+| Activity (Lecture / Group / Quiz / Video) | [`templates/live_monitor.html:40`](templates/live_monitor.html#L40) → [`static/js/live_monitor.js:710`](static/js/live_monitor.js#L710) → [`app.py:1439`](app.py#L1439) |
+| Share class with admin / Stop sharing | [`templates/live_monitor.html:51`](templates/live_monitor.html#L51) → [`static/js/live_monitor.js:1015`](static/js/live_monitor.js#L1015) → [`app.py:1321`](app.py#L1321) |
 | Presenting | [`templates/live_monitor.html:46`](templates/live_monitor.html#L46) → [`static/js/live_monitor.js:715`](static/js/live_monitor.js#L715) |
-| Hide labels | [`templates/live_monitor.html:193`](templates/live_monitor.html#L193) → [`static/js/live_monitor.js:755`](static/js/live_monitor.js#L755) → [`app.py:1468`](app.py#L1468) |
+| Hide labels | [`templates/live_monitor.html:193`](templates/live_monitor.html#L193) → [`static/js/live_monitor.js:755`](static/js/live_monitor.js#L755) → [`app.py:1506`](app.py#L1506) |
 | Full screen | [`templates/live_monitor.html:194`](templates/live_monitor.html#L194) → [`static/js/live_monitor.js:762`](static/js/live_monitor.js#L762) |
-| Pause capture | [`templates/live_monitor.html:32`](templates/live_monitor.html#L32) → [`static/js/live_monitor.js:158`](static/js/live_monitor.js#L158) → [`app.py:824`](app.py#L824) |
-| Ask now · F9 | [`templates/live_monitor.html:284`](templates/live_monitor.html#L284) → [`static/js/common.js:276`](static/js/common.js#L276) → [`app.py:1427`](app.py#L1427) |
+| Pause capture | [`templates/live_monitor.html:32`](templates/live_monitor.html#L32) → [`static/js/live_monitor.js:158`](static/js/live_monitor.js#L158) → [`app.py:846`](app.py#L846) |
+| Ask now · F9 | [`templates/live_monitor.html:284`](templates/live_monitor.html#L284) → [`static/js/common.js:276`](static/js/common.js#L276) → [`app.py:1465`](app.py#L1465) |
 | Useful / Not useful (AI Coach tip) | [`static/js/live_monitor.js:347`](static/js/live_monitor.js#L347) → [`core/ai_coach.py:144`](core/ai_coach.py#L144) |
-| Export CSV (Records) | [`templates/records.html:44`](templates/records.html#L44) → [`app.py:673`](app.py#L673) → [`web/lesson_report.py:188`](web/lesson_report.py#L188) |
+| Export CSV (Records) | [`templates/records.html:44`](templates/records.html#L44) → [`app.py:695`](app.py#L695) → [`web/lesson_report.py:188`](web/lesson_report.py#L188) |
 | Export as PDF | [`templates/lesson_report.html:18`](templates/lesson_report.html#L18) → [`static/js/lesson_report.js:19`](static/js/lesson_report.js#L19) |
 | Yes, correct / No, wrong (Review) | [`templates/review.html:137`](templates/review.html#L137) → [`web/capture_pages.py:283`](web/capture_pages.py#L283) |
-| Save changes (Settings) | [`templates/settings.html:426`](templates/settings.html#L426) → [`static/js/settings.js:105`](static/js/settings.js#L105) → [`app.py:958`](app.py#L958) |
-| Change password | [`templates/settings.html:54`](templates/settings.html#L54) → [`app.py:1032`](app.py#L1032) |
-| Check camera | [`templates/_setup_camera.html:8`](templates/_setup_camera.html#L8) → [`app.py:1092`](app.py#L1092) |
-| LAN mode switch + QR code | [`templates/system_health.html:145`](templates/system_health.html#L145) → [`app.py:660`](app.py#L660) → [`web/phone.py:43`](web/phone.py#L43) |
+| Save changes (Settings) | [`templates/settings.html:426`](templates/settings.html#L426) → [`static/js/settings.js:105`](static/js/settings.js#L105) → [`app.py:996`](app.py#L996) |
+| Change password | [`templates/settings.html:54`](templates/settings.html#L54) → [`app.py:1070`](app.py#L1070) |
+| Check camera | [`templates/_setup_camera.html:8`](templates/_setup_camera.html#L8) → [`app.py:1130`](app.py#L1130) |
+| LAN mode switch + QR code | [`templates/system_health.html:145`](templates/system_health.html#L145) → [`app.py:682`](app.py#L682) → [`web/phone.py:43`](web/phone.py#L43) |
 
 ### Head of Department (role “Administrator”)
 
 | They point at | Open |
 |---|---|
-| Watch Live Class (mode of the Live Monitor) | [`templates/department_weekly.html:20`](templates/department_weekly.html#L20) → [`templates/live_monitor.html:16`](templates/live_monitor.html#L16) → [`static/js/live_monitor.js:93`](static/js/live_monitor.js#L93) → [`app.py:500`](app.py#L500) |
-| Watching: the same numbers, view only | [`app.py:1186`](app.py#L1186) → [`static/css/common.css:1260`](static/css/common.css#L1260) |
-| Stop sharing hides the lesson | [`app.py:1221`](app.py#L1221) → [`core/engine.py:451`](core/engine.py#L451) |
-| The same camera picture for everybody | [`app.py:1479`](app.py#L1479) → [`app.py:1520`](app.py#L1520) → [`core/engine.py:383`](core/engine.py#L383) |
+| Watch Live Class (mode of the Live Monitor) | [`templates/department_weekly.html:20`](templates/department_weekly.html#L20) → [`templates/live_monitor.html:16`](templates/live_monitor.html#L16) → [`static/js/live_monitor.js:93`](static/js/live_monitor.js#L93) → [`app.py:522`](app.py#L522) |
+| Watching: the same numbers, view only | [`app.py:1224`](app.py#L1224) → [`static/css/common.css:1260`](static/css/common.css#L1260) |
+| Stop sharing hides the lesson | [`app.py:1259`](app.py#L1259) → [`core/engine.py:451`](core/engine.py#L451) |
+| The same camera picture for everybody | [`app.py:1517`](app.py#L1517) → [`app.py:1558`](app.py#L1558) → [`core/engine.py:383`](core/engine.py#L383) |
 | Which lessons are available by themselves | [`web/hod_live.py:66`](web/hod_live.py#L66) → [`config.py:581`](config.py#L581) |
 | “Head of Department is viewing” (teacher) | [`templates/live_monitor.html:26`](templates/live_monitor.html#L26) → [`web/hod_live.py:42`](web/hod_live.py#L42) |
-| Open My Camera (laptop only) | [`templates/department_weekly.html:21`](templates/department_weekly.html#L21) → [`templates/live_monitor.html:18`](templates/live_monitor.html#L18) → [`app.py:500`](app.py#L500) |
-| On a phone: no camera, no Start / Stop | [`app.py:203`](app.py#L203) → [`app.py:226`](app.py#L226) |
-| Add teacher / Add class | [`templates/manage_teachers.html:17`](templates/manage_teachers.html#L17) → [`app.py:1951`](app.py#L1951) → [`app.py:1969`](app.py#L1969) |
-| Capture allowed (per class) | [`templates/manage_teachers.html:67`](templates/manage_teachers.html#L67) → [`app.py:808`](app.py#L808) |
+| Open My Camera (laptop only) | [`templates/department_weekly.html:21`](templates/department_weekly.html#L21) → [`templates/live_monitor.html:18`](templates/live_monitor.html#L18) → [`app.py:522`](app.py#L522) |
+| On a phone: no camera, no Start / Stop | [`app.py:215`](app.py#L215) → [`app.py:240`](app.py#L240) |
+| Add teacher / Add class | [`templates/manage_teachers.html:19`](templates/manage_teachers.html#L19) → [`app.py:1989`](app.py#L1989) → [`app.py:2029`](app.py#L2029) |
+| Capture allowed (per class) | [`templates/manage_teachers.html:73`](templates/manage_teachers.html#L73) → [`app.py:830`](app.py#L830) |
+| Edit teacher (name, email, classes) | [`templates/manage_teachers.html:79`](templates/manage_teachers.html#L79) → [`static/js/manage_teachers.js:130`](static/js/manage_teachers.js#L130) → [`app.py:2084`](app.py#L2084) |
+| Assign / remove an existing class | [`templates/manage_teachers.html:145`](templates/manage_teachers.html#L145) → [`app.py:2061`](app.py#L2061) → [`database/db.py:627`](database/db.py#L627) |
+| Edit class (code, name, room) | [`templates/manage_teachers.html:137`](templates/manage_teachers.html#L137) → [`app.py:2046`](app.py#L2046) |
+| Delete account (history kept) | [`templates/manage_teachers.html:80`](templates/manage_teachers.html#L80) → [`app.py:2100`](app.py#L2100) → [`database/db.py:492`](database/db.py#L492) |
+| Several teachers per class (class_teachers) | [`database/migrations.py:176`](database/migrations.py#L176) → [`database/db.py:595`](database/db.py#L595) |
+| Clear message when the sign-in ended | [`app.py:86`](app.py#L86) → [`static/js/manage_teachers.js:21`](static/js/manage_teachers.js#L21) |
+| iPad / iPhone email characters | [`static/js/email_field.js:13`](static/js/email_field.js#L13) → [`database/db.py:430`](database/db.py#L430) |
 | Department weekly report | [`templates/department_weekly.html:26`](templates/department_weekly.html#L26) → [`web/weekly.py:156`](web/weekly.py#L156) |
 
 ### Who may do what (roles)
@@ -160,11 +167,11 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 | They point at | Open |
 |---|---|
 | The three roles | [`database/db.py:62`](database/db.py#L62) |
-| First page after login, per role | [`app.py:480`](app.py#L480) |
-| Must be signed in / must be admin | [`app.py:85`](app.py#L85) → [`app.py:98`](app.py#L98) |
-| A teacher sees only their own data | [`app.py:109`](app.py#L109) |
-| A Viewer cannot change anything | [`app.py:176`](app.py#L176) |
-| Only the lesson's teacher controls it | [`app.py:1263`](app.py#L1263) |
+| First page after login, per role | [`app.py:502`](app.py#L502) |
+| Must be signed in / must be admin | [`app.py:89`](app.py#L89) → [`app.py:105`](app.py#L105) |
+| A teacher sees only their own data | [`app.py:116`](app.py#L116) |
+| A Viewer cannot change anything | [`app.py:186`](app.py#L186) |
+| Only the lesson's teacher controls it | [`app.py:1301`](app.py#L1301) |
 | Menu items per role | [`templates/base.html:49`](templates/base.html#L49) |
 
 ### AI and algorithms
@@ -216,16 +223,16 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 
 | They point at | Open |
 |---|---|
-| Each second is saved | [`web/history.py:21`](web/history.py#L21) → [`database/db.py:675`](database/db.py#L675) |
+| Each second is saved | [`web/history.py:21`](web/history.py#L21) → [`database/db.py:802`](database/db.py#L802) |
 | What happens at Stop | [`web/history.py:79`](web/history.py#L79) |
 | Password hashing (bcrypt) | [`web/passwords.py:41`](web/passwords.py#L41) |
 | Lock after wrong passwords | [`web/security.py:70`](web/security.py#L70) |
 | Photo encryption | [`web/capture_crypto.py:44`](web/capture_crypto.py#L44) |
-| Deletion after 7 days | [`web/capture_store.py:577`](web/capture_store.py#L577) |
-| Audit log (hash chain) | [`web/capture_store.py:664`](web/capture_store.py#L664) |
+| Deletion after 7 days | [`web/capture_store.py:578`](web/capture_store.py#L578) |
+| Audit log (hash chain) | [`web/capture_store.py:665`](web/capture_store.py#L665) |
 | Languages, right to left | [`web/i18n.py:83`](web/i18n.py#L83) → [`static/css/rtl.css:1`](static/css/rtl.css#L1) |
 
-### Database tables (31)
+### Database tables (32)
 
 | Table | Made in |
 |---|---|
@@ -235,6 +242,7 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 | `capture_calibration` | [`web/capture_store.py:98`](web/capture_store.py#L98) |
 | `capture_cleanup_log` | [`web/capture_store.py:90`](web/capture_store.py#L90) |
 | `capture_review_numbers` | [`web/capture_store.py:111`](web/capture_store.py#L111) |
+| `class_teachers` | [`database/migrations.py:93`](database/migrations.py#L93) |
 | `classes` | [`database/db.py:178`](database/db.py#L178) |
 | `coach_checks` | [`database/db.py:232`](database/db.py#L232) |
 | `coach_messages` | [`database/db.py:228`](database/db.py#L228) |
@@ -247,11 +255,11 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 | `lesson_consent` | [`web/capture_store.py:56`](web/capture_store.py#L56) |
 | `lesson_summaries` | [`database/db.py:221`](database/db.py#L221) |
 | `login_events` | [`database/db.py:245`](database/db.py#L245) |
-| `observation_gaps` | [`database/migrations.py:77`](database/migrations.py#L77) |
+| `observation_gaps` | [`database/migrations.py:81`](database/migrations.py#L81) |
 | `observer_ratings` | [`database/db.py:249`](database/db.py#L249) |
 | `real_class_checks` | [`database/db.py:237`](database/db.py#L237) |
 | `records` | [`database/db.py:184`](database/db.py#L184) |
-| `schema_migrations` | [`database/migrations.py:47`](database/migrations.py#L47) |
+| `schema_migrations` | [`database/migrations.py:51`](database/migrations.py#L51) |
 | `session_minutes` | [`database/db.py:188`](database/db.py#L188) |
 | `session_summary` | [`database/db.py:193`](database/db.py#L193) |
 | `sessions` | [`database/db.py:181`](database/db.py#L181) |
