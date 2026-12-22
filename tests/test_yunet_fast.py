@@ -17,7 +17,7 @@ from models import detector
 from models.yunet_fast import FastYuNet
 
 HAS_FACES = len(glob.glob(os.path.join(config.BASE_DIR, "dataset", "FER2013", "test", "*", "*.jpg"))) > 100
-TOOLS = os.path.join(config.BASE_DIR, "tools")
+TOOLS = os.path.join(config.BASE_DIR, "tools", "camera")
 
 
 def ordered(faces):
@@ -41,7 +41,7 @@ class TestSameResults(unittest.TestCase):
     def test_same_faces_boxes_points_and_scores(self):
         if TOOLS not in sys.path:
             sys.path.append(TOOLS)
-        from tools import synthetic_classroom as sim
+        from tools.camera import synthetic_classroom as sim
         room = sim.graded_classroom(seed=4)[0]
         pictures = [room, (room * 0.4).astype(np.uint8), cv2.resize(room[:432, :768], None, fx=2, fy=2), room[:500, :701]]
         total = 0

@@ -39,7 +39,7 @@
       <span class="logo">{{ icons.logo() }}</span>
       {# English keeps its two lines; other languages wrap by themselves #}
       <span>{% if lang == "en" %}Smart Classroom<br>Monitor{% else %}{{ t("common.smart_classroom_monitor") }}{% endif %}</span>
-      {# the crystal of the design reference, cut out by tools\cut_crystal.py (5 KB) #}
+      {# the crystal of the design reference, cut out by tools\dashboard\cut_crystal.py (5 KB) #}
       <img class="crystal crystal-brand" src="{{ url_for('static', filename='img/crystal_small.webp') }}" alt="" aria-hidden="true" width="22" height="32" decoding="async">
 
     </a>

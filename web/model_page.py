@@ -39,7 +39,7 @@ def _score(result):
 
 
 # ---------------- Model upgrade (2026-11-20): v3 + v4b -> v3 + v6-arch tuned ----------------
-UPGRADE_FILE = "model_v4c/final_candidates.json"        # made by tools/final_candidates.py (numbers only)
+UPGRADE_FILE = "model_v4c/final_candidates.json"        # made by tools/models/final_candidates.py (numbers only)
 OLD_MIX, NEW_MIX = "v3 + v4b (live)", "v3 + v6arch tuned (best tuned)"     # candidate names in that file
 UPGRADE_TESTS = (("ferplus", "FER+ straight 48 px"), ("raf", "RAF-DB straight 48 px"), ("kdef", "KDEF straight"),
                  ("kdef45", "KDEF 45 deg"), ("ferplus45", "FER+ 45 deg"), ("ferplus20", "FER+ 20 px"))
@@ -51,7 +51,7 @@ def new_mix_live():
 
 
 # ---------------- Side-face model (2026-11-22): v3 + v6-arch tuned -> v3 + v6b tuned ----------------
-V6B_FILE = "model_v6b/comparison.json"                  # made by tools/v6b_compare.py (numbers only)
+V6B_FILE = "model_v6b/comparison.json"                  # made by tools/models/v6b_compare.py (numbers only)
 V6B_TESTS = (("ferplus", "FER+ test"), ("raf", "RAF-DB test"), ("kdef", "KDEF 0 deg"), ("kdef45", "KDEF 45 deg"),
              ("kdef90", "KDEF 90 deg"))
 
@@ -285,7 +285,7 @@ DATASET_USED_BY = {"FER2013": "v3", "FER+": "v4, v4b, v4c, v5, v6-arch, v6b", "R
 
 
 def dataset_rows():
-    """All 4 datasets with face counts (results/datasets.json from tools/dataset_counts.py), or None."""
+    """All 4 datasets with face counts (results/datasets.json from tools/datasets/dataset_counts.py), or None."""
     counts = load_results("datasets.json")
     if not counts:
         return None
@@ -297,7 +297,7 @@ def dataset_rows():
 
 
 def face_totals():
-    """Job 4: real face counts from results/datasets.json (file names + label files, tools/dataset_counts.py).
+    """Job 4: real face counts from results/datasets.json (file names + label files, tools/datasets/dataset_counts.py).
     FER+ = the SAME pictures as FER2013 (new labels), so it is not counted again.
     distinct = FER2013 + RAF-DB + KDEF (all angles used: 0, 45 and 90 deg); live_training = the faces v6b (the
     live partner of v3) was trained on (results/model_v6b/training_output.txt numbers, see how_i_trained.md)."""

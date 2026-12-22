@@ -33,7 +33,7 @@ def face_quality(gray, box):
 def sharpness(face48):
     """How sharp the face is, independent of the light: variance of the Laplacian (edges) divided by the variance
     of the face itself (its contrast). A darker picture has weaker edges AND less contrast, so the light cancels
-    out - only blur lowers this number (measured in tools/step_h_eval.py)."""
+    out - only blur lowers this number (measured in tools/evaluation/step_h_eval.py)."""
     face = face48.astype("float64")
     contrast = float(face.var())
     if contrast < 1.0:

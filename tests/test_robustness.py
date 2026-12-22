@@ -1,4 +1,4 @@
-# Tests for upgrade Step F: big-classroom robustness (tools/robustness_test.py)
+# Tests for upgrade Step F: big-classroom robustness (tools/models/robustness_test.py)
 #  - the simulation: a small face is made smaller and enlarged again (48 x 48), light changes the brightness
 #  - the saved results: every size x light, the "smallest working face" follows the 5-point rule
 #  - the capture never keeps faces smaller than the smallest working size
@@ -11,7 +11,7 @@ import unittest
 import numpy as np
 
 import config
-from tools import robustness_test
+from tools.models import robustness_test
 
 
 class TestSimulation(unittest.TestCase):

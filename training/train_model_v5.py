@@ -11,8 +11,8 @@
 #   small (20-36 px) - macro-F1 so the rare emotions count as much as happy. Early stopping, ~1.5 hours at most.
 # The RAF-DB and FER2013 TEST sets are used only in tools/v5_compare.py.
 #
-#   python tools\prepare_ferplus.py      (needs fer2013.csv + fer2013new.csv)
-#   python tools\prepare_raf_db.py       (needs dataset\RAF-DB)
+#   python tools\datasets\prepare_ferplus.py      (needs fer2013.csv + fer2013new.csv)
+#   python tools\datasets\prepare_raf_db.py       (needs dataset\RAF-DB)
 #   python train_model_v5.py             (at most about 1.5 hours; can be continued after a stop)
 # Output: emotion_model_v5_best.keras, results/model_v5/training_history.csv
 # ============================================================
@@ -30,9 +30,9 @@ from tensorflow.keras.models import load_model
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # project folder (config, core)
 
-from tools.pose_warp import augment
-from tools.prepare_ferplus import DATA, TEMP
-from tools.prepare_raf_db import RAF_DATA
+from tools.models.pose_warp import augment
+from tools.datasets.prepare_ferplus import DATA, TEMP
+from tools.datasets.prepare_raf_db import RAF_DATA
 from train_model_v4b import small
 
 START_MODEL = "models/emotion_model_v4b_best.keras"      # read only

@@ -3,6 +3,23 @@
 All three editions (original project, portable edition, public repository) carry the same version number
 (`VERSION`). Earlier versions are described in the git history and the tags.
 
+## 1.4.4 (2026-12-22)
+
+### Project organised for the presentation (no code rewritten)
+- The 87 scripts of `tools/` are now in 8 topic folders: `camera/`, `speed/`, `models/`, `datasets/`, `evaluation/`,
+  `dashboard/`, `database/`, `translations/` (+ `tools/README.md`). Only the paths pointing at them changed (tests,
+  launchers, the sync script, the dashboard's safety copy before a database upgrade, comments).
+- A short "what is where" `README.md` in `core/`, `web/`, `database/`, `templates/` (also `static/`),
+  `translations/`, `tests/`. `core/`, `web/`, `models/`, `results/`, `dataset/` and the databases were NOT moved
+  (imports, model files and evidence stay exactly as they were) - `FOLDER_MAP.md` explains why.
+- `FOLDER_MAP.md`: before / after structure, every moved tool, the 14 parts of the presentation. `CODE_TOUR.md`
+  chapter 10 points to the new tool paths.
+- Records page on an iPad: the whole 12-column table fits (upright and sideways); where it still scrolls (phone) a
+  hint says "Swipe the table sideways".
+- Portable system check: a "teacher submission" mode (only with `_portable\TEACHER_SUBMISSION.txt`) for a copy
+  without the trained CNN files and datasets. Without that file every check is as before.
+- `tools/models/model_report.py` compiles again (a line broken since v1.3.0 by a "\n" in a comment).
+
 ## 1.4.3 (2026-12-22)
 
 ### Manage teachers and classes (laptop, iPad, phone)

@@ -3,7 +3,7 @@
 #  - blurry, too dark, too bright, too small and side faces are skipped (the next frames are tried)
 #  - only one candidate crop per student in memory, cleared after the capture
 #  - the camera loop never waits: the background worker's queue drops the newest crop when it is full
-#  - the watcher is fast enough (the real FPS test: python tools\capture_fps_test.py)
+#  - the watcher is fast enough (the real FPS test: python tools\speed\capture_fps_test.py)
 # Run from the project folder:  python -m unittest tests.test_capture_quality -v
 
 import json
@@ -124,7 +124,7 @@ class TestSpeed(unittest.TestCase):
     def test_real_fps_result_if_measured(self):
         path = os.path.join(config.BASE_DIR, "results", "capture_fps.json")
         if not os.path.exists(path):
-            self.skipTest("run python tools\\capture_fps_test.py first")
+            self.skipTest("run python tools\\speed\\capture_fps_test.py first")
         with open(path, encoding="utf-8") as f:
             result = json.load(f)
         self.assertLess(result["difference"], 0.5)

@@ -14,7 +14,7 @@ from unittest import mock
 import config
 from app import app
 from core.demo import DemoEngine
-from tools import start_online
+from tools.dashboard import start_online
 from web import online
 from database import db
 from web.security import login_limiter

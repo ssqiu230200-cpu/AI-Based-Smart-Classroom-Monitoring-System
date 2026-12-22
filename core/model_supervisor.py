@@ -20,7 +20,7 @@ WINDOW_SECONDS = 600             # "last 10 minutes"
 KEYS = ("reads", "dark", "blurry", "small", "far", "side", "used", "low_conf", "compared", "agree")
 
 # Warnings: (number, limit, warning key). Simple rules, shown when the share is at or above the limit.
-# The page shows the text of each key in the chosen language (health.warn_<key>, tools/add_health_texts.py):
+# The page shows the text of each key in the chosen language (health.warn_<key>, tools/translations/add_health_texts.py):
 #   dark "Light is too low: turn on the lights or open the curtains."  blurry  small  far  side  unsure
 #   disagree (v3 and v6-arch often disagree)  one_emotion (almost all reads are one emotion)
 WARNINGS = (

@@ -51,7 +51,7 @@ class TestDatasetLayout(unittest.TestCase):
     def test_counts_file_and_readme(self):
         path = os.path.join(ROOT, "results", "datasets.json")
         if not os.path.exists(path):
-            self.skipTest("run tools\\dataset_counts.py first")
+            self.skipTest("run tools\\datasets\\dataset_counts.py first")
         with open(path) as f:
             counts = json.load(f)
         self.assertEqual(list(counts), ["FER2013", "FER+", "RAF-DB", "KDEF"])
@@ -65,7 +65,7 @@ class TestDatasetLayout(unittest.TestCase):
         from web.model_page import dataset_rows
         rows = dataset_rows()
         if rows is None:
-            self.skipTest("run tools\\dataset_counts.py first")
+            self.skipTest("run tools\\datasets\\dataset_counts.py first")
         self.assertEqual([r["name"] for r in rows], ["FER2013", "FER+", "RAF-DB", "KDEF"])
 
     def test_v6b_never_overwrites_an_old_model(self):

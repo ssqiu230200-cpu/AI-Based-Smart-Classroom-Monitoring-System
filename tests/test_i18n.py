@@ -12,7 +12,7 @@ import config
 from web import i18n
 
 FOLDER = os.path.join(config.BASE_DIR, "translations")
-sys.path.insert(0, os.path.join(config.BASE_DIR, "tools"))
+sys.path.insert(0, os.path.join(config.BASE_DIR, "tools", "translations"))
 import build_translations  # noqa: E402
 
 

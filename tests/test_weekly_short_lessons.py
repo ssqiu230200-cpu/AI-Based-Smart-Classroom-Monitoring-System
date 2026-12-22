@@ -1,5 +1,5 @@
 # The weekly report must not crash when every lesson of the week is shorter than 1 minute
-# (found by tools\page_timing.py on 2026-11-16: /api/reports/weekly answered 500).
+# (found by tools\speed\page_timing.py on 2026-11-16: /api/reports/weekly answered 500).
 # Run from the project folder:  python -m unittest tests.test_weekly_short_lessons -v
 
 import unittest

@@ -159,7 +159,7 @@ class TestLighting(unittest.TestCase):
 
 
 def picture_with_faces(light=1.0, blur=0):
-    from tools.synthetic_classroom import graded_classroom
+    from tools.camera.synthetic_classroom import graded_classroom
     picture, boxes, _ = graded_classroom(seed=0, row_sizes=[70, 60, 50])
     picture = np.clip(picture.astype(np.float32) * light, 0, 255).astype(np.uint8)
     if blur:

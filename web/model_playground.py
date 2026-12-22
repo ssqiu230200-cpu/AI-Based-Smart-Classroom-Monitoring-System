@@ -4,7 +4,7 @@
 # Real FER2013 TEST pictures with their FER+ labels (10 annotators each), classified by the REAL deployed
 # classifier (v3 + v6b) through the Model Intelligence Service (classify_faces). Everything happens in memory:
 # no picture is ever written to disk, exported or sent anywhere. Data: dataset/FERPlus/playground_test.npz
-# (tools/build_playground_data.py: FER+ majority is one of the 7 classes, no tie).
+# (tools/models/build_playground_data.py: FER+ majority is one of the 7 classes, no tie).
 #
 #   sample(mode, focus)        7 random pictures: one per class ("seven") or any class ("random"); focus = one class
 #   cards(indices, classifier) the real predictions + FER+ agreement + v3 / v6b parts + sentences (numbers only)
@@ -35,7 +35,7 @@ _random = random.SystemRandom()             # truly random, never seeded, never 
 
 
 class DataMissing(Exception):
-    """The playground data file was not made (tools/build_playground_data.py) or the dataset is not here."""
+    """The playground data file was not made (tools/models/build_playground_data.py) or the dataset is not here."""
 
 
 def data():

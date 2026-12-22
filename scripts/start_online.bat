@@ -10,7 +10,7 @@ rem ============================================================
 title Smart Classroom ONLINE - close this window to go offline
 cd /d "%~dp0.."
 
-venv\Scripts\python.exe tools\start_online.py
+venv\Scripts\python.exe tools\dashboard\start_online.py
 
 echo.
 pause

@@ -10,7 +10,8 @@ from unittest import mock
 
 import numpy as np
 
-from tools import acting_test, final_candidates as F
+from tools.camera import acting_test
+from tools.models import final_candidates as F
 
 LABELS = acting_test.LABELS
 

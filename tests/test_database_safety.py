@@ -1,4 +1,4 @@
-# Phase 1 (Dec 2026): database safety and migration (database/migrations.py, tools/migrate_database.py).
+# Phase 1 (Dec 2026): database safety and migration (database/migrations.py, tools/database/migrate_database.py).
 #  - every connection: foreign keys ON, busy timeout; the database uses WAL and schema version 1
 #  - unique key: one minute row per lesson and minute (records: later, with the per-second interval number)
 #  - migration: repeatable, all-or-nothing, stops (and changes nothing) when old rows have duplicates
@@ -19,7 +19,7 @@ from unittest import mock
 import config
 from app import app
 from tests.test_capture_database import DatabaseTestCase
-from tools import migrate_database
+from tools.database import migrate_database
 from web import capture_store
 from database import db, migrations
 
@@ -239,7 +239,7 @@ class TestMigration(TempDatabase):
 
     def test_backup_can_be_restored(self):
         self.record(time.time())
-        from tools.backup_database import backup
+        from tools.database.backup_database import backup
         copy = os.path.join(self.folder.name, "backup.db")
         saved_real = config.REAL_DATABASE_PATH
         config.REAL_DATABASE_PATH = config.DATABASE_PATH
@@ -262,7 +262,7 @@ class TestMigration(TempDatabase):
 class TestPhotosAndWal(DatabaseTestCase):
     """Where can the bytes of a deleted photo still be? Checked: the database file (all pages, incl. free
     pages), its -wal / -shm / -journal files, SQLite temporary files (etilqs_*) in the temp folder, the
-    photo-free backup (tools/backup_database.py) and the migration safety copy. NOT checkable from Python:
+    photo-free backup (tools/database/backup_database.py) and the migration safety copy. NOT checkable from Python:
     disk sectors freed by the file system / SSD, Windows shadow copies, copies made by hand."""
 
     def setUp(self):
@@ -302,7 +302,7 @@ class TestPhotosAndWal(DatabaseTestCase):
     def test_backups_never_contain_a_photo(self):
         capture_id = self.capture()                                       # a photo that is NOT deleted yet
         stored = self.encrypted_photo(capture_id)
-        from tools.backup_database import backup
+        from tools.database.backup_database import backup
         copy = os.path.join(self.folder.name, "backup.db")
         with mock.patch.object(config, "REAL_DATABASE_PATH", config.DATABASE_PATH):
             backup(copy)

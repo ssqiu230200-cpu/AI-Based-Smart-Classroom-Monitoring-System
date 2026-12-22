@@ -3,10 +3,10 @@
 #
 # Why: (1) side faces over 45 deg are read badly (KDEF 90 deg: 29.2% accuracy, results\side_faces), and KDEF has only
 #   0 / 45 / 90 deg - training on 45 AND 90 deg together should also help the angles in between (50-70 deg).
-#   (2) on my camera angry is often read as sad (tools\v6b_compare.py --part angry).
+#   (2) on my camera angry is often read as sad (tools\models\v6b_compare.py --part angry).
 # Start: a COPY of v6-arch in memory (emotion_model_v6arch_best.keras is only READ, never changed).
 # Data: EXACTLY the same as v6-arch (FER+ train + RAF-DB train + KDEF train people 0 + 45 deg), PLUS the KDEF full
-#   profiles (FL / FR, ~90 deg) of the TRAINING people only (tools\prepare_kdef_profile.py). The 14 KDEF test
+#   profiles (FL / FR, ~90 deg) of the TRAINING people only (tools\datasets\prepare_kdef_profile.py). The 14 KDEF test
 #   people are never used. Validation also gets the 90 deg photos of the 6 validation people (KDEF part).
 # Balanced sampling as before, but angry is drawn ANGRY_WEIGHT times as often as the other emotions.
 # Method: the same as v4c / v6-arch (train_model_v4c.py): augmentation, label smoothing 0.1, phase A + phase B,
@@ -24,8 +24,8 @@ import numpy as np
 from tensorflow.keras.models import load_model
 
 import train_model_v4c as base
-from tools.prepare_kdef import SPLIT_FILE
-from tools.prepare_kdef_profile import PROFILE_DATA
+from tools.datasets.prepare_kdef import SPLIT_FILE
+from tools.datasets.prepare_kdef_profile import PROFILE_DATA
 
 START_MODEL = "models/emotion_model_v6arch_best.keras"        # read only
 ANGRY_WEIGHT = 1.3                                      # angry: 1.3 x as often as each other emotion

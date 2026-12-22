@@ -16,7 +16,7 @@ from core import head_pose
 from core.engagement import EMOTIONS, student_state, update_student
 from core.tracker import Track
 from tests.test_multi_cue import project
-from tools.pose_warp import augment, yaw_warp
+from tools.models.pose_warp import augment, yaw_warp
 
 
 class TestWeights(unittest.TestCase):

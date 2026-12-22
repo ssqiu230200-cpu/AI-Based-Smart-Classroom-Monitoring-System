@@ -1,4 +1,4 @@
-# v1.4.0: CODE_TOUR.md chapter 10 (made by tools/make_code_index.py) must show the REAL lines, or the student opens
+# v1.4.0: CODE_TOUR.md chapter 10 (made by tools/dashboard/make_code_index.py) must show the REAL lines, or the student opens
 # the wrong place in the presentation.   Run:  python -m unittest tests.test_code_index -v
 
 import os
@@ -8,7 +8,7 @@ import unittest
 
 import config
 
-TOOL = os.path.join(config.BASE_DIR, "tools", "make_code_index.py")
+TOOL = os.path.join(config.BASE_DIR, "tools", "dashboard", "make_code_index.py")
 HAS_ALL = all(os.path.exists(os.path.join(config.BASE_DIR, *p)) for p in
               (("dataset", "README.md"), ("results", "model_v6b", "comparison.md"), ("maintenance",)))
 

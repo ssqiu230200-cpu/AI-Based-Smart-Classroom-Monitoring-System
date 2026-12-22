@@ -320,7 +320,7 @@ def safety_copy_before_upgrade():
         check.close()
     if not has_tables or current >= migrations.SCHEMA_VERSION:
         return None
-    from tools import migrate_database
+    from tools.database import migrate_database          # v1.4.4: tools\database\migrate_database.py
     copy = migrate_database.safety_copy(path)
     print(f"Database: safety copy before the upgrade to version {migrations.SCHEMA_VERSION}: {copy['folder']}")
     return copy["folder"]

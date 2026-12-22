@@ -91,12 +91,12 @@ open first. In VS Code, helper files are folded under their main file (v1.4.2, s
     temporary databases (`config.py`, "Test isolation"); `tests/test_model_intelligence.py` checks that the
     14 model files are unchanged (SHA-256).
 
-<!-- INDEX START (made by tools/make_code_index.py - do not edit by hand) -->
+<!-- INDEX START (made by tools/dashboard/make_code_index.py - do not edit by hand) -->
 
 ## 10. Where is it? (exact file and line)
 
 In VS Code press **Ctrl+P**, type for example `app.py:120` and Enter. Ctrl+click on a name goes to its
-definition. The lines below are looked up in the code by `tools/make_code_index.py`; run it again after a change.
+definition. The lines below are looked up in the code by `tools/dashboard/make_code_index.py`; run it again after a change.
 
 ### The 12 parts of my presentation (folder → first file and line to open)
 
@@ -104,7 +104,7 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 |---|---|---|
 | 1. CNN models and emotion recognition | `models/` | [`models/README.md:3`](models/README.md#L3) · [`models/classifier.py:139`](models/classifier.py#L139) · [`config.py:75`](config.py#L75) |
 | 2. Training scripts and training results | `training/` + `results/model_v3` … `results/model_v6b` | [`training/README.md:1`](training/README.md#L1) · [`training/train_model_v6b.py:31`](training/train_model_v6b.py#L31) · [`results/how_i_trained.md:1`](results/how_i_trained.md#L1) · [`results/model_v6b/comparison.md:13`](results/model_v6b/comparison.md#L13) |
-| 3. Datasets: FER2013, FER+, RAF-DB, KDEF | `dataset/` (local only) + `tools/prepare_*.py` | [`dataset/README.md:1`](dataset/README.md#L1) · [`tools/prepare_ferplus.py:42`](tools/prepare_ferplus.py#L42) · [`tools/prepare_raf_db.py:32`](tools/prepare_raf_db.py#L32) · [`tools/prepare_kdef.py:58`](tools/prepare_kdef.py#L58) · [`results/datasets.json:2`](results/datasets.json#L2) |
+| 3. Datasets: FER2013, FER+, RAF-DB, KDEF | `dataset/` (local only) + `tools/prepare_*.py` | [`dataset/README.md:1`](dataset/README.md#L1) · [`tools/datasets/prepare_ferplus.py:42`](tools/datasets/prepare_ferplus.py#L42) · [`tools/datasets/prepare_raf_db.py:32`](tools/datasets/prepare_raf_db.py#L32) · [`tools/datasets/prepare_kdef.py:58`](tools/datasets/prepare_kdef.py#L58) · [`results/datasets.json:2`](results/datasets.json#L2) |
 | 4. Camera, YuNet and face tracking | `core/` (engine group) + `models/detector.py` | [`core/camera_reader.py:18`](core/camera_reader.py#L18) · [`core/engine.py:539`](core/engine.py#L539) · [`models/detector.py:70`](models/detector.py#L70) · [`models/yunet_fast.py:39`](models/yunet_fast.py#L39) · [`core/tracker.py:117`](core/tracker.py#L117) |
 | 5. Engagement algorithm and formulas | `core/engagement.py` (engagement group) | [`core/engagement.py:20`](core/engagement.py#L20) · [`core/engagement.py:216`](core/engagement.py#L216) · [`core/engagement.py:299`](core/engagement.py#L299) · [`config.py:443`](config.py#L443) |
 | 6. AI Teaching Coach | `core/ai_coach.py` (Coach group) + `core/tips.json` | [`core/ai_coach.py:88`](core/ai_coach.py#L88) · [`core/coach.py:53`](core/coach.py#L53) · [`core/tips.json`](core/tips.json) · [`core/ai_assistant.py:28`](core/ai_assistant.py#L28) |
@@ -112,8 +112,8 @@ definition. The lines below are looked up in the code by `tools/make_code_index.
 | 8. SQLite database, tables and privacy | `database/` (code) + `data/` (the .db file) | [`database/db.py:3`](database/db.py#L3) · [`database/db.py:329`](database/db.py#L329) · [`database/migrations.py:3`](database/migrations.py#L3) · [`web/capture_crypto.py:44`](web/capture_crypto.py#L44) · [`app.py:1965`](app.py#L1965) |
 | 9. Dashboard HTML, CSS and JavaScript | `templates/` + `static/css/` + `static/js/` (one name per page) | [`templates/base.html:1`](templates/base.html#L1) · [`templates/live_monitor.html:56`](templates/live_monitor.html#L56) · [`static/css/common.css:2`](static/css/common.css#L2) · [`static/js/common.js:2`](static/js/common.js#L2) |
 | 10. Teacher and Admin functionality | `app.py` (routes) + `web/hod_live.py`, `web/weekly.py` | [`database/db.py:62`](database/db.py#L62) · [`app.py:502`](app.py#L502) · [`app.py:105`](app.py#L105) · [`app.py:881`](app.py#L881) · [`app.py:597`](app.py#L597) · [`web/hod_live.py:66`](web/hod_live.py#L66) |
-| 11. English, Kurdish and Malay translations | `translations/` + `web/i18n.py` | [`translations/en.json`](translations/en.json) · [`translations/ckb.json`](translations/ckb.json) · [`translations/ms.json`](translations/ms.json) · [`web/i18n.py:83`](web/i18n.py#L83) · [`tools/build_translations.py:58`](tools/build_translations.py#L58) · [`static/css/rtl.css:1`](static/css/rtl.css#L1) |
-| 12. Testing and evaluation | `tests/` + `evaluation/` + `results/` + `tools/benchmark_fps.py` | [`tests/test_engagement.py:31`](tests/test_engagement.py#L31) · [`evaluation/evaluate_model.py:41`](evaluation/evaluate_model.py#L41) · [`tools/benchmark_fps.py:141`](tools/benchmark_fps.py#L141) · [`web/evaluation.py:32`](web/evaluation.py#L32) · [`results/chapter4_results.md:1`](results/chapter4_results.md#L1) |
+| 11. English, Kurdish and Malay translations | `translations/` + `web/i18n.py` | [`translations/en.json`](translations/en.json) · [`translations/ckb.json`](translations/ckb.json) · [`translations/ms.json`](translations/ms.json) · [`web/i18n.py:83`](web/i18n.py#L83) · [`tools/translations/build_translations.py:58`](tools/translations/build_translations.py#L58) · [`static/css/rtl.css:1`](static/css/rtl.css#L1) |
+| 12. Testing and evaluation | `tests/` + `evaluation/` + `results/` + `tools/speed/benchmark_fps.py` | [`tests/test_engagement.py:31`](tests/test_engagement.py#L31) · [`evaluation/evaluate_model.py:41`](evaluation/evaluate_model.py#L41) · [`tools/speed/benchmark_fps.py:141`](tools/speed/benchmark_fps.py#L141) · [`web/evaluation.py:32`](web/evaluation.py#L32) · [`results/chapter4_results.md:1`](results/chapter4_results.md#L1) |
 
 ### Dashboard buttons (button in the page → what it does in the browser → what the server does)
 

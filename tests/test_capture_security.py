@@ -18,7 +18,7 @@ import config
 from app import app
 from core.demo import DemoEngine
 from tests.test_capture_database import HEAD, TEACHER, FETCH, DatabaseTestCase
-from tools.backup_database import backup
+from tools.database.backup_database import backup
 from web import capture_crypto, capture_store
 from database import db
 from web.security import login_limiter
@@ -159,7 +159,7 @@ class TestCopiesWithoutPhotos(DatabaseTestCase):
                 capture_store.strip_photos(config.DATABASE_PATH)
 
     def test_english_check_strips_its_copy(self):
-        with open(os.path.join(config.BASE_DIR, "tools", "check_english_left.py"), encoding="utf-8") as f:
+        with open(os.path.join(config.BASE_DIR, "tools", "translations", "check_english_left.py"), encoding="utf-8") as f:
             source = f.read()
         # the photos must be removed BEFORE the copy is used as "the real database"
         self.assertLess(source.index("strip_photos(copy)"), source.index("REAL_DATABASE_PATH = copy"))

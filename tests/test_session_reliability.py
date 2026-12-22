@@ -23,7 +23,7 @@ import config
 import app as app_module
 from app import app
 from core.demo import DemoEngine
-from tools import migrate_database
+from tools.database import migrate_database
 from database import db, instance_lock, migrations
 from web.history import SessionSaver
 

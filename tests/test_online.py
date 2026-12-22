@@ -98,7 +98,7 @@ class TestStartOnline(OnlineTestCase):
         run.assert_not_called()                                           # nothing went online
 
     def test_start_online_lists_what_to_fix(self):
-        sys.path.insert(0, os.path.join(config.BASE_DIR, "tools"))
+        sys.path.insert(0, os.path.join(config.BASE_DIR, "tools", "dashboard"))
         import start_online
         config.ONLINE_MODE = False
         found = " ".join(start_online.problems())

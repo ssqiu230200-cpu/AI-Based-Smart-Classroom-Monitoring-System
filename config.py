@@ -56,13 +56,13 @@ MODEL_PATH = os.path.join(MODELS_DIR, MODEL_FILES[MODEL_VERSION])
 #   |yaw| <  ENSEMBLE_FRONTAL_YAW          frontal: weighted average of v3 + v4 (weight chosen on validation)
 #   ENSEMBLE_FRONTAL_YAW ... SIDE_FACE_YAW side: mostly v4 (weight chosen on side-face validation pictures)
 #   |yaw| >  SIDE_FACE_YAW                 no emotion, only the head direction
-# The numbers below come from tools/v4_compare.py --labels ferplus (results/model_v4/comparison_ferplus.md):
+# The numbers below come from tools/models/v4_compare.py --labels ferplus (results/model_v4/comparison_ferplus.md):
 # weights chosen on v3's validation pictures with the FER+ labels (10 people per face), side limit = 45 deg.
 # FER+ labels: straight faces 69.0% (v3) -> 79.1% (ensemble_pose), 45 deg 43.6% -> 70.7%. "v3" = exactly as before.
 MODEL_MODE = "ensemble_pose"
 # Final upgrade Part 2: which model is "v4" inside ensemble_pose ("v4" or "v4b" - v4b learned small faces), and which
 # model reads FAR faces (under MIN_FACE_SIZE_EMOTION): "ensemble_pose" (as near faces) or "v4b" (FAR_MIX_WEIGHT_V3 x v3
-# + the rest x v4b). Chosen by tools/v4b_compare.py (results/model_v4b/size_pose_comparison.md). Every file stays.
+# + the rest x v4b). Chosen by tools/models/v4b_compare.py (results/model_v4b/size_pose_comparison.md). Every file stays.
 # Result (FER+ labels, 20-32 px faces): v3 + v4 51.3% -> v3 + v4b 59.5% macro-F1, never worse at any size or angle;
 # with the original labels v3 + v4b is the best of all. So v4b is the partner of v3 everywhere (v3 is never replaced).
 # If the v4b file is missing, v4 is used; if that is missing too, v3 alone.
@@ -93,7 +93,7 @@ ENSEMBLE_SIDE_WEIGHT_V3 = 0.1        # side faces: 0.1 x v3 + 0.9 x v4b
 # ---- Tuned weights + per-emotion bias (set by LIVE_MODEL_SET above), tuned on VALIDATION faces only ----
 # ENSEMBLE_TUNED_WEIGHTS: the v3 weight for straight / turned faces (instead of 0.3 / 0.1 above).
 # CLASS_BIAS_CALIBRATION: per-emotion bias (logit adjustment): probability x e^bias, then added up to 1 again.
-# v3 + v6arch tuned (tools\final_candidates.py): v3 0.2 straight / 0.0 turned; the bias LOWERS fear and surprise a
+# v3 + v6arch tuned (tools\models\final_candidates.py): v3 0.2 straight / 0.0 turned; the bias LOWERS fear and surprise a
 #   little and raises neutral, because v6-arch says fear / surprise more often and FER+ (mostly neutral) punishes it.
 # Step 1 values for v3 + v4b (not used, failed the 80% rule): weights 0.3 / 0.7; bias angry -0.3, disgust +1.0,
 #   sad -0.1, surprise +0.5 (results\model_v4c\step1_calibration.md).
@@ -101,9 +101,9 @@ ENSEMBLE_TUNED_WEIGHTS = NEW_MIX
 TUNED_FRONTAL_WEIGHT_V3 = 0.2
 TUNED_SIDE_WEIGHT_V3 = 0.0
 CLASS_BIAS_CALIBRATION = NEW_MIX
-# v3 + v6b tuned (tools\v6b_compare.py --part accuracy): v3 0.2 / 0.0 (results\model_v6b\comparison.md).
+# v3 + v6b tuned (tools\models\v6b_compare.py --part accuracy): v3 0.2 / 0.0 (results\model_v6b\comparison.md).
 # 2026-11-25 (student): back to this FIRST tuning: FER+ 80.8%, RAF-DB 74.6% (bias angry -0.9, fear -1.2, sad -0.5).
-# V6B_BIAS_RETUNED = True switches to the re-tuned bias (tools\v6b_bias_retune.py, results\model_v6b\bias_retune.md):
+# V6B_BIAS_RETUNED = True switches to the re-tuned bias (tools\models\v6b_bias_retune.py, results\model_v6b\bias_retune.md):
 # FER+ 80.8%, RAF-DB 74.1%, FER+ angry F1 76.6 -> 77.2, fear 52.9 -> 53.4, sad 54.9 -> 59.7. OFF (kept as an option).
 V6B_BIAS_RETUNED = False
 V6B_FIRST_BIAS = {"angry": -0.9, "disgust": -0.4, "fear": -1.2, "happy": 0.0, "neutral": 0.4, "sad": -0.5,
@@ -120,7 +120,7 @@ CLASS_BIAS = CLASS_BIASES.get(LIVE_MODEL_SET, CLASS_BIASES["v3+v6arch_tuned"])
 # 1.8 points on turned faces and the side limit drops to 30 deg - so it stays on (comparison_ferplus_nomirror.md).
 ENSEMBLE_MIRROR_AVERAGING = True
 # Final upgrade Part 5: how my CNNs are run. "keras" = TensorFlow (as before), "onnx" = the same networks with the
-# same weights in ONNX Runtime (tools/export_onnx.py makes the files). Missing ONNX file -> that model uses Keras.
+# same weights in ONNX Runtime (tools/models/export_onnx.py makes the files). Missing ONNX file -> that model uses Keras.
 # Measured (results/speed_part5.md): same answers (0.0 points), but SLOWER on this Intel CPU (25 faces: Keras 249 ms,
 # ONNX 374-656 ms) because TensorFlow's compiled graph with oneDNN is already fast - so Keras stays.
 INFERENCE_BACKEND = "keras"
@@ -253,7 +253,7 @@ SMOOTHING_WINDOW = 10                # average each student's last 10 prediction
 
 
 # ------------------------------------------------------------
-# Final upgrade Part 4 (Step H): fewer false results. Measured by tools/step_h_eval.py (results/step_h.md).
+# Final upgrade Part 4 (Step H): fewer false results. Measured by tools/evaluation/step_h_eval.py (results/step_h.md).
 # Every switch off ("window" / False) = the system works exactly as before.
 # ------------------------------------------------------------
 # 8. Smoothing: "window" = average of the last SMOOTHING_WINDOW predictions (as before, about 5 s),
@@ -271,10 +271,10 @@ QUALITY_MIN_SHARPNESS = 0.1          # Laplacian variance / face variance (48 x 
 # 10. Temperature scaling: each model's confidence made honest (T chosen on validation, lowest NLL)
 TEMPERATURE_SCALING = True
 # T < 1: the models were too UNSURE (FER+ soft labels teach "70% sad"); test ECE v3 3.25 -> 2.66%, v4b 9.72 -> 1.60%
-TEMPERATURES = {"v3": 0.89, "v4": 0.73, "v4b": 0.68, "v5": 0.74,      # v5: fitted on validation (tools/v5_compare.py)
-                "v4c": 0.70,                                          # v4c: fitted on validation (tools/v4c_compare.py)
-                "v6arch": 0.70,                                       # v6-arch: fitted on validation (tools/final_candidates.py)
-                "v6b": 0.68}                                          # v6b: fitted on validation (tools/v6b_compare.py)
+TEMPERATURES = {"v3": 0.89, "v4": 0.73, "v4b": 0.68, "v5": 0.74,      # v5: fitted on validation (tools/models/v5_compare.py)
+                "v4c": 0.70,                                          # v4c: fitted on validation (tools/models/v4c_compare.py)
+                "v6arch": 0.70,                                       # v6-arch: fitted on validation (tools/models/final_candidates.py)
+                "v6b": 0.68}                                          # v6b: fitted on validation (tools/models/v6b_compare.py)
 # 11. Confirmation: a student counts as Low for the ALERT, and a critical emotion is CAPTURED, only when
 #     v3 and v4b agree, the (calibrated) confidence is at least CONFIRM_MIN_CONFIDENCE, for CONFIRM_SECONDS
 # Measured (results/step_h.md): with the gate only 1 of 18 real low periods gave an alert (17 missed), and the false
@@ -303,7 +303,7 @@ HEAD_DOWN_PITCH = 20                 # head down more than 20 degrees = "down" (
 # Beyond this the emotion is shown with "?" (SIDE_FACE_EMOTION). 45 before; 60 since v6b (2026-11-22, student said
 # yes): KDEF 45 deg 74.6 -> 81.5 and 90 deg 22.2 -> 52.1 macro-F1 (results\model_v6b\comparison.md).
 SIDE_FACE_YAW = 60 if LIVE_MODEL_SET == "v3+v6b_tuned" else 45
-# Side faces (2026-11-22): turned more than SIDE_FACE_YAW. KDEF full-profile test (tools/kdef_profile_test.py,
+# Side faces (2026-11-22): turned more than SIDE_FACE_YAW. KDEF full-profile test (tools/datasets/kdef_profile_test.py,
 # 14 test people): live model only 29.2% accuracy / 21.9% macro-F1 (45 deg: 75.9% / 74.9%) -> weak.
 #   "uncertain" = the emotion is read and shown with a "?" ("Sad? · looking away"), counts with SIDE_FACE_WEIGHT
 #                 in the class percentages and is NEVER used for capture
@@ -467,7 +467,7 @@ def _database_file(name, legacy):
 
 DATABASE_PATH = _database_file("smart_classroom.db", LEGACY_DATABASE_PATH)
 # Demo mode (scripts\start_demo.bat / --demo) uses its OWN database: simulated lessons and the demo teachers
-# of tools/seed_demo.py are never written to the real database, the weekly report or the results.
+# of tools/database/seed_demo.py are never written to the real database, the weekly report or the results.
 DEMO_DATABASE_PATH = _database_file("demo_classroom.db", LEGACY_DEMO_DATABASE_PATH)
 # Portable edition only: its launchers point the dashboard at the separate PRESENTATION database in _portable# (and its own simulation database). Never set in the original project.
 if os.environ.get("SMART_CLASSROOM_DATABASE"):

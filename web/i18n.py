@@ -6,7 +6,7 @@
 #   t("live.session_stopped_press_start_session_to", ...)  {b}...{/b} -> bold
 #
 # - The texts come from translations/<lang>.json (built from the student's file by
-#   tools/build_translations.py) and are used exactly as written.
+#   tools/translations/build_translations.py) and are used exactly as written.
 # - English is the default. A text that is missing in a language is shown in English -
 #   never an empty label or a key name.
 # - Values like {n}, {total}, {pct}, {tip}, {emotion} are filled in (and made safe for HTML).

@@ -12,7 +12,7 @@ import config
 from app import app
 from tests.test_capture_database import HEAD
 from tests.test_capture_review import ReviewTestCase
-from tools import list_capture_texts
+from tools.translations import list_capture_texts
 
 # English | Kurdish (Sorani) | Malay - exactly as the student wrote them
 GIVEN = [

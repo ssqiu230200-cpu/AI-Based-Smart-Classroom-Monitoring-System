@@ -1,4 +1,4 @@
-# Tests for upgrade Step E: Grad-CAM of my CNN (tools/gradcam.py)
+# Tests for upgrade Step E: Grad-CAM of my CNN (tools/models/gradcam.py)
 #  - the Grad-CAM model gives the last convolution layer and the same answer as my CNN
 #  - heatmaps are 48 x 48, between 0 and 1; the band shares are right
 #  - the results exist and use only the public FER2013 test set
@@ -11,7 +11,7 @@ import unittest
 import numpy as np
 
 import config
-from tools import gradcam
+from tools.models import gradcam
 
 
 # Trained models and the Grad-CAM pictures (dataset faces) are not in the public repository: skip without them

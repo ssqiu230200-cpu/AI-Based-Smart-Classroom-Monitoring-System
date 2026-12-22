@@ -21,7 +21,7 @@ from core.demo import DemoEngine
 from database import db
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "evaluation"))
 VIEWER = {"email": "viewer.test@smartclassroom.local", "password": "viewer-test-pass-7"}
 
 # Recorded inside every page before its own scripts run (Page.addScriptToEvaluateOnNewDocument)

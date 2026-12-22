@@ -19,8 +19,8 @@
 #              (an account deleted on the Manage page: it cannot sign in, its lessons and reports are kept).
 # Every step only ADDS (indexes, columns, small tables). No row is changed or deleted, so every lesson,
 # summary and Chapter 4 number stays exactly as it was. Running it again changes nothing.
-# Each step has a rollback (tools/migrate_database.py --rollback) that removes only what the step added.
-# Used by db.init_db() (every start) and by tools/migrate_database.py (backup + checks + rollback).
+# Each step has a rollback (tools/database/migrate_database.py --rollback) that removes only what the step added.
+# Used by db.init_db() (every start) and by tools/database/migrate_database.py (backup + checks + rollback).
 # ============================================================
 
 import json

@@ -1,40 +1,91 @@
-# Folder map (v1.4.2)
+# Folder map (v1.4.4)
 
 The project is in one clear top-level folder per kind of file. **No file was deleted** and no file changed its
-content in the moves (only path lines, imports and header comments). The v1.3.0 layout is the Git tag `v1.3.0`;
-the original layout is the tag `fyp-submitted-structure`.
+content in the moves (only path lines, imports and header comments). Earlier layouts: Git tags `before-v1.4.4`,
+`v1.3.0` and `fyp-submitted-structure` (the original).
 
-## v1.4.2: the 12 parts of my presentation
+## v1.4.4: what was really reorganised
 
-**No file was moved in v1.4.2.** Every import, every launcher, the report's paths and the AI Model page's
-source names stay the same. Instead, VS Code now **groups** related files: a main file shows a small arrow and
-its helper files are folded under it (`explorer.fileNesting` in `.vscode/settings.json`; the portable edition
-has the same groups). The exact file and line for each part: `CODE_TOUR.md`, chapter 10, first table.
+**Moved: the 87 scripts of `tools/`** (before: all in one flat folder) into 8 topic folders. Only the paths that
+point at them were updated (tests, launchers, the sync script, `database/db.py`'s safety copy, comments). The
+dashboard itself does not use these scripts.
 
-| # | Part | Folder | Main file (helpers folded under it in VS Code) |
+**Not moved, on purpose** (moving would break things or change evidence):
+
+| Stays | Why |
+|---|---|
+| `core/`, `web/` (Python packages) | About 290 imports and many tests name these modules exactly; moving them would change working code. Instead: a `README.md` in each folder ("what is where") and VS Code grouping (a main file with its helpers folded under it) |
+| `models/` (14 trained model files) | Must not change; `config.py` and the portable / public editions read them there |
+| `dataset/`, `data/` (databases) | Never touched (project rule) |
+| `results/` | The AI Model page shows these file names as sources; the report quotes them |
+| `app.py` | Every launcher starts it; a folder `app/` next to it would be imported instead of the file |
+
+New "what is where" files (open the folder in VS Code, the README is the first file): `core/README.md`,
+`web/README.md`, `database/README.md`, `templates/README.md` (also `static/`), `translations/README.md`,
+`tests/README.md`, `tools/README.md`.
+
+### Before (v1.4.3) → after (v1.4.4)
+
+```
+BEFORE                                        AFTER
+SmartClassroomProject/                        SmartClassroomProject/
+  app.py, config.py                             app.py, config.py                      (unchanged)
+  core/        24 .py + tips.json               core/   + README.md (what is where)
+  web/         26 .py                           web/    + README.md
+  models/      14 models + loaders              models/                                (unchanged)
+  database/    6 .py                            database/ + README.md
+  training/, evaluation/, results/              training/, evaluation/, results/       (unchanged)
+  templates/   29 .html                         templates/ + README.md (also static/)
+  static/      css/ js/ fonts/ icons/ img/      static/                                (unchanged)
+  translations/                                 translations/ + README.md
+  tests/       102 test files                   tests/  + README.md
+  tools/       87 scripts, all in one folder    tools/  + README.md
+                                                  camera/        9  camera, faces, simulated class
+                                                  speed/        12  FPS and latency
+                                                  models/       18  CNN comparisons, ONNX, Grad-CAM
+                                                  datasets/      9  FER2013, FER+, RAF-DB, KDEF
+                                                  evaluation/   11  alerts, engagement, Chapter 4
+                                                  dashboard/     8  browser tests, code index, icons
+                                                  database/      5  backup, upgrade, accounts
+                                                  translations/ 15  the 3 languages
+  docs/, scripts/, archive/, dataset/, data/    docs/, scripts/, archive/, dataset/, data/  (unchanged)
+```
+
+## The 14 parts of my presentation (where to click in VS Code)
+
+| # | Part | Open first | Helpers (folded under it in VS Code) |
 |---|---|---|---|
-| 1 | CNN models and emotion recognition | `models/` | 14 model files + `labels.json` · `classifier.py` (loads and runs my CNNs) · `README.md` (what each model is) |
-| 2 | Training scripts and training results | `training/` · `results/model_v3` … `model_v6b` | `train_model.py` … `train_model_v6b.py` (live: v3 + v6b) · `results/how_i_trained.md` |
-| 3 | Datasets FER2013, FER+, RAF-DB, KDEF | `dataset/FER2013`, `FERPlus`, `RAF-DB`, `KDEF` (local only, never uploaded) | `dataset/README.md` · `tools/dataset_counts.py` ⟶ `prepare_ferplus.py`, `prepare_raf_db.py`, `prepare_kdef*.py`, `raf_db_*.py`, `kdef_*.py` |
-| 4 | Camera, YuNet and face tracking | `core/` · `models/` | `core/engine.py` ⟶ `camera_reader.py`, `camera_check.py`, `tracker.py`, `head_pose.py`, `quality.py`, `intervals.py`, `demo.py` · `models/detector.py` + `yunet_fast.py` + `face_detection_yunet.onnx` |
-| 5 | Engagement algorithm and formulas | `core/` | `core/engagement.py` ⟶ `learning_states.py`, `explain.py`, `instant_feedback.py` · settings in `config.py` (`ALERT_THRESHOLD`, …) |
-| 6 | AI Teaching Coach | `core/` | `core/ai_coach.py` ⟶ `coach.py`, `advisor.py`, `f9_answer.py`, `ai_assistant.py`, `ai_prompts.py`, `lesson_summary.py`, `tips.json` |
-| 7 | Smart Capture and lecturer feedback | `core/` · `web/` · `templates/` | `core/capture.py` ⟶ `capture_rules.py`, `calibration.py` (learns from the lecturer's Yes / No) · `web/capture_pages.py` ⟶ `capture_service.py`, `capture_store.py`, `capture_crypto.py`, `capture_reports.py` · `templates/review.html`, `accepted.html` |
-| 8 | SQLite database, tables and privacy | `database/` (code) · `data/` (the `.db` file) | `database/db.py` ⟶ `migrations.py`, `db_writer.py`, `pending_writes.py`, `instance_lock.py` · privacy: `web/capture_crypto.py`, `templates/privacy.html`, `results/database_design.md` |
-| 9 | Dashboard HTML, CSS and JavaScript | `templates/` · `static/css/` · `static/js/` | One name per page (`live_monitor.html` + `live_monitor.js`) · shared: `base.html`, `common.css`, `common.js` |
-| 10 | Teacher and Admin functionality | `app.py` · `web/` · `templates/` | `app.py` (routes, roles, `admin_required`) · `web/hod_live.py` · `web/lesson_report.py` ⟶ `reports.py`, `weekly.py`, `history.py` · `templates/manage_teachers.html`, `department_weekly.html`, `my_weekly.html` |
-| 11 | English, Kurdish and Malay translations | `translations/` | `en.json`, `ckb.json` (Kurdish Sorani), `ms.json` (Malay) · `web/i18n.py` · `static/css/rtl.css` · `tools/build_translations.py` ⟶ `add_*_texts.py` |
-| 12 | Testing and evaluation | `tests/` · `evaluation/` · `results/` · `tools/` | `tests/` (one main test per part, the others folded under it) · `evaluation/evaluate_model.py` · `results/chapter4_results.md` · `tools/benchmark_fps.py` ⟶ speed tools · `tools/alert_test.py` ⟶ alert and engagement tests · `tools/chapter4_report.py` ⟶ `chapter4_*.py` |
+| 1 | Main application and configuration | `app.py` (`main`, `run_dashboard`) · `config.py` | `VERSION`, `requirements.txt`, `README.md` |
+| 2 | CNN models and model loading | `models/classifier.py` · `models/README.md` | the 14 model files, `labels.json` |
+| 3 | Training code and training history | `training/train_model_v3.py`, `train_model_v6b.py` (live) · `training/README.md` | `results/how_i_trained.md`, `results/model_v3` … `model_v6b` |
+| 4 | Datasets | `dataset/README.md` (FER2013, FERPlus, RAF-DB, KDEF; local only) | `tools/datasets/` (`prepare_*.py`, `dataset_counts.py`) |
+| 5 | Camera and YuNet face detection | `core/engine.py` (`_run_camera`) · `models/detector.py` | `camera_reader.py`, `camera_check.py`, `tracker.py`, `head_pose.py`, `quality.py` · `models/yunet_fast.py` |
+| 6 | Emotion recognition and engagement algorithms | `models/classifier.py` (`predict`) · `core/engagement.py` | `learning_states.py`, `explain.py`, `instant_feedback.py` |
+| 7 | AI Teaching Coach | `core/ai_coach.py` | `coach.py`, `advisor.py`, `f9_answer.py`, `ai_assistant.py`, `ai_prompts.py`, `lesson_summary.py`, `tips.json` |
+| 8 | Smart Capture and privacy | `core/capture.py` · `web/capture_pages.py` · `templates/privacy.html` | `capture_rules.py`, `calibration.py` · `capture_service.py` (3 gates), `capture_store.py`, `capture_crypto.py`, `capture_reports.py` |
+| 9 | SQLite database and migrations | `database/db.py` · `database/README.md` | `migrations.py`, `db_writer.py`, `pending_writes.py`, `instance_lock.py` · `tools/database/` |
+| 10 | Backend routes and authentication | `app.py` (`login`, `login_required`, `admin_required`, every `/api/...`) · `web/security.py` | `passwords.py` · `web/README.md` |
+| 11 | Dashboard HTML, CSS and JavaScript | `templates/README.md` · `templates/base.html` · `static/css/common.css` · `static/js/common.js` | one name per page (`live_monitor.html` + `live_monitor.js`) |
+| 12 | English, Kurdish and Malay translations | `translations/README.md` · `web/i18n.py` | `en.json`, `ckb.json`, `ms.json` · `tools/translations/` |
+| 13 | Evaluation results and tests | `tests/README.md` · `evaluation/evaluate_model.py` · `results/chapter4_results.md` | `tools/evaluation/`, `tools/speed/` |
+| 14 | Documentation and launch scripts | `README.md`, `FOLDER_MAP.md`, `CODE_TOUR.md`, `TEACHER_DEMO_GUIDE.md`, `CHANGELOG.md` · `scripts/` (`.bat`) | `docs/` |
 
-v1.4.3 new files: `static/js/email_field.js` (iPad / iPhone email characters), `tests/test_manage_classes.py`,
-`tools/manage_teachers_e2e.py` (browser test), `tools/add_v143_texts.py`, `results/manage_teachers_v143.json`.
+The exact file and line of every button, formula and table: `CODE_TOUR.md`, chapter 10.
+VS Code grouping: `explorer.fileNesting` in `.vscode/settings.json` (also in the portable edition). To see every
+file flat: set `"explorer.fileNesting.enabled": false`. Ctrl+P and Ctrl+Shift+F still find every file.
 
-Other groups in VS Code: `web/model_page.py` ⟶ AI Model page helpers · `web/evaluation.py` ⟶ observer study ·
-`web/security.py` ⟶ `passwords.py` · `web/phone.py` ⟶ `online.py` · `web/health.py` ⟶ `diagnostics.py` ·
-`tools/camera_test.py` ⟶ camera and tracking tests · `tools/model_report.py` ⟶ model comparisons ·
-`tools/backup_database.py` ⟶ database helpers.
-To see every file flat again: in `.vscode/settings.json` set `"explorer.fileNesting.enabled": false`.
-Ctrl+P (find a file by name) and Ctrl+Shift+F (search) still find every file, folded or not.
+### Every moved tool (old path → new path)
+
+| Folder | Files (were `tools/<name>`, now `tools/<folder>/<name>`) |
+|---|---|
+| `tools/translations/` | `add_dataset_texts.py`, `add_fix5_texts.py`, `add_fix6_texts.py`, `add_fix7_texts.py`, `add_health_texts.py`, `add_jobs_texts.py`, `add_part1_texts.py`, `add_part2_texts.py`, `add_v130_texts.py`, `add_v131_texts.py`, `add_v140_texts.py`, `add_v143_texts.py`, `build_translations.py`, `check_english_left.py`, `list_capture_texts.py` |
+| `tools/datasets/` | `dataset_counts.py`, `prepare_ferplus.py`, `prepare_kdef.py`, `prepare_kdef_profile.py`, `prepare_raf_db.py`, `raf_db_checks.py`, `raf_db_test.py`, `kdef_baseline.py`, `kdef_profile_test.py` |
+| `tools/models/` | `model_report.py`, `export_onnx.py`, `gradcam.py`, `final_candidates.py`, `v4_compare.py`, `v4b_compare.py`, `v4c_compare.py`, `v4c_report.py`, `v5_compare.py`, `v5_mix_test.py`, `v6b_bias_retune.py`, `v6b_compare.py`, `v6b_poster_numbers.py`, `build_playground_data.py`, `pose_warp.py`, `alignment_test.py`, `robustness_test.py`, `step1_calibration.py` |
+| `tools/camera/` | `camera_test.py`, `check_camera.py`, `webcam_test.py`, `tracking_test.py`, `tiled_detection_test.py`, `synthetic_classroom.py`, `clahe_test.py`, `engine_test.py`, `acting_test.py` |
+| `tools/speed/` | `benchmark_fps.py`, `benchmark_multicue.py`, `speed_no_camera.py`, `speed_part5.py`, `step1_speed.py`, `cnn_timing.py`, `page_timing.py`, `live_profile.py`, `lan_speed_test.py`, `capture_fps_test.py`, `tile_timing_test.py`, `part1_cost.py` |
+| `tools/evaluation/` | `alert_test.py`, `engagement_eval.py`, `step_h_eval.py`, `calibration_experiment.py`, `chapter4_charts.py`, `chapter4_diagrams.py`, `chapter4_facts.py`, `chapter4_report.py`, `chapter4_screenshots.py`, `take_screenshots.py`, `ai_test_call.py` |
+| `tools/dashboard/` | `two_devices_test.py`, `capture_classes_test.py`, `manage_teachers_e2e.py`, `start_online.py`, `make_code_index.py`, `make_app_icons.py`, `make_desktop_icon.ps1`, `cut_crystal.py` |
+| `tools/database/` | `backup_database.py`, `migrate_database.py`, `open_database_copy.bat`, `create_user.py`, `seed_demo.py` |
 
 ## The layout
 
@@ -56,7 +107,7 @@ Ctrl+P (find a file by name) and Ctrl+Shift+F (search) still find every file, fo
 | `results/` | All measured results (training logs, evaluations, speed, Chapter 4 evidence). Stays here: the AI Model page shows these file names as sources |
 | `translations/` | Texts in English, Kurdish (Sorani) and Malay |
 | `tests/` | Automated tests |
-| `tools/` | Measurement, report, backup (`backup_database.py`) and helper scripts |
+| `tools/` | Scripts run by hand, one folder per topic (v1.4.4): `camera/`, `speed/`, `models/`, `datasets/`, `evaluation/`, `dashboard/`, `database/`, `translations/` |
 | `docs/` | Design documents and README screenshots |
 | `scripts/` | Double-click launchers (`.bat`) |
 | `archive/` | Files no longer used by the dashboard (kept, not deleted) |
@@ -65,6 +116,10 @@ Ctrl+P (find a file by name) and Ctrl+Shift+F (search) still find every file, fo
 
 Why the Python back end is `core/` + `web/` and not one `app/` folder: a folder named `app` next to `app.py` would
 make Python import the folder instead of the file, and every launcher starts `app.py`.
+
+## v1.4.2 / v1.4.3 (for reference)
+
+v1.4.2 added the VS Code grouping and the 12-part table (now the 14-part table above). v1.4.3 new files: `static/js/email_field.js`, `tests/test_manage_classes.py`, `tools/dashboard/manage_teachers_e2e.py`, `tools/translations/add_v143_texts.py`, `results/manage_teachers_v143.json`.
 
 ## v1.4.0: no folder was moved
 

@@ -31,7 +31,8 @@ class TestFolders(unittest.TestCase):
                  or (name.endswith(".bat") and os.path.isfile(os.path.join(ROOT, name)))]
         if PORTABLE_EDITION:                        # the portable root has its own 4 launchers (README_FIRST.txt)
             loose = [n for n in loose if n not in ("START_SMART_CLASSROOM.bat", "START_PRESENTATION_LAN.bat",
-                                                   "OPEN_IN_VSCODE.bat", "CHECK_SYSTEM.bat")]
+                                                   "OPEN_IN_VSCODE.bat", "CHECK_SYSTEM.bat",
+                                                   "START_SYSTEM.bat", "STOP_SYSTEM.bat")]   # v1.4.4 teacher ZIP
         self.assertEqual(loose, [])
 
     def test_tracked_files_are_in_their_folders(self):
@@ -58,6 +59,17 @@ class TestFolders(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(ROOT, "static", "js", page + ".js")), page)
         for old in (("web", "templates"), ("web", "static"), ("web", "db.py"), ("core", "classifier.py")):
             self.assertFalse(os.path.exists(os.path.join(ROOT, *old)), old)
+
+    def test_tools_are_in_topic_folders(self):
+        """v1.4.4: the scripts of tools\\ are in one folder per topic - none left loose in tools\\ itself."""
+        tools = os.path.join(ROOT, "tools")
+        loose = [n for n in os.listdir(tools) if os.path.isfile(os.path.join(tools, n)) and n != "README.md"]
+        self.assertEqual(loose, [])
+        for folder, example in (("camera", "synthetic_classroom.py"), ("speed", "benchmark_fps.py"), ("models", "gradcam.py"),
+                                ("datasets", "prepare_ferplus.py"), ("evaluation", "alert_test.py"),
+                                ("dashboard", "make_code_index.py"), ("database", "migrate_database.py"),
+                                ("translations", "build_translations.py")):
+            self.assertTrue(os.path.exists(os.path.join(tools, folder, example)), (folder, example))
 
     @unittest.skipIf(PORTABLE_EDITION, "scripts (venv launchers) is not part of the portable edition")
     def test_launchers_start_from_the_project_folder(self):

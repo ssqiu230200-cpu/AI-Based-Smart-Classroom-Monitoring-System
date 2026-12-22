@@ -5,7 +5,7 @@
 #  - fallback: a text missing in a language is shown in English (never empty, never a key name)
 #  - language saved in the cookie and in the account
 #  - "English left over": every message the Python code makes is translated
-# (tools\check_english_left.py does the same for the pages in a real browser)
+# (tools\translations\check_english_left.py does the same for the pages in a real browser)
 # Run from the project folder:  python -m unittest tests.test_languages_final -v
 
 import glob
@@ -89,7 +89,7 @@ class TestKeys(unittest.TestCase):
         self.assertEqual(str(i18n.t("live.no_such_key_here", "ms")), "No such key here")  # never "live.no_..."
 
     def test_every_code_message_is_translated(self):
-        sys.path.insert(0, os.path.join(config.BASE_DIR, "tools"))
+        sys.path.insert(0, os.path.join(config.BASE_DIR, "tools", "translations"))
         import check_english_left as check
         malay_words = {w.lower() for text in read("ms.json").values() for w in check.LATIN_WORD.findall(text)}
         samples = sorted(set(check.message_samples()))

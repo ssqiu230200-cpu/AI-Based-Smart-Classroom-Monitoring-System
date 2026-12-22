@@ -2,7 +2,7 @@
 #   camera loop (core/engine.py) -> YuNet -> tracker -> my CNN -> CaptureWatcher -> background worker
 #   -> JPEG in memory -> encrypted -> database "pending"
 # The "camera" is a classroom picture made in memory from FER2013 test faces of critical emotions
-# (as in tools/capture_fps_test.py). Nothing is written as a file; the database is a temporary copy.
+# (as in tools/speed/capture_fps_test.py). Nothing is written as a file; the database is a temporary copy.
 # Run from the project folder:  python -m unittest tests.test_capture_end_to_end -v
 
 import glob
@@ -53,7 +53,7 @@ class TestWholeChain(DatabaseTestCase):
     @classmethod
     def setUpClass(cls):
         from core.engine import CameraEngine
-        from tools.capture_fps_test import classroom_picture
+        from tools.speed.capture_fps_test import classroom_picture
         cls.picture = classroom_picture(10)
         cls.engine = CameraEngine(source=0)                 # real YuNet + real CNN (loaded once)
 

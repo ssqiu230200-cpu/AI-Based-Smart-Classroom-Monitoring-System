@@ -26,15 +26,6 @@
     "health.py": "diagnostics.py",
     // database\ - SQLite
     "db.py": "migrations.py, db_writer.py, pending_writes.py, instance_lock.py",
-    // tools\ - one main script per kind of tool
-    "build_translations.py": "add_*_texts.py, check_english_left.py, list_capture_texts.py",
-    "chapter4_report.py": "chapter4_*.py",
-    "benchmark_fps.py": "speed_*.py, step1_speed.py, cnn_timing.py, tile_timing_test.py, page_timing.py, live_profile.py, lan_speed_test.py, capture_fps_test.py, benchmark_multicue.py",
-    "dataset_counts.py": "prepare_*.py, raf_db_*.py, kdef_*.py",
-    "model_report.py": "v4_compare.py, v4b_compare.py, v4c_compare.py, v4c_report.py, v5_*.py, v6b_*.py, final_candidates.py, export_onnx.py, gradcam.py",
-    "camera_test.py": "check_camera.py, webcam_test.py, tracking_test.py, tiled_detection_test.py, alignment_test.py, two_devices_test.py, capture_classes_test.py, clahe_test.py, robustness_test.py, synthetic_classroom.py, engine_test.py, pose_warp.py",
-    "backup_database.py": "migrate_database.py, open_database_copy.bat, create_user.py, seed_demo.py",
-    "alert_test.py": "engagement_eval.py, acting_test.py, step_h_eval.py, calibration_experiment.py, step1_calibration.py",
     // tests\ - one main test per part of the presentation
     "test_engine.py": "test_tracker.py, test_camera_upgrade.py, test_face_sizes.py, test_far_faces.py, test_side_faces.py, test_tiled_detection.py, test_yunet_fast.py, test_ensemble_pose.py, test_robustness.py, test_speed_*.py",
     "test_engagement.py": "test_alerts.py, test_classroom_rules.py, test_multi_cue.py, test_interval_schedule.py, test_explain.py",

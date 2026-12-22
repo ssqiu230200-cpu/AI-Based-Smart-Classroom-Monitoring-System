@@ -77,7 +77,7 @@ class TestSideFaces(unittest.TestCase):
     def test_kdef_profile_result_saved(self):
         path = os.path.join(config.BASE_DIR, "results", "side_faces", "kdef_profile.json")
         if not os.path.exists(path):
-            self.skipTest("run tools\\kdef_profile_test.py first")
+            self.skipTest("run tools\\datasets\\kdef_profile_test.py first")
         groups = json.load(open(path))["groups"]
         self.assertLess(groups["profile 90 deg"]["accuracy"], groups["45 deg"]["accuracy"])
 

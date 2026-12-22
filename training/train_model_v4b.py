@@ -3,12 +3,12 @@
 #
 # Same architecture as v3 / v4 (48 x 48 grayscale). Starts from the trained v4 weights - v3 and v4 are only READ.
 # Same as v4: FER+ labels (share of 10 people's votes), head turns up to +-40 deg, rotation, scale, light, mirror,
-# eye-aligned training faces. NEW: about 60% of the faces are shown as a FAR camera sees them (tools/pose_warp.py
+# eye-aligned training faces. NEW: about 60% of the faces are shown as a FAR camera sees them (tools/models/pose_warp.py
 # low_resolution): made 16-40 px and enlarged to 48 again, sometimes a little blur, noise or JPEG compression.
 # The best epoch is chosen on v3's validation pictures straight AND made small (20-36 px), because small faces are
 # what v4b is for. Stops after about 1.5 hours at the latest. The test set is used only in tools/v4b_compare.py.
 #
-#   python tools\prepare_ferplus.py      (needs fer2013.csv + fer2013new.csv, about 5 minutes)
+#   python tools\datasets\prepare_ferplus.py      (needs fer2013.csv + fer2013new.csv, about 5 minutes)
 #   python train_model_v4b.py            (at most about 1.5 hours; can be continued after a stop)
 # Output: emotion_model_v4b_best.keras, results/model_v4b/training_history.csv
 # ============================================================
@@ -26,8 +26,8 @@ from tensorflow.keras.models import load_model
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # project folder (config, core)
 
-from tools.pose_warp import augment
-from tools.prepare_ferplus import DATA, TEMP
+from tools.models.pose_warp import augment
+from tools.datasets.prepare_ferplus import DATA, TEMP
 
 START_MODEL = "models/emotion_model_v4_best.keras"       # read only
 NEW_MODEL = "models/emotion_model_v4b_best.keras"

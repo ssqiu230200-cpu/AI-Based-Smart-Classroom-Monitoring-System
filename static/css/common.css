@@ -1181,6 +1181,19 @@ body.presenting .assistant { display: none; }
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
 }
 .alerts-table td { padding: 12px; border-bottom: 1px solid var(--line); }
+.table-hint { display: none; margin: 0 0 8px; font-size: 12px; color: var(--muted); }   /* shown by records.js */
+/* v1.4.4: the Records table has 12 columns - on an iPad (upright or sideways) and small laptops it fits the screen
+   with smaller spacing in THIS table only; where it still does not fit it scrolls and the hint above says so */
+@media (max-width: 1280px) {
+  .ta-records { font-size: 12px; }
+  .ta-records th { padding: 8px 4px; font-size: 10px; letter-spacing: 0.02em; }
+  .ta-records td { padding: 9px 4px; }
+}
+@media (max-width: 800px) {
+  .ta-records { font-size: 11px; }
+  .ta-records th { padding: 7px 3px; letter-spacing: 0; }
+  .ta-records td { padding: 8px 3px; }
+}
 .alerts-table tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
 .table-empty { color: var(--muted); text-align: center; padding: 22px; }
 

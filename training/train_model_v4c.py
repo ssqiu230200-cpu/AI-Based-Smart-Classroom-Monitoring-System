@@ -5,9 +5,9 @@
 #   (results\model_v4c\kdef_baseline.md). Method like arXiv 2604.20307: dataset merging + balanced training +
 #   RandAugment-style augmentation, here as fine-tuning of my own CNN.
 # Training data (TEST sets are never used here):
-#   FER+ train (FER2013 pictures, share of 10 people's votes)   - tools\prepare_ferplus.py
-#   RAF-DB train (official "train_" pictures minus 10% validation) - tools\prepare_raf_db.py
-#   KDEF train people (50 people; straight + 45 deg)            - tools\prepare_kdef.py
+#   FER+ train (FER2013 pictures, share of 10 people's votes)   - tools\datasets\prepare_ferplus.py
+#   RAF-DB train (official "train_" pictures minus 10% validation) - tools\datasets\prepare_raf_db.py
+#   KDEF train people (50 people; straight + 45 deg)            - tools\datasets\prepare_kdef.py
 # Validation (best epoch): FER+ validation + RAF-DB validation (each straight AND made small 20-36 px) + KDEF
 #   validation people. Score = MEAN of the three data sets' macro-F1, so KDEF counts as much as FER+.
 # Balanced training: every batch is drawn so each of the 7 emotions is seen equally often (fear, disgust too).
@@ -39,10 +39,10 @@ from tensorflow.keras.models import load_model
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # project folder (config, core)
 
-from tools.pose_warp import low_resolution, yaw_warp
-from tools.prepare_ferplus import DATA, TEMP
-from tools.prepare_kdef import KDEF_DATA
-from tools.prepare_raf_db import RAF_DATA
+from tools.models.pose_warp import low_resolution, yaw_warp
+from tools.datasets.prepare_ferplus import DATA, TEMP
+from tools.datasets.prepare_kdef import KDEF_DATA
+from tools.datasets.prepare_raf_db import RAF_DATA
 from train_model_v4b import small
 
 START_MODEL = "models/emotion_model_v4b_best.keras"          # read only

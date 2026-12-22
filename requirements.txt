@@ -26,7 +26,7 @@ cryptography==50.0.2
 # Password hashing (2026-11-24): new and changed passwords are stored as bcrypt hashes
 bcrypt==4.2.1
 
-# Speed measurements (CPU %, RAM) - tools\live_profile.py and tools\page_timing.py
+# Speed measurements (CPU %, RAM) - tools\speed\live_profile.py and tools\speed\page_timing.py
 psutil==7.2.2
 
 # Loads secrets (API keys) from the .env file
@@ -38,5 +38,5 @@ python-dotenv==1.1.1
 google-genai>=1.20,<2
 anthropic>=1.0,<2
 onnxruntime==1.31.1      # final upgrade Part 5: runs my CNNs faster on the CPU
-tf2onnx==1.17.0          # Part 5: tools\export_onnx.py (makes the .onnx files)
+tf2onnx==1.17.0          # Part 5: tools\models\export_onnx.py (makes the .onnx files)
 onnx==1.23.2

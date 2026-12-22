@@ -6,13 +6,13 @@
 # What is new:
 #   1. FER+ labels: 10 people voted on every FER2013 picture (github.com/microsoft/FERPlus); the model learns the
 #      share of the votes ("soft labels"), e.g. 60% neutral / 40% sad, instead of one single label
-#   2. Head-turn training: faces turned up to +-40 degrees (tools/pose_warp.py), rotated +-20 degrees, scaled,
+#   2. Head-turn training: faces turned up to +-40 degrees (tools/models/pose_warp.py), rotated +-20 degrees, scaled,
 #      darker / brighter, mirrored - so v4 learns faces that are not straight to the camera
-#   3. Training faces straightened with YuNet's eye points (eye alignment, tools/prepare_ferplus.py)
+#   3. Training faces straightened with YuNet's eye points (eye alignment, tools/datasets/prepare_ferplus.py)
 # Validation = the SAME pictures as v3's validation; the best epoch is chosen there. The test set is used only at
-# the end (tools/v4_compare.py).
+# the end (tools/models/v4_compare.py).
 #
-#   python tools\prepare_ferplus.py     (once, about 5 minutes)
+#   python tools\datasets\prepare_ferplus.py     (once, about 5 minutes)
 #   python train_model_v4.py            (about 2.5-3 hours on a 4-core laptop; can be continued after a stop)
 # Output: emotion_model_v4_best.keras, results/model_v4/training_history.csv
 # ============================================================
@@ -29,8 +29,8 @@ from tensorflow.keras.models import load_model
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # project folder (config, core)
 
-from tools.pose_warp import augment
-from tools.prepare_ferplus import DATA, TEMP
+from tools.models.pose_warp import augment
+from tools.datasets.prepare_ferplus import DATA, TEMP
 
 START_MODEL = "models/emotion_model_v3_best.keras"      # read only
 NEW_MODEL = "models/emotion_model_v4_best.keras"

@@ -42,3 +42,14 @@
     if (row && event.key === "Enter") location.href = row.dataset.href;
   });
 })();
+
+// v1.4.4: when the table is wider than the screen (iPad, phone) it scrolls sideways - then a hint says so
+(function () {
+  const table = document.getElementById("records-table");
+  const wrap = table && table.closest(".table-wrap");
+  const hint = document.querySelector(".table-hint");
+  if (!wrap || !hint) return;
+  const show = () => { hint.style.display = wrap.scrollWidth > wrap.clientWidth + 1 ? "block" : "none"; };
+  show();
+  window.addEventListener("resize", show);
+})();

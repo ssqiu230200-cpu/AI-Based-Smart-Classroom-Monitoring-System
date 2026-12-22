@@ -18,7 +18,7 @@ import config
 from app import app
 from core.demo import DemoEngine
 from core.engagement import EMOTIONS
-from tools import build_playground_data as builder
+from tools.models import build_playground_data as builder
 from web import model_intelligence as mi, model_playground as pg
 from database import db
 

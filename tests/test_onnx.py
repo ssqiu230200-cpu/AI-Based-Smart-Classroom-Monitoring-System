@@ -17,7 +17,7 @@ V3 = os.path.join(config.MODELS_DIR, config.MODEL_FILES["v3"])
 HAVE_ONNX = all(os.path.exists(os.path.join(config.MODELS_DIR, config.ONNX_FILES[n])) for n in ("v3", "v4b"))
 
 
-@unittest.skipUnless(HAVE_ONNX, "run tools\\export_onnx.py first")
+@unittest.skipUnless(HAVE_ONNX, "run tools\\models\\export_onnx.py first")
 class TestBackend(unittest.TestCase):
     def test_onnx_runner_and_same_answers(self):
         batch = np.random.default_rng(0).random((25, 48, 48, 1)).astype(np.float32)   # 25 faces, one batch
